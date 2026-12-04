@@ -1006,6 +1006,26 @@
               <span class="slider" aria-hidden="true"></span>
             </label>
           </div>
+          <div class="toggle-row">
+            <div class="toggle-text">
+              <div class="t-name">Cho phép khách tắt banner</div>
+              <div class="t-desc">Khi bật, khách thấy nút X trên banner và bấm để ẩn banner trong phiên đó. Khi tắt, khách không thấy nút X và không tắt được banner.</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="pmBannerClosable" checked />
+              <span class="slider" aria-hidden="true"></span>
+            </label>
+          </div>
+          <label class="field" style="margin-top:14px">
+            <span>Sau khi khách tắt banner</span>
+            <select id="pmBannerCloseMode">
+              <option value="reload">Hiện lại khi tải lại trang</option>
+              <option value="hide_1_day">Ẩn trong 1 ngày</option>
+              <option value="hide_7_days">Ẩn trong 7 ngày</option>
+              <option value="hide_forever">Ẩn vĩnh viễn cho tới khi shop bật lại</option>
+            </select>
+            <span class="hint">Áp dụng khi khách bấm nút X tắt banner của khuyến mãi này. Mặc định là hiện lại khi tải lại trang.</span>
+          </label>
           <label class="field" style="margin-top:14px">
             <span>Tiêu đề banner</span>
             <input type="text" id="pmBannerTitle" placeholder="Ví dụ: Khuyến mãi combo xinh mỗi ngày" />
@@ -1083,15 +1103,10 @@
           <h3 class="settings-sub">Link đích</h3>
           <label class="field">
             <span>Link đích khi bấm banner / nút MUA NGAY</span>
-            <input type="text" id="pmLink" placeholder="Để trống, hoặc #chi-tiet-kate, hoặc https://..." autocomplete="off" spellcheck="false" />
-            <span class="hint">Link nơi khách được đưa tới khi bấm vào banner hoặc nút MUA NGAY của khuyến mãi này. Để trống thì trỏ về mục Combo gợi ý như cũ. Nhập đường dẫn trang chi tiết sản phẩm trong trang, ví dụ #chi-tiet-kate, hoặc nhập link đầy đủ bắt đầu bằng https://... để trỏ ra ngoài.</span>
+            <input type="text" id="pmLink" list="pmLinkOptions" placeholder="Bấm mũi tên xổ xuống để chọn sản phẩm / combo, hoặc dán link https://..." autocomplete="off" spellcheck="false" />
+            <span class="hint">Bấm vào ô rồi bấm mũi tên xổ xuống để chọn trong danh sách: để trống thì trỏ về mục Combo gợi ý chung, chọn 1 sản phẩm thì trỏ về trang chi tiết của sản phẩm đó, chọn 1 combo thì trỏ về mục Combo gợi ý của combo đó. Muốn trỏ ra link ngoài thì cứ dán trực tiếp link đầy đủ https://... vào ô, không cần chọn trong danh sách.</span>
           </label>
-          <div class="promo-link-chips" role="group" aria-label="Gợi ý nhanh link đích">
-            <button class="chip pm-link-chip" type="button" data-link="">Để trống - Combo gợi ý</button>
-            <button class="chip pm-link-chip" type="button" data-link="#chi-tiet-kate">Chi tiết sản phẩm: #chi-tiet-kate</button>
-            <button class="chip pm-link-chip" type="button" data-link="https://">Link ngoài: https://...</button>
-          </div>
-          <p class="hint" style="margin-top:8px; color:var(--ink-soft); font-size:.8rem">Bấm 1 gợi ý ở trên để điền nhanh vào ô Link đích, sau đó sửa lại phần cuối cho đúng sản phẩm hoặc link của khuyến mãi này rồi bấm Lưu khuyến mãi.</p>
+          <datalist id="pmLinkOptions"></datalist>
           <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:8px">
             <button class="btn btn-pink" type="submit" id="savePromoItemBtn" style="flex:1 1 200px">Lưu khuyến mãi</button>
             <button class="btn btn-ghost" type="button" id="promoFormCancel">Huỷ</button>
@@ -1703,13 +1718,25 @@
       /* ============================================================
          KHUYẾN MÃI - NHIỀU KHUYẾN MÃI CÙNG LÚC (bảng shop_settings,
          dòng key = 'promos', value là DANH SÁCH)
-         value dạng: [{ id, name, banner_on, banner_title, banner_text,
+         value dạng: [{ id, name, banner_on, banner_closable, banner_close_mode, banner_title, banner_text,
                         banner_image, popup_on, popup_title, popup_text,
                         popup_image, gift_name, link, sort_order }]
-         - link là link đích tùy chỉnh của từng khuyến mãi: để trống
-           thì trang khách trỏ về mục Combo gợi ý như cũ, dạng
-           #chi-tiet-<slug> trỏ tới trang chi tiết sản phẩm, dạng
-           https://... trỏ ra ngoài.
+         - banner_closable là tùy chọn cho phép khách tắt banner
+           ngang của từng khuyến mãi: mặc định true (khách thấy nút
+           X và bấm X thì ẩn banner trong phiên đó như cũ); khi
+           false thì trang khách không hiện nút X và khách không
+           tắt được banner đó.
+         - banner_close_mode là chế độ sau khi khách tắt banner:
+           "reload" = hiện lại khi tải lại trang (mặc định),
+           "hide_1_day" = ẩn trong 1 ngày,
+           "hide_7_days" = ẩn trong 7 ngày,
+           "hide_forever" = ẩn vĩnh viễn cho tới khi shop bật lại.
+         - link là link đích tùy chỉnh của từng khuyến mãi, chọn từ
+           danh sách xổ xuống (datalist) trong form hoặc dán trực
+           tiếp: để trống thì trang khách trỏ về mục Combo gợi ý
+           chung, dạng #chi-tiet-<slug> trỏ tới trang chi tiết sản
+           phẩm, dạng #<id combo> trỏ về mục Combo gợi ý của combo
+           đó, dạng https://... trỏ ra ngoài.
          - banner_image là đường dẫn ảnh banner ngang trên đầu trang,
            popup_image là đường dẫn ảnh popup. Cả 2 ảnh đều tải lên
            bucket product-images (thư mục promo/) khi bấm Lưu trong
@@ -1730,6 +1757,8 @@
       ============================================================ */
       var DEFAULT_PROMO = {
         banner_on: true,
+        banner_closable: true,
+        banner_close_mode: "reload",
         banner_title: "Khuyến mãi combo xinh mỗi ngày",
         banner_text: "Combo Son thỏi KATE Lip Monster + Phấn phủ nén CANMAKE Marshmallow Finish Powder + Má hồng kem CANMAKE Cream Cheek chỉ 680.000đ, tặng kèm 1 chì kẻ mắt gel CANMAKE Creamy Touch Liner.",
         banner_image: "",
@@ -1755,6 +1784,20 @@
         }
         return "";
       }
+      var BANNER_CLOSE_MODES = ["reload", "hide_1_day", "hide_7_days", "hide_forever"];
+      var BANNER_CLOSE_MODE_LABELS = {
+        reload: "Hiện lại khi tải lại trang",
+        hide_1_day: "Ẩn trong 1 ngày",
+        hide_7_days: "Ẩn trong 7 ngày",
+        hide_forever: "Ẩn vĩnh viễn cho tới khi shop bật lại"
+      };
+      function normalizeBannerCloseMode(val) {
+        var mode = typeof val === "string" ? val.trim() : "";
+        return BANNER_CLOSE_MODES.indexOf(mode) !== -1 ? mode : "reload";
+      }
+      function bannerCloseModeLabel(mode) {
+        return BANNER_CLOSE_MODE_LABELS[normalizeBannerCloseMode(mode)] || BANNER_CLOSE_MODE_LABELS.reload;
+      }
       function normalizePromoItem(raw, idx) {
         var v = raw;
         if (typeof v === "string") { try { v = JSON.parse(v); } catch (e) { v = null; } }
@@ -1768,6 +1811,8 @@
           id: (typeof v.id === "string" && v.id) ? v.id : ("promo-" + Date.now() + "-" + (idx || 0) + "-" + Math.random().toString(36).slice(2, 7)),
           name: name,
           banner_on: v.banner_on !== false && v.bannerOn !== false,
+          banner_closable: v.banner_closable !== false && v.bannerClosable !== false,
+          banner_close_mode: normalizeBannerCloseMode(v.banner_close_mode != null ? v.banner_close_mode : v.bannerCloseMode),
           banner_title: promoStrVal(v.banner_title || v.bannerTitle, DEFAULT_PROMO.banner_title),
           banner_text: promoStrVal(v.banner_text || v.bannerText, DEFAULT_PROMO.banner_text),
           banner_image: promoImageVal(v, ["banner_image", "bannerImage", "banner_url"]),
@@ -1869,6 +1914,8 @@
           badges.className = "prod-badges";
           badges.innerHTML =
             '<span class="badge ' + (pr.banner_on ? "badge-vis" : "badge-hid") + '">' + (pr.banner_on ? "Banner: đang hiện" : "Banner: đã tắt") + "</span>" +
+            '<span class="badge ' + (pr.banner_closable !== false ? "badge-vis" : "badge-hid") + '">' + (pr.banner_closable !== false ? "Khách tắt banner: được" : "Khách tắt banner: không") + "</span>" +
+            '<span class="badge badge-ok">Sau khi tắt: ' + bannerCloseModeLabel(pr.banner_close_mode) + "</span>" +
             '<span class="badge ' + (pr.popup_on ? "badge-vis" : "badge-hid") + '">' + (pr.popup_on ? "Popup: đang hiện" : "Popup: đã tắt") + "</span>" +
             '<span class="badge badge-ok">Thứ tự ' + (pr.sort_order || 0) + "</span>";
           main.appendChild(badges);
@@ -1948,20 +1995,35 @@
         if (url) { img.src = url; img.hidden = false; if (empty) empty.hidden = true; }
         else { img.removeAttribute("src"); img.hidden = true; if (empty) empty.hidden = false; }
       }
-      function syncPromoLinkChips() {
-        var input = $("pmLink");
-        if (!input) return;
-        var val = input.value.trim();
-        var chips = document.querySelectorAll(".pm-link-chip");
-        for (var i = 0; i < chips.length; i++) {
-          var dv = chips[i].getAttribute("data-link") || "";
-          var active = false;
-          if (dv === "") active = val === "";
-          else if (dv === "https://") active = /^https?:\/\//i.test(val);
-          else if (dv.indexOf("#chi-tiet-") === 0) active = val.indexOf("#chi-tiet-") === 0;
-          else active = val === dv;
-          if (active) chips[i].classList.add("active"); else chips[i].classList.remove("active");
+      // Dựng danh sách xổ xuống cho ô Link đích (datalist gắn với
+      // #pmLink): lựa chọn để trống (mục Combo gợi ý chung) + toàn
+      // bộ sản phẩm trong shop (giá trị #chi-tiet-<slug>, trang
+      // khách mở trang chi tiết sản phẩm đó) + toàn bộ combo (giá
+      // trị #<id combo>, trang khách cuộn về mục Combo gợi ý của
+      // combo đó). Danh sách dựng lại mỗi lần mở form để luôn khớp
+      // dữ liệu sản phẩm / combo hiện tại. Ô vẫn là ô nhập tự do
+      // nên dán trực tiếp link https://... vào cũng được, không
+      // bắt buộc phải chọn trong danh sách.
+      function buildPromoLinkOptions() {
+        var dl = $("pmLinkOptions");
+        if (!dl) return;
+        dl.innerHTML = "";
+        function addOpt(value, label) {
+          var o = document.createElement("option");
+          o.value = value;
+          o.textContent = label;
+          dl.appendChild(o);
         }
+        addOpt("", "Để trống - mục Combo gợi ý chung");
+        (products || []).forEach(function (p) {
+          if (!p || !p.slug) return;
+          addOpt("#chi-tiet-" + p.slug, "Sản phẩm: " + (p.name || p.slug));
+        });
+        var sortedCombos = (combos || []).slice().sort(function (a, b) { return Number(a.sort_order || 0) - Number(b.sort_order || 0); });
+        sortedCombos.forEach(function (c) {
+          if (!c || !c.id) return;
+          addOpt("#" + c.id, "Combo: " + (c.name || c.id));
+        });
       }
       function openPromoForm(pr) {
         editingPromoId = pr ? pr.id : null;
@@ -1974,6 +2036,8 @@
         $("pmName").value = pr ? (pr.name || "") : "";
         $("pmSort").value = pr && pr.sort_order != null ? pr.sort_order : (promos.length ? promos.length : 0);
         $("pmBannerOn").checked = pr ? !!pr.banner_on : true;
+        if ($("pmBannerClosable")) $("pmBannerClosable").checked = pr ? (pr.banner_closable !== false) : true;
+        if ($("pmBannerCloseMode")) $("pmBannerCloseMode").value = pr ? normalizeBannerCloseMode(pr.banner_close_mode) : "reload";
         $("pmBannerTitle").value = pr ? (pr.banner_title || "") : "";
         $("pmBannerText").value = pr ? (pr.banner_text || "") : "";
         $("pmBannerUrl").value = pr ? (pr.banner_image || "") : "";
@@ -1985,7 +2049,7 @@
         setPmPopupPreview(pr ? (pr.popup_image || "") : "");
         $("pmGiftName").value = pr ? (pr.gift_name || "") : "";
         if ($("pmLink")) $("pmLink").value = pr ? (pr.link || "") : "";
-        syncPromoLinkChips();
+        buildPromoLinkOptions();
         $("promoOverlay").hidden = false;
         $("pmName").focus();
       }
@@ -1994,22 +2058,10 @@
       if ($("promoFormClose")) $("promoFormClose").addEventListener("click", closePromoForm);
       if ($("promoFormCancel")) $("promoFormCancel").addEventListener("click", closePromoForm);
       if ($("promoOverlay")) $("promoOverlay").addEventListener("click", function (e) { if (e.target === this) closePromoForm(); });
-      (function bindPromoLinkChips() {
-        var chips = document.querySelectorAll(".pm-link-chip");
-        for (var i = 0; i < chips.length; i++) {
-          chips[i].addEventListener("click", function () {
-            var input = $("pmLink");
-            if (!input) return;
-            var dv = this.getAttribute("data-link") || "";
-            input.value = dv;
-            syncPromoLinkChips();
-            input.focus();
-            // Đặt con trỏ ở cuối để sửa tiếp phần slug / link ngay.
-            try { var len = input.value.length; input.setSelectionRange(len, len); } catch (e) {}
-          });
-        }
-        if ($("pmLink")) $("pmLink").addEventListener("input", syncPromoLinkChips);
-      })();
+      // Mỗi lần bấm vào ô Link đích thì dựng lại danh sách xổ
+      // xuống, phòng trường hợp sản phẩm / combo vừa thay đổi ở
+      // tab khác trong lúc form đang mở.
+      if ($("pmLink")) $("pmLink").addEventListener("focus", buildPromoLinkOptions);
       if ($("pmBannerFile")) $("pmBannerFile").addEventListener("change", function () {
         pendingPromoBannerFile = this.files && this.files[0] ? this.files[0] : null;
         if (pendingPromoBannerFile) setPmBannerPreview(URL.createObjectURL(pendingPromoBannerFile));
@@ -2097,6 +2149,8 @@
             id: editingPromoId || ("promo-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7)),
             name: name,
             banner_on: $("pmBannerOn").checked,
+            banner_closable: $("pmBannerClosable") ? $("pmBannerClosable").checked : true,
+            banner_close_mode: normalizeBannerCloseMode($("pmBannerCloseMode") ? $("pmBannerCloseMode").value : "reload"),
             banner_title: $("pmBannerTitle").value.trim(),
             banner_text: $("pmBannerText").value.trim(),
             banner_image: $("pmBannerUrl").value.trim(),
