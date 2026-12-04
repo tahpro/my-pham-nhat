@@ -180,6 +180,17 @@
       .promo-img-block { margin: 2px 0 8px; }
       .promo-img-preview-wrap { margin-bottom: 10px; }
       .promo-img-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+      /* Danh sách nhiều khuyến mãi */
+      .promo-list { display: flex; flex-direction: column; gap: 10px; }
+      .promo-row { background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius); padding: 14px 15px; }
+      .promo-row.is-off { opacity: .78; }
+      .promo-top { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+      .promo-thumb { width: 96px; height: 54px; border-radius: 10px; object-fit: cover; background: var(--pink-bg); border: 1px solid var(--line); flex: none; }
+      .promo-main { flex: 1; min-width: 200px; }
+      .promo-name { font-weight: 800; font-size: 1rem; }
+      .promo-meta { font-size: .88rem; color: var(--ink-soft); margin-top: 3px; line-height: 1.5; }
+      .promo-gift { font-size: .88rem; margin-top: 3px; }
+      .promo-actions { display: flex; gap: 7px; margin-top: 8px; flex-wrap: wrap; }
       @media (max-width: 560px) {
         .video-row { flex-wrap: wrap; }
         .video-side { width: 100%; }
@@ -626,101 +637,17 @@
         <div id="promoSection" style="margin-top:20px">
           <div class="sec-head">
             <h2>Khuyến mãi</h2>
+            <span class="count" id="promoCount"></span>
+            <span class="spacer"></span>
+            <button class="btn btn-pink btn-sm" type="button" id="addPromoBtn">Thêm khuyến mãi mới</button>
           </div>
           <div class="settings-card" style="max-width:820px">
-            <p class="settings-desc">Quản lý nội dung khuyến mãi hiển thị trên trang khách: banner trên đầu trang và popup bật lên khi khách vào trang. Nội dung được lưu vào shop_settings key 'promo'. Bấm Lưu thì nội dung mới áp dụng cho trang khách ở lần tải tiếp theo.</p>
+            <p class="settings-desc">Quản lý nhiều khuyến mãi cùng lúc trên trang khách: mỗi khuyến mãi có banner trên đầu trang và popup riêng, bật tắt độc lập. Danh sách được lưu vào shop_settings key 'promos' dạng danh sách. Thêm, sửa hoặc xóa từng khuyến mãi rồi danh sách sẽ lưu ngay. Thứ tự hiển thị: số nhỏ hiện trước.</p>
             <div class="msg msg-error" id="promoError" role="alert" hidden></div>
             <div class="msg msg-ok" id="promoOk" role="status" hidden></div>
-            <div class="loading-box" id="promoLoading" hidden>Đang tải nội dung khuyến mãi...</div>
-            <div id="promoForm">
-              <h3 class="settings-sub" style="margin-top:2px">Banner trên đầu trang</h3>
-              <div class="toggle-row">
-                <div class="toggle-text">
-                  <div class="t-name">Hiện banner trên đầu trang</div>
-                  <div class="t-desc">Banner khuyến mãi hiện ở trên cùng trang khách.</div>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" id="promoBannerOn" />
-                  <span class="slider" aria-hidden="true"></span>
-                </label>
-              </div>
-              <label class="field" style="margin-top:14px">
-                <span>Tiêu đề banner</span>
-                <input type="text" id="promoBannerTitle" placeholder="Ví dụ: Khuyến mãi combo xinh mỗi ngày" />
-              </label>
-              <label class="field">
-                <span>Nội dung ngắn banner</span>
-                <textarea id="promoBannerText" placeholder="Dòng chữ ngắn hiện trên banner, ví dụ tóm tắt combo và quà tặng."></textarea>
-              </label>
-              <div class="promo-img-block">
-                <p class="field-label">Ảnh banner ngang trên đầu trang</p>
-                <div class="promo-img-preview-wrap">
-                  <img class="promo-banner-preview" id="promoBannerImagePreview" alt="Ảnh banner khuyến mãi xem trước" hidden />
-                  <div class="empty-box" id="promoBannerImageEmpty" style="padding:14px">Chưa có ảnh banner. Chọn file ở dưới để tải lên.</div>
-                </div>
-                <label class="field">
-                  <span>Chọn file ảnh banner để tải lên</span>
-                  <input type="file" id="promoBannerImageFile" accept="image/*" />
-                  <span class="hint">Ảnh ngang rộng, ví dụ 1200 x 400. Ảnh được tải lên kho ảnh của shop (bucket product-images) khi bấm Lưu khuyến mãi, đường dẫn công khai sẽ tự điền vào ô bên dưới.</span>
-                </label>
-                <label class="field" style="margin-bottom:0">
-                  <span>Đường dẫn ảnh banner (banner_image)</span>
-                  <input type="text" id="promoBannerImageUrl" placeholder="Đường dẫn ảnh banner công khai" />
-                  <span class="hint">Có thể dán trực tiếp đường dẫn ảnh có sẵn. Để trống nếu banner chỉ hiện chữ, không hiện ảnh.</span>
-                </label>
-                <div class="promo-img-actions">
-                  <button class="btn btn-ghost btn-sm" type="button" id="promoBannerImageClear">Xóa ảnh banner</button>
-                </div>
-              </div>
-
-              <h3 class="settings-sub">Popup khuyến mãi</h3>
-              <div class="toggle-row">
-                <div class="toggle-text">
-                  <div class="t-name">Hiện popup khuyến mãi</div>
-                  <div class="t-desc">Popup bật lên khi khách vào trang khách.</div>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" id="promoPopupOn" />
-                  <span class="slider" aria-hidden="true"></span>
-                </label>
-              </div>
-              <label class="field" style="margin-top:14px">
-                <span>Tiêu đề popup</span>
-                <input type="text" id="promoPopupTitle" placeholder="Ví dụ: Ưu đãi combo dành cho nàng" />
-              </label>
-              <label class="field">
-                <span>Nội dung popup</span>
-                <textarea id="promoPopupText" placeholder="Nội dung chi tiết của khuyến mãi hiện trong popup."></textarea>
-              </label>
-              <div class="promo-img-block">
-                <p class="field-label">Ảnh popup khuyến mãi</p>
-                <div class="promo-img-preview-wrap">
-                  <img class="promo-popup-preview" id="promoPopupImagePreview" alt="Ảnh popup khuyến mãi xem trước" hidden />
-                  <div class="empty-box" id="promoPopupImageEmpty" style="padding:14px">Chưa có ảnh popup. Chọn file ở dưới để tải lên.</div>
-                </div>
-                <label class="field">
-                  <span>Chọn file ảnh popup để tải lên</span>
-                  <input type="file" id="promoPopupImageFile" accept="image/*" />
-                  <span class="hint">Ảnh popup kiểu Shopee: ảnh dọc hoặc vuông nổi bật ở giữa màn hình, ví dụ 800 x 1000. Ảnh được tải lên kho ảnh của shop (bucket product-images) khi bấm Lưu khuyến mãi, đường dẫn công khai sẽ tự điền vào ô bên dưới.</span>
-                </label>
-                <label class="field" style="margin-bottom:0">
-                  <span>Đường dẫn ảnh popup (popup_image)</span>
-                  <input type="text" id="promoPopupImageUrl" placeholder="Đường dẫn ảnh popup công khai" />
-                  <span class="hint">Có thể dán trực tiếp đường dẫn ảnh có sẵn. Để trống nếu popup chỉ hiện chữ, không hiện ảnh.</span>
-                </label>
-                <div class="promo-img-actions">
-                  <button class="btn btn-ghost btn-sm" type="button" id="promoPopupImageClear">Xóa ảnh popup</button>
-                </div>
-              </div>
-              <label class="field">
-                <span>Tên quà tặng</span>
-                <input type="text" id="promoGiftName" placeholder="Ví dụ: Chì kẻ mắt gel CANMAKE Creamy Touch Liner" />
-                <span class="hint">Tên món quà tặng kèm, hiển thị nổi bật trong nội dung khuyến mãi.</span>
-              </label>
-              <div class="settings-actions">
-                <button class="btn btn-pink" type="button" id="savePromoBtn">Lưu khuyến mãi</button>
-              </div>
-            </div>
+            <div class="loading-box" id="promoLoading" hidden>Đang tải danh sách khuyến mãi...</div>
+            <div class="promo-list" id="promoList"></div>
+            <div class="empty-box" id="promoEmpty" hidden>Chưa có khuyến mãi nào. Bấm Thêm khuyến mãi mới để tạo khuyến mãi đầu tiên.</div>
           </div>
         </div>
 
@@ -1038,6 +965,132 @@
         <div class="confirm-actions">
           <button class="btn btn-ghost" type="button" id="comboDeleteCancel">Giữ lại</button>
           <button class="btn btn-danger" type="button" id="comboDeleteOk">Xoá combo</button>
+        </div>
+      </div>
+    </div>
+
+        <!-- ============ PROMO FORM (thêm / sửa 1 khuyến mãi trong danh sách 'promos') ============ -->
+    <div class="overlay" id="promoOverlay" hidden>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="promoFormTitle">
+        <div class="sheet-head">
+          <h3 id="promoFormTitle">Thêm khuyến mãi</h3>
+          <button class="icon-btn" type="button" id="promoFormClose" aria-label="Đóng form khuyến mãi">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <form id="promoForm" novalidate>
+          <div class="msg msg-error" id="promoFormError" role="alert" hidden></div>
+          <label class="field">
+            <span>Tên khuyến mãi *</span>
+            <input type="text" id="pmName" required placeholder="Ví dụ: Combo xinh mỗi ngày, Sale cuối tuần..." />
+            <span class="hint">Tên để phân biệt các khuyến mãi trong danh sách quản lý.</span>
+          </label>
+          <label class="field">
+            <span>Thứ tự hiển thị</span>
+            <input type="number" id="pmSort" step="1" placeholder="0" />
+            <span class="hint">Số nhỏ hiện trước trên trang khách.</span>
+          </label>
+
+          <h3 class="settings-sub">Banner trên đầu trang</h3>
+          <div class="toggle-row">
+            <div class="toggle-text">
+              <div class="t-name">Hiện banner trên đầu trang</div>
+              <div class="t-desc">Banner của khuyến mãi này hiện ở trên cùng trang khách.</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="pmBannerOn" />
+              <span class="slider" aria-hidden="true"></span>
+            </label>
+          </div>
+          <label class="field" style="margin-top:14px">
+            <span>Tiêu đề banner</span>
+            <input type="text" id="pmBannerTitle" placeholder="Ví dụ: Khuyến mãi combo xinh mỗi ngày" />
+          </label>
+          <label class="field">
+            <span>Nội dung ngắn banner</span>
+            <textarea id="pmBannerText" placeholder="Dòng chữ ngắn hiện trên banner, ví dụ tóm tắt combo và quà tặng."></textarea>
+          </label>
+          <div class="promo-img-block">
+            <p class="field-label">Ảnh banner ngang</p>
+            <div class="promo-img-preview-wrap">
+              <img class="promo-banner-preview" id="pmBannerPreview" alt="Ảnh banner khuyến mãi xem trước" hidden />
+              <div class="empty-box" id="pmBannerEmpty" style="padding:14px">Chưa có ảnh banner. Chọn file ở dưới để tải lên.</div>
+            </div>
+            <label class="field">
+              <span>Chọn file ảnh banner để tải lên</span>
+              <input type="file" id="pmBannerFile" accept="image/*" />
+              <span class="hint">Ảnh ngang rộng, ví dụ 1200 x 400, hỗ trợ ảnh PNG nền trong suốt kiểu Shopee. Ảnh được tải lên kho ảnh của shop (bucket product-images) khi bấm Lưu khuyến mãi, đường dẫn công khai sẽ tự điền vào ô bên dưới.</span>
+            </label>
+            <label class="field" style="margin-bottom:0">
+              <span>Đường dẫn ảnh banner (banner_image)</span>
+              <input type="text" id="pmBannerUrl" placeholder="Đường dẫn ảnh banner công khai" />
+              <span class="hint">Có thể dán trực tiếp đường dẫn ảnh có sẵn. Để trống nếu banner chỉ hiện chữ, không hiện ảnh.</span>
+            </label>
+            <div class="promo-img-actions">
+              <button class="btn btn-ghost btn-sm" type="button" id="pmBannerClear">Xóa ảnh banner</button>
+            </div>
+          </div>
+
+          <h3 class="settings-sub">Popup khuyến mãi</h3>
+          <div class="toggle-row">
+            <div class="toggle-text">
+              <div class="t-name">Hiện popup khuyến mãi</div>
+              <div class="t-desc">Popup của khuyến mãi này bật lên khi khách vào trang khách.</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="pmPopupOn" />
+              <span class="slider" aria-hidden="true"></span>
+            </label>
+          </div>
+          <label class="field" style="margin-top:14px">
+            <span>Tiêu đề popup</span>
+            <input type="text" id="pmPopupTitle" placeholder="Ví dụ: Ưu đãi combo dành cho nàng" />
+          </label>
+          <label class="field">
+            <span>Nội dung popup</span>
+            <textarea id="pmPopupText" placeholder="Nội dung chi tiết của khuyến mãi hiện trong popup."></textarea>
+          </label>
+          <div class="promo-img-block">
+            <p class="field-label">Ảnh popup</p>
+            <div class="promo-img-preview-wrap">
+              <img class="promo-popup-preview" id="pmPopupPreview" alt="Ảnh popup khuyến mãi xem trước" hidden />
+              <div class="empty-box" id="pmPopupEmpty" style="padding:14px">Chưa có ảnh popup. Chọn file ở dưới để tải lên.</div>
+            </div>
+            <label class="field">
+              <span>Chọn file ảnh popup để tải lên</span>
+              <input type="file" id="pmPopupFile" accept="image/*" />
+              <span class="hint">Ảnh popup kiểu Shopee: ảnh PNG nền trong suốt, dọc hoặc vuông nổi bật ở giữa màn hình, ví dụ 800 x 1000. Ảnh được tải lên kho ảnh của shop (bucket product-images) khi bấm Lưu khuyến mãi, đường dẫn công khai sẽ tự điền vào ô bên dưới.</span>
+            </label>
+            <label class="field" style="margin-bottom:0">
+              <span>Đường dẫn ảnh popup (popup_image)</span>
+              <input type="text" id="pmPopupUrl" placeholder="Đường dẫn ảnh popup công khai" />
+              <span class="hint">Có thể dán trực tiếp đường dẫn ảnh có sẵn. Để trống nếu popup chỉ hiện chữ, không hiện ảnh.</span>
+            </label>
+            <div class="promo-img-actions">
+              <button class="btn btn-ghost btn-sm" type="button" id="pmPopupClear">Xóa ảnh popup</button>
+            </div>
+          </div>
+          <label class="field">
+            <span>Tên quà tặng</span>
+            <input type="text" id="pmGiftName" placeholder="Ví dụ: Chì kẻ mắt gel CANMAKE Creamy Touch Liner" />
+            <span class="hint">Tên món quà tặng kèm, hiển thị nổi bật trong nội dung khuyến mãi.</span>
+          </label>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:8px">
+            <button class="btn btn-pink" type="submit" id="savePromoItemBtn" style="flex:1 1 200px">Lưu khuyến mãi</button>
+            <button class="btn btn-ghost" type="button" id="promoFormCancel">Huỷ</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ============ PROMO DELETE CONFIRM ============ -->
+    <div class="overlay" id="promoDeleteOverlay" hidden>
+      <div class="confirm-box" role="dialog" aria-modal="true" aria-labelledby="promoDeleteText">
+        <p id="promoDeleteText">Bạn có chắc chắn muốn xoá khuyến mãi này không?</p>
+        <div class="msg msg-error" id="promoDeleteError" role="alert" hidden></div>
+        <div class="confirm-actions">
+          <button class="btn btn-ghost" type="button" id="promoDeleteCancel">Giữ lại</button>
+          <button class="btn btn-danger" type="button" id="promoDeleteOk">Xoá khuyến mãi</button>
         </div>
       </div>
     </div>
@@ -1616,18 +1669,28 @@
       });
 
       /* ============================================================
-         KHUYẾN MÃI (bảng shop_settings, dòng key = 'promo')
-         value dạng: { banner_on, banner_title, banner_text, banner_image,
-                       popup_on, popup_title, popup_text, popup_image, gift_name }
-         banner_image là đường dẫn ảnh banner ngang trên đầu trang,
-         popup_image là đường dẫn ảnh popup khuyến mãi. Cả 2 ảnh đều
-         tải lên bucket product-images (thư mục promo/) khi bấm Lưu.
-         Chưa có dòng promo thì form điền nội dung mặc định dưới đây:
-         combo Son thỏi KATE Lip Monster + Phấn phủ nén CANMAKE
-         Marshmallow Finish Powder + Má hồng kem CANMAKE Cream Cheek
-         tổng 680.000đ, tặng 1 chì kẻ mắt gel CANMAKE Creamy Touch
-         Liner. Một nút Lưu lưu tất cả bằng fetch trực tiếp: PATCH
-         trước, chưa có dòng thì POST, giống các key settings khác.
+         KHUYẾN MÃI - NHIỀU KHUYẾN MÃI CÙNG LÚC (bảng shop_settings,
+         dòng key = 'promos', value là DANH SÁCH)
+         value dạng: [{ id, name, banner_on, banner_title, banner_text,
+                        banner_image, popup_on, popup_title, popup_text,
+                        popup_image, gift_name, sort_order }]
+         - banner_image là đường dẫn ảnh banner ngang trên đầu trang,
+           popup_image là đường dẫn ảnh popup. Cả 2 ảnh đều tải lên
+           bucket product-images (thư mục promo/) khi bấm Lưu trong
+           form sửa từng khuyến mãi.
+         - Danh sách lưu bằng fetch trực tiếp: PATCH trước, chưa có
+           dòng 'promos' thì POST (qua upsertSettingsRow), giống các
+           key settings khác.
+         - TƯƠNG THÍCH NGƯỢC: khuyến mãi cũ lưu ở key 'promo' (1 mục).
+           Khi mở tab Thông báo lần đầu mà chưa có key 'promos' nhưng
+           có key 'promo' thì tự chuyển khuyến mãi cũ đó thành danh
+           sách 1 mục và lưu sang key 'promos' luôn.
+         - Chưa có cả 2 key thì danh sách hiển thị bắt đầu bằng nội
+           dung mặc định dưới đây (chưa lưu cho tới khi Bao thêm /
+           sửa / xóa): combo Son thỏi KATE Lip Monster + Phấn phủ nén
+           CANMAKE Marshmallow Finish Powder + Má hồng kem CANMAKE
+           Cream Cheek tổng 680.000đ, tặng 1 chì kẻ mắt gel CANMAKE
+           Creamy Touch Liner.
       ============================================================ */
       var DEFAULT_PROMO = {
         banner_on: true,
@@ -1640,111 +1703,256 @@
         popup_image: "",
         gift_name: "Chì kẻ mắt gel CANMAKE Creamy Touch Liner"
       };
-      var pendingPromoBannerFile = null; // file ảnh banner đã chọn trong mục Khuyến mãi (tab Thông báo)
-      var pendingPromoPopupFile = null;  // file ảnh popup đã chọn trong mục Khuyến mãi (tab Thông báo)
-      function normalizePromo(raw) {
+      var promos = [];                    // danh sách khuyến mãi đang quản lý
+      var editingPromoId = null;          // id khuyến mãi đang sửa, null = đang thêm mới
+      var pendingPromoDelete = null;      // khuyến mãi chờ xác nhận xoá
+      var pendingPromoBannerFile = null;  // file ảnh banner đã chọn trong form khuyến mãi
+      var pendingPromoPopupFile = null;   // file ảnh popup đã chọn trong form khuyến mãi
+
+      function promoStrVal(val, fallback) {
+        return typeof val === "string" && val.trim() ? val.trim() : (fallback || "");
+      }
+      function promoImageVal(v, keys) {
+        for (var i = 0; i < keys.length; i++) {
+          if (typeof v[keys[i]] === "string") return v[keys[i]].trim();
+        }
+        return "";
+      }
+      function normalizePromoItem(raw, idx) {
         var v = raw;
         if (typeof v === "string") { try { v = JSON.parse(v); } catch (e) { v = null; } }
-        if (!v || typeof v !== "object") v = {};
-        function str(val, fallback) { return typeof val === "string" && val.trim() ? val.trim() : fallback; }
+        if (!v || typeof v !== "object" || Array.isArray(v)) v = {};
+        var sortRaw = v.sort_order != null ? v.sort_order : (v.sort != null ? v.sort : (v.display_order != null ? v.display_order : idx));
+        var sortVal = Number(sortRaw);
+        if (!isFinite(sortVal)) sortVal = idx || 0;
+        var name = promoStrVal(v.name || v.promo_name, "");
+        if (!name) name = promoStrVal(v.banner_title, "") || ("Khuyến mãi " + ((idx || 0) + 1));
         return {
-          banner_on: v.banner_on !== false,
-          banner_title: str(v.banner_title, DEFAULT_PROMO.banner_title),
-          banner_text: str(v.banner_text, DEFAULT_PROMO.banner_text),
-          banner_image: typeof v.banner_image === "string" ? v.banner_image.trim() : "",
-          popup_on: v.popup_on !== false,
-          popup_title: str(v.popup_title, DEFAULT_PROMO.popup_title),
-          popup_text: str(v.popup_text, DEFAULT_PROMO.popup_text),
-          popup_image: typeof v.popup_image === "string" ? v.popup_image.trim() : "",
-          gift_name: str(v.gift_name, DEFAULT_PROMO.gift_name)
+          id: (typeof v.id === "string" && v.id) ? v.id : ("promo-" + Date.now() + "-" + (idx || 0) + "-" + Math.random().toString(36).slice(2, 7)),
+          name: name,
+          banner_on: v.banner_on !== false && v.bannerOn !== false,
+          banner_title: promoStrVal(v.banner_title || v.bannerTitle, DEFAULT_PROMO.banner_title),
+          banner_text: promoStrVal(v.banner_text || v.bannerText, DEFAULT_PROMO.banner_text),
+          banner_image: promoImageVal(v, ["banner_image", "bannerImage", "banner_url"]),
+          popup_on: v.popup_on !== false && v.popupOn !== false,
+          popup_title: promoStrVal(v.popup_title || v.popupTitle, DEFAULT_PROMO.popup_title),
+          popup_text: promoStrVal(v.popup_text || v.popupText, DEFAULT_PROMO.popup_text),
+          popup_image: promoImageVal(v, ["popup_image", "popupImage", "popup_url"]),
+          gift_name: promoStrVal(v.gift_name || v.giftName || v.gift, DEFAULT_PROMO.gift_name),
+          sort_order: sortVal
         };
       }
-      function setPromoBannerPreview(url) {
-        var img = $("promoBannerImagePreview");
-        var empty = $("promoBannerImageEmpty");
-        if (!img) return;
-        if (url) { img.src = url; img.hidden = false; if (empty) empty.hidden = true; }
-        else { img.removeAttribute("src"); img.hidden = true; if (empty) empty.hidden = false; }
+      function normalizePromos(raw) {
+        var v = raw;
+        if (typeof v === "string") { try { v = JSON.parse(v); } catch (e) { v = null; } }
+        var arr = null;
+        if (Array.isArray(v)) arr = v;
+        else if (v && typeof v === "object") {
+          if (Array.isArray(v.items)) arr = v.items;
+          else if (Array.isArray(v.promos)) arr = v.promos;
+          else if (Array.isArray(v.list)) arr = v.list;
+          else if (v.banner_title || v.popup_title || v.name || v.gift_name) arr = [v];
+        }
+        if (!arr) return [];
+        var out = [];
+        arr.forEach(function (it, idx) {
+          if (it && typeof it === "object") out.push(normalizePromoItem(it, idx));
+        });
+        out.sort(function (a, b) { return Number(a.sort_order || 0) - Number(b.sort_order || 0); });
+        return out;
       }
-      function setPromoPopupPreview(url) {
-        var img = $("promoPopupImagePreview");
-        var empty = $("promoPopupImageEmpty");
-        if (!img) return;
-        if (url) { img.src = url; img.hidden = false; if (empty) empty.hidden = true; }
-        else { img.removeAttribute("src"); img.hidden = true; if (empty) empty.hidden = false; }
+      function defaultPromos() {
+        return [normalizePromoItem(DEFAULT_PROMO, 0)];
       }
-      function applyPromoToForm(p) {
-        pendingPromoBannerFile = null;
-        pendingPromoPopupFile = null;
-        if ($("promoBannerImageFile")) $("promoBannerImageFile").value = "";
-        if ($("promoPopupImageFile")) $("promoPopupImageFile").value = "";
-        $("promoBannerOn").checked = !!p.banner_on;
-        $("promoBannerTitle").value = p.banner_title || "";
-        $("promoBannerText").value = p.banner_text || "";
-        $("promoBannerImageUrl").value = p.banner_image || "";
-        setPromoBannerPreview(p.banner_image || "");
-        $("promoPopupOn").checked = !!p.popup_on;
-        $("promoPopupTitle").value = p.popup_title || "";
-        $("promoPopupText").value = p.popup_text || "";
-        $("promoPopupImageUrl").value = p.popup_image || "";
-        setPromoPopupPreview(p.popup_image || "");
-        $("promoGiftName").value = p.gift_name || "";
+      // Lưu toàn bộ danh sách vào key 'promos': PATCH trước, POST nếu chưa có.
+      function savePromos() {
+        return upsertSettingsRow(
+          function (v) { return restPatchSettingByKey("promos", v); },
+          function (v) { return restInsertSettingByKey("promos", v); },
+          promos
+        );
       }
-      function collectPromoFromForm() {
-        return {
-          banner_on: $("promoBannerOn").checked,
-          banner_title: $("promoBannerTitle").value.trim(),
-          banner_text: $("promoBannerText").value.trim(),
-          banner_image: $("promoBannerImageUrl").value.trim(),
-          popup_on: $("promoPopupOn").checked,
-          popup_title: $("promoPopupTitle").value.trim(),
-          popup_text: $("promoPopupText").value.trim(),
-          popup_image: $("promoPopupImageUrl").value.trim(),
-          gift_name: $("promoGiftName").value.trim()
-        };
+      function sortedPromos() {
+        return promos.slice().sort(function (a, b) { return Number(a.sort_order || 0) - Number(b.sort_order || 0); });
+      }
+      function renderPromos() {
+        var box = $("promoList");
+        if (!box) return;
+        box.innerHTML = "";
+        var list = sortedPromos();
+        if ($("promoCount")) $("promoCount").textContent = promos.length ? (promos.length + " khuyến mãi") : "";
+        list.forEach(function (pr) {
+          var anyOn = pr.banner_on || pr.popup_on;
+          var row = document.createElement("div");
+          row.className = "promo-row" + (anyOn ? "" : " is-off");
+          var top = document.createElement("div");
+          top.className = "promo-top";
+          var thumbUrl = pr.banner_image || pr.popup_image || "";
+          if (thumbUrl) {
+            var img = document.createElement("img");
+            img.className = "promo-thumb";
+            img.src = thumbUrl;
+            img.alt = "";
+            img.loading = "lazy";
+            top.appendChild(img);
+          }
+          var main = document.createElement("div");
+          main.className = "promo-main";
+          var nm = document.createElement("div");
+          nm.className = "promo-name";
+          nm.textContent = pr.name || "(Chưa đặt tên khuyến mãi)";
+          main.appendChild(nm);
+          var metaLines = [];
+          if (pr.banner_title) metaLines.push("Banner: " + pr.banner_title);
+          if (pr.popup_title) metaLines.push("Popup: " + pr.popup_title);
+          if (metaLines.length) {
+            var meta = document.createElement("div");
+            meta.className = "promo-meta";
+            meta.textContent = metaLines.join(" - ");
+            main.appendChild(meta);
+          }
+          if (pr.gift_name) {
+            var gift = document.createElement("div");
+            gift.className = "promo-gift";
+            gift.textContent = "Quà tặng: " + pr.gift_name;
+            main.appendChild(gift);
+          }
+          var badges = document.createElement("div");
+          badges.className = "prod-badges";
+          badges.innerHTML =
+            '<span class="badge ' + (pr.banner_on ? "badge-vis" : "badge-hid") + '">' + (pr.banner_on ? "Banner: đang hiện" : "Banner: đã tắt") + "</span>" +
+            '<span class="badge ' + (pr.popup_on ? "badge-vis" : "badge-hid") + '">' + (pr.popup_on ? "Popup: đang hiện" : "Popup: đã tắt") + "</span>" +
+            '<span class="badge badge-ok">Thứ tự ' + (pr.sort_order || 0) + "</span>";
+          main.appendChild(badges);
+          top.appendChild(main);
+          var side = document.createElement("div");
+          var acts = document.createElement("div");
+          acts.className = "promo-actions";
+          var editBtn = document.createElement("button");
+          editBtn.className = "btn btn-soft btn-sm";
+          editBtn.type = "button";
+          editBtn.textContent = "Sửa";
+          editBtn.addEventListener("click", function () { openPromoForm(pr); });
+          var delBtn = document.createElement("button");
+          delBtn.className = "btn btn-danger btn-sm";
+          delBtn.type = "button";
+          delBtn.textContent = "Xóa";
+          delBtn.addEventListener("click", function () { askDeletePromo(pr); });
+          acts.appendChild(editBtn);
+          acts.appendChild(delBtn);
+          side.appendChild(acts);
+          top.appendChild(side);
+          row.appendChild(top);
+          box.appendChild(row);
+        });
+        if ($("promoEmpty")) $("promoEmpty").hidden = promos.length !== 0;
       }
       function loadPromo() {
+        if (!$("promoList")) return;
         showMsg($("promoError"), "");
         showMsg($("promoOk"), "");
         $("promoLoading").hidden = false;
-        restGetSettingByKey("promo").then(function (rows) {
-          $("promoLoading").hidden = true;
+        restGetSettingByKey("promos").then(function (rows) {
           var list = Array.isArray(rows) ? rows : (rows ? [rows] : []);
           if (list.length && list[0] && list[0].value != null) {
-            applyPromoToForm(normalizePromo(list[0].value));
-          } else {
-            applyPromoToForm(normalizePromo(DEFAULT_PROMO));
+            $("promoLoading").hidden = true;
+            promos = normalizePromos(list[0].value);
+            renderPromos();
+            return null;
           }
+          // Chưa có key 'promos': kiểm tra khuyến mãi cũ ở key 'promo'
+          // để tự chuyển sang danh sách 'promos' khi mở lần đầu.
+          return restGetSettingByKey("promo").then(function (oldRows) {
+            var oldList = Array.isArray(oldRows) ? oldRows : (oldRows ? [oldRows] : []);
+            if (oldList.length && oldList[0] && oldList[0].value != null) {
+              promos = [normalizePromoItem(oldList[0].value, 0)];
+              return savePromos().then(function () {
+                $("promoLoading").hidden = true;
+                renderPromos();
+                showMsg($("promoOk"), "Đã chuyển khuyến mãi cũ (key 'promo') sang danh sách khuyến mãi mới (key 'promos').");
+              });
+            }
+            $("promoLoading").hidden = true;
+            promos = defaultPromos();
+            renderPromos();
+            return null;
+          });
         }).catch(function (err) {
           $("promoLoading").hidden = true;
-          applyPromoToForm(normalizePromo(DEFAULT_PROMO));
-          showMsg($("promoError"), friendlyError(err, "Không tải được nội dung khuyến mãi. Đang hiển thị nội dung mặc định."));
+          promos = defaultPromos();
+          renderPromos();
+          showMsg($("promoError"), friendlyError(err, "Không tải được danh sách khuyến mãi. Đang hiển thị khuyến mãi mặc định."));
         });
       }
-      if ($("promoBannerImageFile")) $("promoBannerImageFile").addEventListener("change", function () {
-        pendingPromoBannerFile = this.files && this.files[0] ? this.files[0] : null;
-        if (pendingPromoBannerFile) setPromoBannerPreview(URL.createObjectURL(pendingPromoBannerFile));
-      });
-      if ($("promoBannerImageUrl")) $("promoBannerImageUrl").addEventListener("input", function () { if (!pendingPromoBannerFile) setPromoBannerPreview(this.value.trim()); });
-      if ($("promoPopupImageFile")) $("promoPopupImageFile").addEventListener("change", function () {
-        pendingPromoPopupFile = this.files && this.files[0] ? this.files[0] : null;
-        if (pendingPromoPopupFile) setPromoPopupPreview(URL.createObjectURL(pendingPromoPopupFile));
-      });
-      if ($("promoPopupImageUrl")) $("promoPopupImageUrl").addEventListener("input", function () { if (!pendingPromoPopupFile) setPromoPopupPreview(this.value.trim()); });
-      if ($("promoBannerImageClear")) $("promoBannerImageClear").addEventListener("click", function () {
+
+      /* ---------- Form thêm / sửa 1 khuyến mãi ---------- */
+      function setPmBannerPreview(url) {
+        var img = $("pmBannerPreview");
+        var empty = $("pmBannerEmpty");
+        if (!img) return;
+        if (url) { img.src = url; img.hidden = false; if (empty) empty.hidden = true; }
+        else { img.removeAttribute("src"); img.hidden = true; if (empty) empty.hidden = false; }
+      }
+      function setPmPopupPreview(url) {
+        var img = $("pmPopupPreview");
+        var empty = $("pmPopupEmpty");
+        if (!img) return;
+        if (url) { img.src = url; img.hidden = false; if (empty) empty.hidden = true; }
+        else { img.removeAttribute("src"); img.hidden = true; if (empty) empty.hidden = false; }
+      }
+      function openPromoForm(pr) {
+        editingPromoId = pr ? pr.id : null;
         pendingPromoBannerFile = null;
-        if ($("promoBannerImageFile")) $("promoBannerImageFile").value = "";
-        $("promoBannerImageUrl").value = "";
-        setPromoBannerPreview("");
-      });
-      if ($("promoPopupImageClear")) $("promoPopupImageClear").addEventListener("click", function () {
         pendingPromoPopupFile = null;
-        if ($("promoPopupImageFile")) $("promoPopupImageFile").value = "";
-        $("promoPopupImageUrl").value = "";
-        setPromoPopupPreview("");
+        if ($("pmBannerFile")) $("pmBannerFile").value = "";
+        if ($("pmPopupFile")) $("pmPopupFile").value = "";
+        showMsg($("promoFormError"), "");
+        $("promoFormTitle").textContent = pr ? "Sửa khuyến mãi" : "Thêm khuyến mãi mới";
+        $("pmName").value = pr ? (pr.name || "") : "";
+        $("pmSort").value = pr && pr.sort_order != null ? pr.sort_order : (promos.length ? promos.length : 0);
+        $("pmBannerOn").checked = pr ? !!pr.banner_on : true;
+        $("pmBannerTitle").value = pr ? (pr.banner_title || "") : "";
+        $("pmBannerText").value = pr ? (pr.banner_text || "") : "";
+        $("pmBannerUrl").value = pr ? (pr.banner_image || "") : "";
+        setPmBannerPreview(pr ? (pr.banner_image || "") : "");
+        $("pmPopupOn").checked = pr ? !!pr.popup_on : true;
+        $("pmPopupTitle").value = pr ? (pr.popup_title || "") : "";
+        $("pmPopupText").value = pr ? (pr.popup_text || "") : "";
+        $("pmPopupUrl").value = pr ? (pr.popup_image || "") : "";
+        setPmPopupPreview(pr ? (pr.popup_image || "") : "");
+        $("pmGiftName").value = pr ? (pr.gift_name || "") : "";
+        $("promoOverlay").hidden = false;
+        $("pmName").focus();
+      }
+      function closePromoForm() { $("promoOverlay").hidden = true; }
+      if ($("addPromoBtn")) $("addPromoBtn").addEventListener("click", function () { openPromoForm(null); });
+      if ($("promoFormClose")) $("promoFormClose").addEventListener("click", closePromoForm);
+      if ($("promoFormCancel")) $("promoFormCancel").addEventListener("click", closePromoForm);
+      if ($("promoOverlay")) $("promoOverlay").addEventListener("click", function (e) { if (e.target === this) closePromoForm(); });
+      if ($("pmBannerFile")) $("pmBannerFile").addEventListener("change", function () {
+        pendingPromoBannerFile = this.files && this.files[0] ? this.files[0] : null;
+        if (pendingPromoBannerFile) setPmBannerPreview(URL.createObjectURL(pendingPromoBannerFile));
+      });
+      if ($("pmBannerUrl")) $("pmBannerUrl").addEventListener("input", function () { if (!pendingPromoBannerFile) setPmBannerPreview(this.value.trim()); });
+      if ($("pmPopupFile")) $("pmPopupFile").addEventListener("change", function () {
+        pendingPromoPopupFile = this.files && this.files[0] ? this.files[0] : null;
+        if (pendingPromoPopupFile) setPmPopupPreview(URL.createObjectURL(pendingPromoPopupFile));
+      });
+      if ($("pmPopupUrl")) $("pmPopupUrl").addEventListener("input", function () { if (!pendingPromoPopupFile) setPmPopupPreview(this.value.trim()); });
+      if ($("pmBannerClear")) $("pmBannerClear").addEventListener("click", function () {
+        pendingPromoBannerFile = null;
+        if ($("pmBannerFile")) $("pmBannerFile").value = "";
+        $("pmBannerUrl").value = "";
+        setPmBannerPreview("");
+      });
+      if ($("pmPopupClear")) $("pmPopupClear").addEventListener("click", function () {
+        pendingPromoPopupFile = null;
+        if ($("pmPopupFile")) $("pmPopupFile").value = "";
+        $("pmPopupUrl").value = "";
+        setPmPopupPreview("");
       });
       function uploadPendingPromoBanner() {
-        if (!pendingPromoBannerFile) return Promise.resolve($("promoBannerImageUrl").value.trim());
+        if (!pendingPromoBannerFile) return Promise.resolve($("pmBannerUrl").value.trim());
         var safeName = pendingPromoBannerFile.name.replace(/[^a-zA-Z0-9._-]+/g, "-");
         var path = "promo/banner-" + Date.now() + "-" + safeName;
         return storageUploadImage(path, pendingPromoBannerFile).then(function () {
@@ -1752,42 +1960,102 @@
         });
       }
       function uploadPendingPromoPopup() {
-        if (!pendingPromoPopupFile) return Promise.resolve($("promoPopupImageUrl").value.trim());
+        if (!pendingPromoPopupFile) return Promise.resolve($("pmPopupUrl").value.trim());
         var safeName = pendingPromoPopupFile.name.replace(/[^a-zA-Z0-9._-]+/g, "-");
         var path = "promo/popup-" + Date.now() + "-" + safeName;
         return storageUploadImage(path, pendingPromoPopupFile).then(function () {
           return storagePublicUrl(path);
         });
       }
-      $("savePromoBtn").addEventListener("click", function () {
-        var btn = this;
-        showMsg($("promoError"), "");
-        showMsg($("promoOk"), "");
+      if ($("promoForm")) $("promoForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        showMsg($("promoFormError"), "");
+        var name = $("pmName").value.trim();
+        if (!name) { showMsg($("promoFormError"), "Chưa nhập tên khuyến mãi."); $("pmName").focus(); return; }
+        var btn = $("savePromoItemBtn");
         btn.disabled = true; btn.textContent = "Đang lưu...";
+        var isEdit = !!editingPromoId;
+        var backup = promos.slice();
         uploadPendingPromoBanner().then(function (bannerUrl) {
-          $("promoBannerImageUrl").value = bannerUrl || "";
+          $("pmBannerUrl").value = bannerUrl || "";
           pendingPromoBannerFile = null;
-          if ($("promoBannerImageFile")) $("promoBannerImageFile").value = "";
-          setPromoBannerPreview(bannerUrl || "");
+          if ($("pmBannerFile")) $("pmBannerFile").value = "";
+          setPmBannerPreview(bannerUrl || "");
           return uploadPendingPromoPopup();
         }).then(function (popupUrl) {
-          $("promoPopupImageUrl").value = popupUrl || "";
+          $("pmPopupUrl").value = popupUrl || "";
           pendingPromoPopupFile = null;
-          if ($("promoPopupImageFile")) $("promoPopupImageFile").value = "";
-          setPromoPopupPreview(popupUrl || "");
-          var value = collectPromoFromForm();
-          return upsertSettingsRow(
-            function (v) { return restPatchSettingByKey("promo", v); },
-            function (v) { return restInsertSettingByKey("promo", v); },
-            value
-          );
+          if ($("pmPopupFile")) $("pmPopupFile").value = "";
+          setPmPopupPreview(popupUrl || "");
+          var sortVal = parseInt($("pmSort").value, 10);
+          var obj = {
+            id: editingPromoId || ("promo-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7)),
+            name: name,
+            banner_on: $("pmBannerOn").checked,
+            banner_title: $("pmBannerTitle").value.trim(),
+            banner_text: $("pmBannerText").value.trim(),
+            banner_image: $("pmBannerUrl").value.trim(),
+            popup_on: $("pmPopupOn").checked,
+            popup_title: $("pmPopupTitle").value.trim(),
+            popup_text: $("pmPopupText").value.trim(),
+            popup_image: $("pmPopupUrl").value.trim(),
+            gift_name: $("pmGiftName").value.trim(),
+            sort_order: isNaN(sortVal) ? 0 : sortVal
+          };
+          if (isEdit) {
+            var found = false;
+            for (var i = 0; i < promos.length; i++) {
+              if (promos[i].id === editingPromoId) { promos[i] = obj; found = true; break; }
+            }
+            if (!found) promos.push(obj);
+          } else {
+            promos.push(obj);
+          }
+          return savePromos();
         }).then(function () {
-          showMsg($("promoOk"), "Đã lưu nội dung khuyến mãi.");
-          toast("Đã lưu nội dung khuyến mãi.");
+          closePromoForm();
+          renderPromos();
+          showMsg($("promoOk"), isEdit ? "Đã lưu thay đổi khuyến mãi." : "Đã thêm khuyến mãi mới.");
+          showMsg($("promoError"), "");
+          toast(isEdit ? "Đã lưu khuyến mãi." : "Đã thêm khuyến mãi mới.");
         }).catch(function (err) {
-          showMsg($("promoError"), friendlyError(err, "Lưu khuyến mãi chưa thành công. Kiểm tra lại quyền quản trị rồi thử lại."));
+          promos = backup;
+          renderPromos();
+          showMsg($("promoFormError"), friendlyError(err, "Lưu khuyến mãi chưa thành công. Kiểm tra lại quyền quản trị rồi thử lại."));
         }).finally(function () {
           btn.disabled = false; btn.textContent = "Lưu khuyến mãi";
+        });
+      });
+
+      /* ---------- Xoá 1 khuyến mãi ---------- */
+      function askDeletePromo(pr) {
+        pendingPromoDelete = pr;
+        showMsg($("promoDeleteError"), "");
+        $("promoDeleteText").textContent = "Bạn có chắc chắn muốn xoá khuyến mãi \"" + (pr.name || "") + "\" không? Thao tác này không khôi phục lại được.";
+        $("promoDeleteOverlay").hidden = false;
+        $("promoDeleteCancel").focus();
+      }
+      function closePromoDelete() { pendingPromoDelete = null; $("promoDeleteOverlay").hidden = true; }
+      if ($("promoDeleteCancel")) $("promoDeleteCancel").addEventListener("click", closePromoDelete);
+      if ($("promoDeleteOverlay")) $("promoDeleteOverlay").addEventListener("click", function (e) { if (e.target === this) closePromoDelete(); });
+      if ($("promoDeleteOk")) $("promoDeleteOk").addEventListener("click", function () {
+        if (!pendingPromoDelete) return;
+        var btn = this;
+        var target = pendingPromoDelete;
+        var backup = promos.slice();
+        btn.disabled = true; btn.textContent = "Đang xoá...";
+        promos = promos.filter(function (x) { return x.id !== target.id; });
+        savePromos().then(function () {
+          closePromoDelete();
+          renderPromos();
+          showMsg($("promoOk"), "Đã xoá khuyến mãi.");
+          toast("Đã xoá khuyến mãi.");
+        }).catch(function (err) {
+          promos = backup;
+          renderPromos();
+          showMsg($("promoDeleteError"), friendlyError(err, "Xoá khuyến mãi chưa thành công."));
+        }).finally(function () {
+          btn.disabled = false; btn.textContent = "Xoá khuyến mãi";
         });
       });
 
