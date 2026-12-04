@@ -529,8 +529,8 @@
         transition: transform .15s ease, box-shadow .15s ease;
       }
       .card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
-      .card .ph { position: relative; background: #fff; }
-      .card .ph img { width: 100%; height: 250px; object-fit: cover; }
+      .card .ph { position: relative; background: var(--pink-bg); }
+      .card .ph img { width: 100%; height: 250px; object-fit: contain; background: var(--pink-bg); }
       .badge {
         position: absolute; top: 12px; left: 12px; z-index: 2;
         font-size: .7rem; font-weight: 800; letter-spacing: .04em;
@@ -583,10 +583,38 @@
       .detail-view { display: none; padding: 30px 0 10px; }
       .detail-view.open { display: block; }
       .detail-back { margin-bottom: 22px; }
-      .detail-grid { display: grid; grid-template-columns: 1.02fr .98fr; gap: 48px; align-items: start; }
+      .detail-grid { display: grid; grid-template-columns: 1.02fr .98fr; gap: 26px 48px; align-items: start; }
       @media (max-width: 860px) { .detail-grid { grid-template-columns: 1fr; gap: 26px; } }
+      /* Desktop: two stacked columns. Left column holds the gallery with
+         the full shade palette (and its picked-status line) directly
+         underneath it. Right column holds the product info with the buy
+         actions (Add to cart, Buy now, chat hint) at its very end.
+         Each column stacks independently, so the palette sits right under
+         the gallery and the buttons sit right under the info regardless
+         of which column is taller.
+         On mobile the column wrappers dissolve (display: contents) and
+         the blocks restack in a single column with the shade palette and
+         the buy actions moved up directly under the gallery, before the
+         product info: gallery, shade palette, buy actions, info. That
+         way picking a shade (whose photo shows in the gallery) and
+         buying / adding to cart happen in one place without scrolling
+         down to the end of the info. */
+      .detail-left, .detail-right { min-width: 0; }
+      .detail-photo, .detail-info, .detail-shades-block, .detail-actions-block { min-width: 0; }
+      @media (min-width: 861px) {
+        .detail-left { display: flex; flex-direction: column; gap: 26px; }
+        .detail-right { display: flex; flex-direction: column; }
+      }
+      @media (max-width: 860px) {
+        .detail-left, .detail-right { display: contents; }
+        .detail-photo { order: 1; }
+        .detail-shades-block { order: 2; }
+        .detail-actions-block { order: 3; }
+        .detail-info { order: 4; }
+        .detail-actions-block .detail-actions { margin-top: 0; }
+      }
       .detail-photo { position: relative; background: var(--pink-bg); border-radius: 26px; overflow: hidden; }
-      .detail-photo img { width: 100%; height: 580px; object-fit: cover; }
+      .detail-photo img { width: 100%; height: 580px; object-fit: contain; background: var(--pink-bg); }
       @media (max-width: 860px) { .detail-photo img { height: 380px; } }
       .detail-info .crumb { font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--pink-deep); }
       .detail-info h2 { font-size: clamp(1.55rem, 3.4vw, 2.15rem); font-weight: 900; margin: 10px 0 12px; }
@@ -630,8 +658,8 @@
       }
       .suggest-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: var(--pink-mid); }
       .suggest-card:focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
-      .suggest-card .s-ph { background: #fff; display: block; }
-      .suggest-card .s-ph img { width: 100%; height: 150px; object-fit: cover; }
+      .suggest-card .s-ph { background: var(--pink-bg); display: block; }
+      .suggest-card .s-ph img { width: 100%; height: 150px; object-fit: contain; background: var(--pink-bg); }
       @media (max-width: 480px) { .suggest-card .s-ph img { height: 120px; } }
       .suggest-card .s-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
       .suggest-card .s-cat { font-size: .68rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--pink-deep); }
@@ -653,7 +681,7 @@
         background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px;
       }
       .cart-item-main { display: flex; gap: 14px; align-items: center; width: 100%; min-width: 0; }
-      .cart-item img { width: 84px; height: 84px; object-fit: cover; border-radius: 12px; flex: none; background: #fff; }
+      .cart-item img { width: 84px; height: 84px; object-fit: contain; border-radius: 12px; flex: none; background: var(--pink-bg); }
       .cart-item .ci-qty { margin: 2px 0 0; font-size: .84rem; color: var(--ink-soft); }
       .cart-item .ci-unit { display: block; font-size: .78rem; font-weight: 600; color: var(--ink-soft); white-space: normal; }
       .cart-edit-btn {
@@ -851,7 +879,8 @@
       .combo-txt li svg { color: var(--ok); flex: none; margin-top: 3px; }
       .combo-txt .total { font-size: 1.05rem; font-weight: 800; }
       .combo-txt .total b { color: var(--pink-deep); font-size: 1.25rem; }
-      .combo-img img { width: 100%; height: 100%; min-height: 260px; object-fit: cover; }
+      .combo-img { background: var(--pink-bg); }
+      .combo-img img { width: 100%; height: 100%; min-height: 260px; object-fit: contain; background: var(--pink-bg); }
       .combo-list { display: grid; gap: 22px; }
       .combo-txt .combo-note { font-size: .92rem; color: var(--ink-soft); margin: 0; }
       .combo-txt .combo-old { text-decoration: line-through; color: var(--ink-soft); font-weight: 700; font-size: 1rem; margin-left: 10px; }
@@ -1219,7 +1248,7 @@
         height: 580px; background: var(--pink-bg); overflow: hidden;
       }
       @media (max-width: 860px) { .gal-slide { height: 380px; } }
-      .gal-slide img { width: 100%; height: 100%; object-fit: cover; }
+      .gal-slide img { width: 100%; height: 100%; object-fit: contain; background: var(--pink-bg); }
       .gal-slide iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
       .gal-cover { position: absolute; inset: 0; cursor: pointer; }
       .gal-slide.playing .gal-cover { display: none; }
@@ -1259,6 +1288,31 @@
         padding: 2px 10px; border-radius: 999px; pointer-events: none;
       }
       .gal-count[hidden] { display: none !important; }
+      /* Nut mui ten chuyen anh/video trong gallery chi tiet: dat 2 ben
+         khung anh, luon hien ro tren ca may tinh va dien thoai khi
+         gallery co tu 2 slide tro len (JS an bang thuoc tinh hidden
+         khi chi co 1 slide). */
+      .gal-nav {
+        position: absolute; top: 50%; transform: translateY(-50%); z-index: 7;
+        width: 44px; height: 44px; min-height: 44px; border-radius: 50%;
+        display: grid; place-items: center; padding: 0; cursor: pointer;
+        background: var(--surface); color: var(--pink-deep);
+        border: 1.5px solid var(--line);
+        box-shadow: 0 10px 22px -10px rgba(150, 50, 90, .45);
+        transition: background .15s ease, border-color .15s ease, color .15s ease, transform .15s ease;
+      }
+      .gal-nav[hidden] { display: none !important; }
+      .gal-nav:hover { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-ink); }
+      .gal-nav:active { transform: translateY(-50%) scale(.94); }
+      .gal-nav:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+      .gal-nav svg { flex: none; }
+      .gal-nav-prev { left: 12px; }
+      .gal-nav-next { right: 12px; }
+      @media (max-width: 560px) {
+        .gal-nav { width: 40px; height: 40px; min-height: 40px; }
+        .gal-nav-prev { left: 8px; }
+        .gal-nav-next { right: 8px; }
+      }
 
       /* Thanh tac vu duoi cung kieu Shopee: chi hien tren man hinh nho (duoi 768px),
          man hinh lon giu nguyen nhu cu. Noi dung trang duoc cong them khoang dem
@@ -1755,44 +1809,53 @@
             <button class="btn btn-ghost btn-sm js-back" type="button">← Quay lại kho sản phẩm</button>
           </div>
           <div class="detail-grid">
-            <div class="detail-photo gal" id="dGallery">
-              <div class="gal-track" id="galTrack"></div>
-              <span class="badge best" id="dBadge" style="display:none;"></span>
-              <div class="gal-dots" id="galDots" hidden></div>
-              <span class="gal-count" id="galCount" hidden></span>
+            <div class="detail-left">
+              <div class="detail-photo gal" id="dGallery">
+                <div class="gal-track" id="galTrack"></div>
+                <button class="gal-nav gal-nav-prev" id="galPrev" type="button" aria-label="Xem ảnh hoặc video trước" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+                <button class="gal-nav gal-nav-next" id="galNext" type="button" aria-label="Xem ảnh hoặc video tiếp theo" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></button>
+                <span class="badge best" id="dBadge" style="display:none;"></span>
+                <div class="gal-dots" id="galDots" hidden></div>
+                <span class="gal-count" id="galCount" hidden></span>
+              </div>
+              <div class="detail-shades-block">
+                <p class="detail-shade-label">Bảng màu đầy đủ - bấm chọn màu:</p>
+                <div class="shades" id="dShades"></div>
+                <p class="picked" id="dPicked">Chưa chọn màu</p>
+              </div>
             </div>
-            <div class="detail-info">
-              <span class="crumb" id="dCat"></span>
-              <h2 id="dName"></h2>
-              <div class="detail-price" id="dPrice"></div>
-              <p class="detail-spec" id="dSpec"></p>
-              <p class="detail-desc" id="dDesc"></p>
-              <hr class="detail-rule" />
-              <div class="hl-grid" id="dHighlights"></div>
-              <hr class="detail-rule" />
-              <div class="detail-block">
-                <h3>Phù hợp với</h3>
-                <p id="dFit"></p>
+            <div class="detail-right">
+              <div class="detail-info">
+                <span class="crumb" id="dCat"></span>
+                <h2 id="dName"></h2>
+                <div class="detail-price" id="dPrice"></div>
+                <p class="detail-spec" id="dSpec"></p>
+                <p class="detail-desc" id="dDesc"></p>
+                <hr class="detail-rule" />
+                <div class="hl-grid" id="dHighlights"></div>
+                <hr class="detail-rule" />
+                <div class="detail-block">
+                  <h3>Phù hợp với</h3>
+                  <p id="dFit"></p>
+                </div>
+                <hr class="detail-rule" />
+                <div class="detail-block">
+                  <h3>Thành phần chính</h3>
+                  <p id="dIngredients"></p>
+                </div>
+                <hr class="detail-rule" />
+                <div class="detail-block">
+                  <h3>Điểm nổi bật chính</h3>
+                  <p id="dKey"></p>
+                </div>
+                <p class="detail-refill" id="dRefill" style="display:none;"></p>
               </div>
-              <hr class="detail-rule" />
-              <div class="detail-block">
-                <h3>Thành phần chính</h3>
-                <p id="dIngredients"></p>
-              </div>
-              <hr class="detail-rule" />
-              <div class="detail-block">
-                <h3>Điểm nổi bật chính</h3>
-                <p id="dKey"></p>
-              </div>
-              <p class="detail-refill" id="dRefill" style="display:none;"></p>
-              <hr class="detail-rule" />
-              <p class="detail-shade-label">Bảng màu đầy đủ - bấm chọn màu:</p>
-              <div class="shades" id="dShades"></div>
-              <p class="picked" id="dPicked">Chưa chọn màu</p>
-              <div class="detail-actions">
-                <button class="btn btn-pink btn-block" type="button" id="dAsk">Thêm vào giỏ hàng</button>
-                <a class="btn btn-ghost btn-block" id="dBuy" href="https://www.facebook.com/contact.antuupage/" target="_blank" rel="noopener noreferrer">Mua ngay</a>
-                <button class="detail-note-link" type="button" id="dChatHint">Cần tư vấn chọn màu? Mở Chat hỗ trợ nhé</button>
+              <div class="detail-actions-block">
+                <div class="detail-actions">
+                  <button class="btn btn-pink btn-block" type="button" id="dAsk">Thêm vào giỏ hàng</button>
+                  <a class="btn btn-ghost btn-block" id="dBuy" href="https://www.facebook.com/contact.antuupage/" target="_blank" rel="noopener noreferrer">Mua ngay</a>
+                  <button class="detail-note-link" type="button" id="dChatHint">Cần tư vấn chọn màu? Mở Chat hỗ trợ nhé</button>
+                </div>
               </div>
             </div>
           </div>
@@ -2996,6 +3059,8 @@
       })();
       function openCart() {
         renderCart();
+        if (typeof stopGalleryAutoplay === "function") stopGalleryAutoplay();
+        if (typeof teardownGalleryVideo === "function") teardownGalleryVideo();
         detailEl.classList.remove("open");
         mainEl.classList.remove("detail-open");
         var profEl0 = document.getElementById("ho-so");
@@ -3057,12 +3122,93 @@
         });
         return out;
       }
-      var galState = { key: "", active: 0, timer: null, scrollBound: false };
-      function clearGalTimer() {
+      var galState = { key: "", active: 0, timer: null, videoTimer: null, autoplayTimer: null, autoplaySec: 10, scrollBound: false, navBound: false, suppressScroll: false, suppressTimer: null };
+      /* Thoi gian tu dong luot gallery (giay): lay tu cai dat cua tung
+         san pham o details.gallery_autoplay_sec; thieu, rong hoac khong
+         phai so thi mac dinh 10 giay; 0 nghia la tat tu dong luot. */
+      function getGalleryAutoplaySec(key) {
+        var sec = 10;
+        try {
+          var det = (typeof DETAIL_DATA !== "undefined" && DETAIL_DATA[key]) ? DETAIL_DATA[key] : null;
+          var raw = null;
+          if (det) {
+            if (det.gallery_autoplay_sec != null && det.gallery_autoplay_sec !== "") raw = det.gallery_autoplay_sec;
+            else if (det.details && typeof det.details === "object" && det.details.gallery_autoplay_sec != null) raw = det.details.gallery_autoplay_sec;
+          }
+          if (raw != null && raw !== "") {
+            var n = Number(raw);
+            if (!isNaN(n) && isFinite(n)) sec = Math.floor(n);
+          }
+        } catch (e) {}
+        return sec < 0 ? 0 : sec;
+      }
+      function stopGalleryAutoplay() {
+        if (galState.autoplayTimer) { clearTimeout(galState.autoplayTimer); galState.autoplayTimer = null; }
+      }
+      window.stopGalleryAutoplay = stopGalleryAutoplay;
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) stopGalleryAutoplay();
+        else if (detailEl && detailEl.classList.contains("open")) scheduleGalleryAutoplay();
+      });
+      function clearGalVideoTimer() {
+        if (galState.videoTimer) { clearTimeout(galState.videoTimer); galState.videoTimer = null; }
         if (galState.timer) { clearTimeout(galState.timer); galState.timer = null; }
       }
+      function clearGalTimer() { clearGalVideoTimer(); }
+      function gallerySlideCount() {
+        var track = document.getElementById("galTrack");
+        return track ? track.children.length : 0;
+      }
+      function scheduleGalleryAutoplay() {
+        stopGalleryAutoplay();
+        var total = gallerySlideCount();
+        if (total < 2) return;
+        var sec = galState.autoplaySec;
+        if (!sec || sec <= 0) return;
+        var track = document.getElementById("galTrack");
+        var slide = track ? track.children[galState.active] : null;
+        // Dang o slide video thi khong tu luot di: khach bam xem video
+        // la dung tu dong luot cho toi khi khach tu chuyen slide.
+        if (slide && slide.classList.contains("gal-slide-video")) return;
+        galState.autoplayTimer = setTimeout(function () {
+          galState.autoplayTimer = null;
+          // Da roi trang chi tiet thi khong luot nua.
+          if (!detailEl || !detailEl.classList.contains("open")) return;
+          if (gallerySlideCount() < 2) return;
+          goToGallerySlide(galState.active + 1);
+        }, sec * 1000);
+      }
+      function scrollGalleryTo(idx) {
+        var track = document.getElementById("galTrack");
+        if (!track || !track.clientWidth) return;
+        // Danh dau dang cuon bang code de su kien scroll phat sinh trong
+        // luc cuon muot khong kich hoat nham slide cu (vi tri cuon dang
+        // o giua 2 slide). Het cuon thi dong bo lai theo vi tri that.
+        galState.suppressScroll = true;
+        if (galState.suppressTimer) clearTimeout(galState.suppressTimer);
+        try { track.scrollTo({ left: idx * track.clientWidth, behavior: "smooth" }); }
+        catch (e) { track.scrollLeft = idx * track.clientWidth; }
+        galState.suppressTimer = setTimeout(function () {
+          galState.suppressTimer = null;
+          galState.suppressScroll = false;
+          if (!track.clientWidth) return;
+          var cur = Math.round(track.scrollLeft / track.clientWidth);
+          if (cur !== galState.active) activateGallerySlide(cur);
+        }, 650);
+      }
+      function goToGallerySlide(idx) {
+        var track = document.getElementById("galTrack");
+        if (!track || !track.children.length) return;
+        var total = track.children.length;
+        idx = ((idx % total) + total) % total;
+        // Dat active truoc khi cuon de su kien scroll cua track khong
+        // kich hoat lai slide nay lan nua; activateGallerySlide se
+        // dem lai dong ho tu dong luot tu dau.
+        activateGallerySlide(idx);
+        scrollGalleryTo(idx);
+      }
       function teardownGalleryVideo() {
-        clearGalTimer();
+        clearGalVideoTimer();
         var track = document.getElementById("galTrack");
         if (!track) return;
         track.querySelectorAll("iframe").forEach(function (f) { f.parentNode.removeChild(f); });
@@ -3096,10 +3242,11 @@
         iframe.setAttribute("allowfullscreen", "");
         iframe.setAttribute("loading", "lazy");
         var loaded = false;
-        iframe.addEventListener("load", function () { loaded = true; clearGalTimer(); });
+        iframe.addEventListener("load", function () { loaded = true; clearGalVideoTimer(); });
         slide.appendChild(iframe);
-        clearGalTimer();
-        galState.timer = setTimeout(function () {
+        clearGalVideoTimer();
+        stopGalleryAutoplay();
+        galState.videoTimer = setTimeout(function () {
           if (!loaded && slide.classList.contains("playing")) {
             slide.classList.remove("playing");
             if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
@@ -3115,6 +3262,10 @@
         var total = track.children.length;
         dots.hidden = total < 2;
         count.hidden = total < 2;
+        var prevBtn = document.getElementById("galPrev");
+        var nextBtn = document.getElementById("galNext");
+        if (prevBtn) prevBtn.hidden = total < 2;
+        if (nextBtn) nextBtn.hidden = total < 2;
         if (total < 2) return;
         count.textContent = (galState.active + 1) + "/" + total;
         var ds = dots.children;
@@ -3129,18 +3280,28 @@
         galState.active = idx;
         if (idx !== prev) teardownGalleryVideo();
         var slide = track.children[idx];
-        if (slide && slide.classList.contains("gal-slide-video")) startGalVideo(slide);
+        if (slide && slide.classList.contains("gal-slide-video")) {
+          // Mo xem video la dung tu dong luot.
+          stopGalleryAutoplay();
+          startGalVideo(slide);
+        } else {
+          // Chuyen slide bang mui ten, vuot tay hay tu dong luot deu
+          // dem lai dong ho tu dau.
+          scheduleGalleryAutoplay();
+        }
         updateGalNav();
       }
       function buildGallery(key, imgSrc, imgAlt) {
         var track = document.getElementById("galTrack");
         var dots = document.getElementById("galDots");
         if (!track) return;
-        clearGalTimer();
+        stopGalleryAutoplay();
+        clearGalVideoTimer();
         track.innerHTML = "";
         if (dots) dots.innerHTML = "";
         galState.key = key;
         galState.active = 0;
+        galState.autoplaySec = getGalleryAutoplaySec(key);
         var vids = videosForSlug(key);
         var slides = [];
         vids.forEach(function (v) { slides.push({ type: "video", v: v }); });
@@ -3240,13 +3401,26 @@
             raf = window.requestAnimationFrame(function () {
               raf = null;
               if (!track.clientWidth) return;
+              if (galState.suppressScroll) return;
               var idx = Math.round(track.scrollLeft / track.clientWidth);
               if (idx !== galState.active) activateGallerySlide(idx);
               else updateGalNav();
             });
           }, { passive: true });
         }
+        if (!galState.navBound) {
+          galState.navBound = true;
+          var prevBtn = document.getElementById("galPrev");
+          var nextBtn = document.getElementById("galNext");
+          if (prevBtn) prevBtn.addEventListener("click", function () { goToGallerySlide(galState.active - 1); });
+          if (nextBtn) nextBtn.addEventListener("click", function () { goToGallerySlide(galState.active + 1); });
+        }
         updateGalNav();
+        // Bat dau dem tu dong luot cho gallery moi; neu slide dau la
+        // video thi khong dem (khach chua bam xem video).
+        var firstSlide = track.children[0];
+        if (firstSlide && firstSlide.classList.contains("gal-slide-video")) stopGalleryAutoplay();
+        else scheduleGalleryAutoplay();
       }
 
       function renderSuggestions(currentKey) {
@@ -3386,6 +3560,7 @@
 
       function closeDetail() {
         if (!detailEl.classList.contains("open")) return;
+        stopGalleryAutoplay();
         teardownGalleryVideo();
         detailEl.classList.remove("open");
         mainEl.classList.remove("detail-open");
@@ -3615,6 +3790,8 @@
             var hash = a.getAttribute("href");
             if (!hash || hash === "#") return;
             ev.preventDefault();
+            if (typeof stopGalleryAutoplay === "function") stopGalleryAutoplay();
+            if (typeof teardownGalleryVideo === "function") teardownGalleryVideo();
             detailEl.classList.remove("open");
             mainEl.classList.remove("detail-open");
             currentDetailKey = "";
@@ -4506,6 +4683,7 @@
       }
       function openProfileView() {
         if (!currentUser || !isVerifiedUser()) { openAuthModal(""); return; }
+        if (typeof window.stopGalleryAutoplay === "function") window.stopGalleryAutoplay();
         detailEl.classList.remove("open");
         mainEl.classList.remove("detail-open");
         cartEl.classList.remove("open");
@@ -5061,6 +5239,11 @@
           var imgs = normalizeImages((details && details.images != null) ? details.images : row.images);
           if (imgs) d.images = imgs;
           else if (!Array.isArray(d.images)) d.images = [];
+          var galAutoplay = (details && details.gallery_autoplay_sec != null) ? details.gallery_autoplay_sec : row.gallery_autoplay_sec;
+          if (galAutoplay != null && galAutoplay !== "") {
+            var galAutoplayNum = Number(galAutoplay);
+            if (!isNaN(galAutoplayNum) && isFinite(galAutoplayNum)) d.gallery_autoplay_sec = Math.max(0, Math.floor(galAutoplayNum));
+          }
           if (isNew && (!d.shades || !d.shades.length)) d.shades = [{ v: "Mặc định" }];
           if (isNew && (!d.highlights || !d.highlights.length) && d.key) d.highlights = [d.key];
           // 2) image_url tu Supabase, trong thi giu anh cung hien co
@@ -6295,6 +6478,7 @@
         // link neo trong trang), roi moi cuon toi muc dich o khung
         // hinh ke tiep khi trang chinh da hien lai.
         function closeViews() {
+          if (typeof window.stopGalleryAutoplay === "function") window.stopGalleryAutoplay();
           var main = document.querySelector("main");
           var det = document.getElementById("chi-tiet");
           var cart = document.getElementById("gio-hang");

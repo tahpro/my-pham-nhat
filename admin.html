@@ -712,6 +712,11 @@
             <button class="btn btn-soft btn-sm" type="button" id="addImageUrlBtn">Thêm ảnh từ URL</button>
           </div>
           <img class="img-preview" id="fImgPreview" alt="" hidden />
+          <label class="field" style="margin-top:14px">
+            <span>Tự động lướt ảnh sau (giây)</span>
+            <input type="number" id="fGalleryAutoplay" step="1" min="0" value="10" placeholder="10" />
+            <span class="hint">Thời gian tự động chuyển ảnh trong gallery ở trang chi tiết sản phẩm. Mặc định 10 giây. Nhập 0 để tắt tự động lướt.</span>
+          </label>
 
           <p class="form-sec">Chi tiết sản phẩm</p>
           <label class="field">
@@ -2128,6 +2133,12 @@
         $("fShades").value = p ? shadesToLines(p.shades) : "";
         var det = p ? pDetails(p) : {};
         setProductImagesFromProduct(p, det);
+        var autoplaySec = 10;
+        if (det && det.gallery_autoplay_sec != null && det.gallery_autoplay_sec !== "") {
+          var parsedAutoplay = parseInt(det.gallery_autoplay_sec, 10);
+          if (!isNaN(parsedAutoplay) && parsedAutoplay >= 0) autoplaySec = parsedAutoplay;
+        }
+        $("fGalleryAutoplay").value = autoplaySec;
         $("fFullName").value = p ? (p.full_name || p.full || "") : "";
         $("fBadge").value = p ? (p.badge || p.badge_text || "") : "";
         if (!$("fFullName").value) $("fFullName").value = det.full_name || det.full || "";
@@ -2206,6 +2217,10 @@
           details.key = collectDynList("keyList").join("\n");
           details.highlights = collectDynList("hlList");
           details.images = imageUrls;
+          var autoplayRaw = $("fGalleryAutoplay").value.trim();
+          var autoplaySecSave = autoplayRaw === "" ? 10 : parseInt(autoplayRaw, 10);
+          if (isNaN(autoplaySecSave) || autoplaySecSave < 0) autoplaySecSave = 10;
+          details.gallery_autoplay_sec = autoplaySecSave;
           details.refill = $("fRefill").value.trim();
           details.full_name = $("fFullName").value.trim();
           details.badge = $("fBadge").value.trim();
