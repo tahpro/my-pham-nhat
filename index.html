@@ -3295,12 +3295,13 @@
          Moi anh trong details.images co the gan voi 1 ma mau (truong
          shade / shade_code / color / color_code / code / ma_mau... tren
          tung anh ben admin). Anh khong gan mau la ANH CHUNG, hien voi
-         moi mau. Chua chon mau: gallery hien anh chung + anh dai dien
-         nhu truoc. Da chon mau: neu mau do co anh rieng thi gallery
-         chuyen sang hien anh cua mau do kem anh chung; mau khong co
-         anh rieng thi giu anh chung + anh dai dien nhu luc chua chon.
-         Video, anh dai dien du phong, nut mui ten va tu dong luot giu
-         nguyen hanh vi cu. */
+         moi mau. Chua chon mau: gallery hien TAT CA anh cua san pham,
+         ca anh chung lan anh gan voi tung mau rieng. Da chon mau: neu
+         mau do co anh rieng thi gallery chuyen sang hien anh cua mau
+         do kem anh chung; doi sang mau khac thi gallery doi theo anh
+         cua mau moi; mau khong co anh rieng thi hien anh chung + anh
+         dai dien. Video, anh dai dien du phong, nut mui ten va tu
+         dong luot giu nguyen hanh vi cu. */
       function galNormShade(s) {
         return String(s == null ? "" : s).trim().toLowerCase().replace(/\s+/g, " ");
       }
@@ -3365,8 +3366,10 @@
         var sel = "";
         try { sel = (typeof selectedShades !== "undefined" && selectedShades[key]) ? String(selectedShades[key]) : ""; } catch (e) { sel = ""; }
         if (!sel) {
-          var base = galImgs.filter(isCommonOrRep);
-          return base.length ? base : galImgs.slice();
+          // Chua chon mau: hien TAT CA anh cua san pham, gom ca anh
+          // chung va anh gan voi tung mau rieng, de anh mau rieng
+          // xuat hien ngay tu dau chu khong bi an di.
+          return galImgs.slice();
         }
         var specific = galImgs.filter(function (g) { return !!g.shade && galShadeMatches(g.shade, sel); });
         if (!specific.length) {
@@ -3426,8 +3429,9 @@
           }
         }
         // Loc anh theo mau dang chon (neu co anh gan mau): chua chon
-        // mau hoac mau chua co anh rieng thi hien anh chung + anh dai
-        // dien; mau co anh rieng thi hien anh mau do + anh chung.
+        // mau thi hien TAT CA anh (anh chung + anh cua moi mau rieng);
+        // mau co anh rieng thi hien anh mau do + anh chung; mau chua
+        // co anh rieng thi hien anh chung + anh dai dien.
         // San pham khong co anh nao gan mau thi giu nguyen nhu truoc.
         var visImgs = galFilterImagesForShade(galImgs, key, imgSrc);
         if (visImgs.length) {
