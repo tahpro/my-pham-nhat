@@ -898,6 +898,21 @@
       .order-success p b { color: var(--ink); }
       .order-success .os-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
 
+      /* Khung chon cach chot don (chi hien voi khach da dang nhap khi
+         bam "Mua ngay" o trang chi tiet hoac "Mua hang" trong gio) */
+      .choice-overlay { position: fixed; inset: 0; z-index: 145; display: grid; place-items: center; background: rgba(35,12,22,.55); padding: 16px; overflow-y: auto; }
+      .choice-overlay[hidden] { display: none !important; }
+      .choice-box { width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 24px 22px 22px; box-shadow: var(--shadow); position: relative; }
+      .choice-box h3 { font-size: 1.22rem; font-weight: 900; margin: 0 34px 6px 0; }
+      .choice-sub { font-size: .92rem; color: var(--ink-soft); margin: 0 0 16px; }
+      .choice-note { font-size: .85rem; color: var(--ink-soft); margin: 8px 2px 16px; }
+      .choice-msg { font-size: .88rem; font-weight: 700; margin: 12px 0 0; color: var(--coral); }
+      .choice-msg:empty { margin: 0; }
+      .choice-success p { margin: 4px 0; color: var(--ink-soft); }
+      .choice-success p b { color: var(--ink); }
+      .choice-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+      .choice-actions .btn { flex: 1 1 150px; }
+
       /* Combo banner */
       .combo {
         background: var(--pink-soft); border-radius: 26px; overflow: hidden;
@@ -2435,6 +2450,37 @@
         <div class="confirm-actions">
           <button class="btn btn-ghost" type="button" id="cartConfirmCancel">Giữ lại</button>
           <button class="btn btn-pink" type="button" id="cartConfirmOk">Xoá</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHOICE MODAL: khach da dang nhap bam "Mua ngay" (trang chi tiet)
+         hoac "Mua hang" (gio hang) thi chon 1 trong 2 luong: tao don
+         tren he thong bang thong tin ho so da luu, hoac chot don qua
+         tin nhan ho tro nhu cu. Khach vang lai khong thay khung nay. -->
+    <div class="choice-overlay" id="checkoutChoice" role="dialog" aria-modal="true" aria-labelledby="choiceTitle" hidden>
+      <div class="choice-box">
+        <button class="auth-close" type="button" id="choiceClose" aria-label="Đóng khung chọn cách chốt đơn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+        <div id="choiceMain">
+          <h3 id="choiceTitle">Nàng muốn chốt đơn theo cách nào?</h3>
+          <p class="choice-sub">Nàng đã đăng nhập nên có 2 cách chốt đơn, nàng chọn cách tiện nhất nhé.</p>
+          <button class="btn btn-pink btn-block" type="button" id="choiceSystem">Đặt hàng trên hệ thống</button>
+          <p class="choice-note">Shop tạo đơn ngay trên hệ thống bằng họ tên, số điện thoại và địa chỉ giao hàng đã lưu trong hồ sơ của nàng, không cần điền lại gì thêm.</p>
+          <button class="btn btn-ghost btn-block" type="button" id="choiceChat">Chốt đơn qua tin nhắn hỗ trợ</button>
+          <p class="choice-msg" id="choiceMsg" role="status"></p>
+          <button class="auth-link" type="button" id="choiceProfile" hidden>Bổ sung thông tin trong hồ sơ</button>
+        </div>
+        <div class="choice-success" id="choiceSuccess" hidden>
+          <h3>Đặt hàng thành công</h3>
+          <p>Mã đơn của nàng: <b id="csCode"></b></p>
+          <p>Tổng tiền: <b id="csTotal"></b></p>
+          <p>Shop sẽ liên hệ xác nhận đơn với nàng sớm nhé. Nàng xem lại chi tiết đơn bất cứ lúc nào trong hồ sơ của mình.</p>
+          <div class="choice-actions">
+            <button class="btn btn-pink" type="button" id="csViewProfile">Xem đơn trong hồ sơ</button>
+            <button class="btn btn-ghost" type="button" id="csContinue">Tiếp tục mua sắm</button>
+          </div>
         </div>
       </div>
     </div>
@@ -4200,6 +4246,12 @@
       var dBuyBtn = document.getElementById("dBuy");
       if (dBuyBtn) {
         dBuyBtn.addEventListener("click", function (ev) {
+          // Khach da dang nhap: script tai khoan hien khung chon 2 luong
+          // (tao don tren he thong / chot don qua tin nhan ho tro) va
+          // tra true nghia la da xu ly, khong mo Messenger o day nua.
+          // Khach vang lai: handleDetailBuy tra false, giu nguyen
+          // hanh vi mo Messenger nhu cu.
+          if (typeof window.handleDetailBuy === "function" && window.handleDetailBuy()) { ev.preventDefault(); return; }
           var base = detailFacebookBase();
           if (!base) return; // Chua co link Facebook: giu hanh vi mac dinh cua the a
           ev.preventDefault();
@@ -5842,8 +5894,9 @@
         if (cAddress) info.push("- Địa chỉ giao hàng: " + cAddress);
         return msg ? (msg + "\n" + info.join("\n")) : info.join("\n").trim();
       }
-      window.handleCheckout = function () {
-        if (!Object.keys(cartItems).length) return;
+      // Luong chot don qua tin nhan ho tro (giu nguyen nhu truoc):
+      // mo khung chat voi tin nhan chot don soan san tu gio hang.
+      function openCheckoutChatFlow() {
         function openCheckoutChat() {
           var msg = buildCheckoutChatMessage();
           if (typeof openChat === "function") openChat(msg);
@@ -5858,7 +5911,218 @@
           } catch (e) {}
         }
         openCheckoutChat();
+      }
+      window.handleCheckout = function () {
+        if (!Object.keys(cartItems).length) return;
+        // Khach da dang nhap: hien khung chon 2 luong (tao don tren
+        // he thong / chot don qua tin nhan ho tro). Khach vang lai:
+        // mo khung tin nhan ho tro nhu truoc, khong thay lua chon
+        // tao don tren he thong.
+        if (isVerifiedUser()) { openCheckoutChoice("cart"); return; }
+        openCheckoutChatFlow();
       };
+      // Nut "Mua ngay" o trang chi tiet: script trang goi ham nay
+      // truoc. Khach da dang nhap thi hien khung chon 2 luong va tra
+      // true (da xu ly); khach vang lai tra false de trang giu
+      // nguyen hanh vi mo Messenger nhu cu.
+      window.handleDetailBuy = function () {
+        if (!isVerifiedUser()) return false;
+        if (!currentDetailKey) return false;
+        openCheckoutChoice("detail");
+        return true;
+      };
+
+      /* ---------- Khung chon cach chot don + tao don tren he thong ----------
+         Chi khach da dang nhap (email da xac minh) moi thay khung
+         chon nay khi bam "Mua ngay" (trang chi tiet) hoac "Mua hang"
+         (gio hang). Luong tao don tren he thong:
+         - Lay ho ten, so dien thoai, dia chi giao hang tu ho so tai
+           khoan da luu, KHONG hien form dien thong tin nao ca.
+         - Goi ham create_order tren may chu (gia do may chu doi
+           chieu voi bang products, trinh duyet khong gui gia).
+         - Thieu thong tin giao hang thi bao ro tung muc con thieu
+           va de khach bo sung trong ho so roi dat lai.
+         - Tao don xong hien xac nhan kem ma don; dat tu gio thi xoa
+           sach gio hang; don moi tu hien trong lich su don hang o
+           trang ho so (loadOrders doc truc tiep tu may chu). */
+      var choiceContext = "cart";
+      var choicePlacing = false;
+      function setChoiceMsg(text) {
+        var m = elById("choiceMsg");
+        if (m) m.textContent = text || "";
+      }
+      function openCheckoutChoice(context) {
+        choiceContext = context || "cart";
+        var ov = elById("checkoutChoice");
+        if (!ov) {
+          // Phong xa khong co khung chon: quay ve luong chat nhu cu
+          if (choiceContext === "detail") detailChatCheckout();
+          else openCheckoutChatFlow();
+          return;
+        }
+        elById("choiceMain").hidden = false;
+        elById("choiceSuccess").hidden = true;
+        setChoiceMsg("");
+        var profBtn = elById("choiceProfile");
+        if (profBtn) profBtn.hidden = true;
+        var sysBtn = elById("choiceSystem");
+        if (sysBtn) { sysBtn.disabled = false; sysBtn.textContent = "Đặt hàng trên hệ thống"; }
+        ov.hidden = false;
+        // Tai san ho so de luc bam tao don co ngay thong tin giao hang
+        if (!currentProfile) { try { loadProfile(); } catch (e) {} }
+        if (sysBtn) sysBtn.focus();
+      }
+      function closeCheckoutChoice() {
+        var ov = elById("checkoutChoice");
+        if (ov) ov.hidden = true;
+      }
+      // Luong chat cua nut "Mua ngay" trang chi tiet: giong het hanh
+      // vi cu (mo Messenger kem tin nhan soan san ve san pham + mau
+      // dang xem, sao chep san tin nhan lam du phong). Khong co link
+      // Facebook thi mo khung chat ho tro tren trang.
+      function detailChatCheckout() {
+        var base = (typeof detailFacebookBase === "function") ? detailFacebookBase() : "";
+        var text = (typeof detailBuyMessage === "function" && detailBuyMessage()) || "Shop ơi, mình cần hỗ trợ tư vấn ạ.";
+        if (!base) { if (typeof openChat === "function") openChat(text); return; }
+        var target = (typeof chatFacebookSendUrl === "function") ? chatFacebookSendUrl(base, text) : base;
+        copyText(text, document.getElementById("chatCopied"));
+        showCartToast("Đang mở Messenger kèm sẵn tin nhắn mua hàng của nàng nhé.");
+        window.open(target, "_blank", "noopener,noreferrer");
+      }
+      function rpcCreateOrder(items, name, phone, address, note) {
+        var primary = { p_items: items, p_customer_name: name, p_phone: phone, p_address: address, p_note: note };
+        return sb.rpc("create_order", primary).then(function (res) {
+          if (!res.error) return res;
+          var alt = { items: items, customer_name: name, phone: phone, address: address, note: note };
+          return sb.rpc("create_order", alt);
+        });
+      }
+      function showChoiceSuccess(code, total) {
+        elById("csCode").textContent = code || "";
+        elById("csTotal").textContent = fmtPrice(Number(total) || 0);
+        elById("choiceMain").hidden = true;
+        elById("choiceSuccess").hidden = false;
+        var b = elById("csViewProfile");
+        if (b) b.focus();
+      }
+      function placeSystemOrder() {
+        if (choicePlacing) return;
+        if (!isVerifiedUser()) { closeCheckoutChoice(); return; }
+        if (!sbReady) { setChoiceMsg("Không kết nối được máy chủ, nàng thử lại sau nhé."); return; }
+        // Danh sach mon theo ngu canh: tu gio hang (moi dong la 1
+        // san pham + mau + so luong) hoac tu trang chi tiet (san
+        // pham dang xem, mau dang chon, so luong 1).
+        var items = [];
+        var localTotal = 0;
+        var missingId = false;
+        if (choiceContext === "detail") {
+          var key = currentDetailKey;
+          var p = key ? SHOP_CONFIG.products[key] : null;
+          if (!key || !p) { setChoiceMsg("Chưa xác định được sản phẩm, nàng thử lại nhé."); return; }
+          var shade = selectedShades[key] || "";
+          if (!shade) {
+            var det = (typeof DETAIL_DATA !== "undefined" && DETAIL_DATA[key]) ? DETAIL_DATA[key] : null;
+            if (det && det.shades && det.shades.length === 1) shade = det.shades[0].v || "";
+          }
+          if (!shade) { setChoiceMsg("Nàng chọn màu cho sản phẩm trước rồi bấm đặt hàng nhé."); return; }
+          var pid = sbProductIds[key];
+          if (!pid) missingId = true;
+          else { items.push({ product_id: pid, shade: shade, quantity: 1 }); localTotal = p.price || 0; }
+        } else {
+          var keys = Object.keys(cartItems);
+          if (!keys.length) { setChoiceMsg("Giỏ hàng đang trống, nàng thêm sản phẩm rồi đặt hàng nhé."); return; }
+          keys.forEach(function (lineKey) {
+            var prodKey = cartProductKey(lineKey);
+            var pid2 = sbProductIds[prodKey];
+            if (!pid2) { missingId = true; return; }
+            var qty = getQty(lineKey);
+            var pp = SHOP_CONFIG.products[prodKey];
+            if (pp) localTotal += (pp.price || 0) * qty;
+            items.push({ product_id: pid2, shade: cartItems[lineKey], quantity: qty });
+          });
+        }
+        if (missingId || !items.length) { setChoiceMsg("Chưa tải được thông tin sản phẩm từ máy chủ, nàng thử lại sau nhé."); return; }
+        function proceed() {
+          var prof = currentProfile || {};
+          var name = String(prof.full_name || "").trim();
+          var phone = String(prof.phone || "").trim();
+          var address = String(prof.address || "").trim();
+          var missing = [];
+          if (!name) missing.push("họ tên");
+          if (!phone) missing.push("số điện thoại");
+          if (!address) missing.push("địa chỉ giao hàng");
+          if (missing.length) {
+            setChoiceMsg("Hồ sơ của nàng còn thiếu " + missing.join(", ") + ". Nàng bổ sung trong hồ sơ rồi đặt lại nhé.");
+            var pb = elById("choiceProfile");
+            if (pb) pb.hidden = false;
+            return;
+          }
+          choicePlacing = true;
+          var btn = elById("choiceSystem");
+          if (btn) { btn.disabled = true; btn.textContent = "Đang tạo đơn..."; }
+          setChoiceMsg("");
+          rpcCreateOrder(items, name, phone, address, "").then(function (res) {
+            choicePlacing = false;
+            if (btn) { btn.disabled = false; btn.textContent = "Đặt hàng trên hệ thống"; }
+            if (!res || res.error || res.data == null) {
+              setChoiceMsg("Chưa tạo được đơn, nàng thử lại sau hoặc chốt đơn qua tin nhắn hỗ trợ nhé.");
+              return;
+            }
+            var d = res.data;
+            if (Object.prototype.toString.call(d) === "[object Array]") d = d[0] || {};
+            var code = d.code || d.order_code || d.id || "";
+            var total = (d.total_vnd != null) ? d.total_vnd : ((d.total != null) ? d.total : localTotal);
+            if (choiceContext !== "detail") {
+              // Dat tu gio hang: xoa sach gio sau khi tao don xong
+              Object.keys(cartItems).forEach(function (k) { removeCartLine(k); });
+              updateBag();
+              renderCart();
+            }
+            showChoiceSuccess(code, total);
+          }).catch(function () {
+            choicePlacing = false;
+            if (btn) { btn.disabled = false; btn.textContent = "Đặt hàng trên hệ thống"; }
+            setChoiceMsg("Không kết nối được máy chủ, nàng thử lại sau nhé.");
+          });
+        }
+        // Ho so chua tai xong hoac con thieu muc nao thi tai lai 1
+        // lan cho chac truoc khi ket luan thieu thong tin.
+        var prof0 = currentProfile || {};
+        if (!prof0.full_name || !prof0.phone || !prof0.address) {
+          try {
+            var pr = loadProfile();
+            if (pr && typeof pr.then === "function") { pr.then(proceed).catch(proceed); return; }
+          } catch (e) {}
+        }
+        proceed();
+      }
+      (function initCheckoutChoice() {
+        var ov = elById("checkoutChoice");
+        if (!ov) return;
+        elById("choiceClose").addEventListener("click", closeCheckoutChoice);
+        ov.addEventListener("click", function (ev) { if (ev.target === ov) closeCheckoutChoice(); });
+        document.addEventListener("keydown", function (ev) {
+          if (ev.key === "Escape" && !ov.hidden) closeCheckoutChoice();
+        });
+        elById("choiceSystem").addEventListener("click", placeSystemOrder);
+        elById("choiceChat").addEventListener("click", function () {
+          closeCheckoutChoice();
+          if (choiceContext === "detail") detailChatCheckout();
+          else openCheckoutChatFlow();
+        });
+        elById("choiceProfile").addEventListener("click", function () {
+          closeCheckoutChoice();
+          openProfileView();
+        });
+        elById("csViewProfile").addEventListener("click", function () {
+          closeCheckoutChoice();
+          openProfileView();
+        });
+        elById("csContinue").addEventListener("click", function () {
+          closeCheckoutChoice();
+          if (choiceContext !== "detail" && typeof closeCart === "function") closeCart();
+        });
+      })();
 
       /* ---------- HIEU UNG TRANG KHACH (cai dat tu bang shop_settings, key "effects") ---------- */
       var FX_DEFAULTS = { scroll: true, hover: true, hero: true, speed: "normal", intensity: "normal" };
