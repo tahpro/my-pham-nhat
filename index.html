@@ -885,6 +885,71 @@
       .combo-txt .combo-note { font-size: .92rem; color: var(--ink-soft); margin: 0; }
       .combo-txt .combo-old { text-decoration: line-through; color: var(--ink-soft); font-weight: 700; font-size: 1rem; margin-left: 10px; }
 
+      /* Banner khuyen mai tren dau trang + popup khuyen mai (key "promo") */
+      .promo-bar { background: var(--btn-bg); color: var(--btn-ink); }
+      .promo-bar[hidden] { display: none !important; }
+      .promo-bar-in {
+        max-width: 1140px; margin: 0 auto; padding: 0 10px 0 20px;
+        display: flex; align-items: center; gap: 6px;
+      }
+      .promo-bar-text {
+        flex: 1; min-width: 0; background: none; border: 0; cursor: pointer;
+        color: inherit; font-family: inherit; font-size: .9rem; font-weight: 700;
+        line-height: 1.4; text-align: center; padding: 9px 4px; min-height: 40px;
+      }
+      .promo-bar-text:hover { text-decoration: underline; text-underline-offset: 3px; }
+      .promo-bar-text:focus-visible { outline: 2px solid var(--btn-ink); outline-offset: -2px; border-radius: 8px; }
+      .promo-bar-close {
+        width: 34px; height: 34px; min-height: 34px; flex: none; border: 0; cursor: pointer;
+        border-radius: 50%; display: grid; place-items: center; padding: 0;
+        background: color-mix(in srgb, var(--btn-ink) 16%, transparent); color: inherit;
+      }
+      .promo-bar-close:hover { background: color-mix(in srgb, var(--btn-ink) 28%, transparent); }
+      .promo-bar-close:focus-visible { outline: 2px solid var(--btn-ink); outline-offset: 2px; }
+      @media (max-width: 560px) {
+        .promo-bar-in { padding-left: 14px; padding-right: 6px; }
+        .promo-bar-text { font-size: .83rem; text-align: left; }
+      }
+      .promo-overlay {
+        position: fixed; inset: 0; z-index: 200; display: grid; place-items: center;
+        background: rgba(35, 12, 22, .55); padding: 18px; overflow-y: auto;
+        -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+      }
+      .promo-overlay[hidden] { display: none !important; }
+      body.promo-locked { overflow: hidden; }
+      @keyframes promoIn { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+      .promo-box {
+        position: relative; width: 100%; max-width: 430px;
+        background: var(--surface); border: 1px solid var(--line); border-radius: 22px;
+        padding: 26px 24px 24px; box-shadow: var(--shadow);
+        animation: promoIn .28s ease both;
+      }
+      .promo-close {
+        position: absolute; top: 12px; right: 12px; width: 38px; height: 38px; min-height: 38px;
+        border-radius: 50%; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink);
+        display: grid; place-items: center; cursor: pointer; padding: 0;
+      }
+      .promo-close:hover { border-color: var(--pink); color: var(--pink-deep); }
+      .promo-close:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+      .promo-box h2 { font-size: 1.32rem; font-weight: 900; line-height: 1.3; margin: 12px 36px 6px 0; color: var(--pink-deep); }
+      .promo-box .promo-sub { margin: 0 0 14px; color: var(--ink-soft); font-size: .93rem; }
+      .promo-items { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 9px; }
+      .promo-items li { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; font-size: .93rem; font-weight: 600; }
+      .promo-items li .pi-price { font-weight: 900; color: var(--pink-deep); white-space: nowrap; }
+      .promo-total {
+        display: flex; align-items: baseline; justify-content: space-between; gap: 14px;
+        border-top: 1px dashed var(--line); padding-top: 12px; margin: 0 0 14px;
+        font-size: .98rem; font-weight: 700;
+      }
+      .promo-total b { font-size: 1.28rem; font-weight: 900; color: var(--pink-deep); white-space: nowrap; }
+      .promo-gift {
+        display: flex; gap: 9px; align-items: flex-start;
+        background: var(--sun-bg); border-radius: 12px; padding: 11px 13px;
+        font-size: .92rem; font-weight: 700; margin: 0 0 18px;
+      }
+      .promo-gift svg { color: var(--coral); flex: none; margin-top: 2px; }
+      @media (max-width: 480px) { .promo-box { padding: 22px 18px 20px; } }
+
       /* Price table */
       .ptable { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
       .prow {
@@ -1494,6 +1559,14 @@
   <body>
 
     <header class="topbar">
+      <div class="promo-bar" id="promoBar" hidden>
+        <div class="promo-bar-in">
+          <button class="promo-bar-text" type="button" id="promoBarText">Mua combo 680.000đ tặng chì kẻ mắt CANMAKE</button>
+          <button class="promo-bar-close" type="button" id="promoBarClose" aria-label="Đóng banner khuyến mãi">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+      </div>
       <div class="wrap">
         <div class="topbar-in">
           <button class="icon-btn menu-btn" type="button" id="menuBtn" aria-label="Mở menu" aria-expanded="false" aria-controls="mobileNav">
@@ -1565,6 +1638,30 @@
         </div>
       </div>
     </nav>
+
+    <!-- POPUP KHUYEN MAI: chi hien 1 lan moi phien, noi dung doc tu
+         shop_settings key "promo", khong co thi dung noi dung mac dinh -->
+    <div class="promo-overlay" id="promoPopup" hidden role="dialog" aria-modal="true" aria-labelledby="promoPopupTitle">
+      <div class="promo-box">
+        <button class="promo-close" type="button" id="promoPopupClose" aria-label="Đóng khuyến mãi">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+        <span class="kicker">Khuyến mãi</span>
+        <h2 id="promoPopupTitle">Combo makeup chuẩn Nhật cho nàng</h2>
+        <p class="promo-sub">Bộ 3 món bán chạy nhất kho, phối sẵn cho một layout makeup trong veo kiểu Nhật:</p>
+        <ul class="promo-items" id="promoItems">
+          <li><span>Son thỏi KATE Lip Monster</span><span class="pi-price">290.000đ</span></li>
+          <li><span>Phấn phủ nén CANMAKE Marshmallow Finish Powder</span><span class="pi-price">240.000đ</span></li>
+          <li><span>Má hồng kem CANMAKE Cream Cheek</span><span class="pi-price">150.000đ</span></li>
+        </ul>
+        <p class="promo-total"><span>Tổng combo</span><b id="promoTotal">680.000đ</b></p>
+        <p class="promo-gift">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M12 8v13M5 12v9h14v-9M12 8s-4.5.2-4.5-2.3C7.5 3.6 9.6 3 10.8 3.9 12 4.8 12 8 12 8Zm0 0s4.5.2 4.5-2.3c0-2.1-2.1-2.7-3.3-1.8C12 4.8 12 8 12 8Z"/></svg>
+          <span id="promoGift">Tặng 1 chì kẻ mắt gel CANMAKE Creamy Touch Liner khi mua combo này</span>
+        </p>
+        <button class="btn btn-pink btn-block" type="button" id="promoCta">Xem combo ngay</button>
+      </div>
+    </div>
 
     <main id="top">
       <!-- HERO -->
@@ -6235,6 +6332,221 @@
         shopCombos = norm;
         renderCombos();
       }
+      /* ---------- BANNER + POPUP KHUYEN MAI (shop_settings, key "promo") ----------
+         - Doc bang fetch truc tiep giong cac key khac qua loadOneSetting.
+         - Cau truc value admin luu (JSON), tat ca deu khong bat buoc:
+           { banner_text (hoac banner / top_text), title (hoac
+             popup_title / heading), sub (hoac desc), items: mang
+             { name, price } hoac chuoi ten mon, total (hoac
+             total_price / combo_price), gift (hoac gift_text),
+             cta (hoac button_text), enabled / banner_enabled /
+             popup_enabled (dat false thi tat rieng tung dang) }.
+           Cung nhan dang long nhau { banner: {...}, popup: {...} }.
+         - Chua co key "promo", key rong hoac tai loi thi dung noi
+           dung mac dinh PROMO_DEFAULT o duoi (dung combo dang hien
+           o muc Combo goi y: 3 mon tong 680.000d, tang chi ke mat
+           CANMAKE Creamy Touch Liner).
+         - Banner nam tren cung trong header (sticky cung header),
+           bam vao dong chu thi cuon toi muc Combo goi y; bam nut X
+           thi an trong phien do (sessionStorage). Popup chi mo 1
+           lan moi phien, bam X, bam ra ngoai nen mo hoac phim
+           Escape deu dong duoc; nut "Xem combo ngay" dong popup
+           roi cuon toi muc Combo goi y. */
+      var PROMO_DEFAULT = {
+        bannerText: "Mua combo 680.000đ tặng chì kẻ mắt CANMAKE",
+        title: "Combo makeup chuẩn Nhật cho nàng",
+        sub: "Bộ 3 món bán chạy nhất kho, phối sẵn cho một layout makeup trong veo kiểu Nhật:",
+        items: [
+          { name: "Son thỏi KATE Lip Monster", price: 290000 },
+          { name: "Phấn phủ nén CANMAKE Marshmallow Finish Powder", price: 240000 },
+          { name: "Má hồng kem CANMAKE Cream Cheek", price: 150000 }
+        ],
+        total: 680000,
+        gift: "Tặng 1 chì kẻ mắt gel CANMAKE Creamy Touch Liner khi mua combo này",
+        cta: "Xem combo ngay"
+      };
+      var promoCfg = {
+        bannerText: PROMO_DEFAULT.bannerText,
+        title: PROMO_DEFAULT.title,
+        sub: PROMO_DEFAULT.sub,
+        items: PROMO_DEFAULT.items.slice(),
+        total: PROMO_DEFAULT.total,
+        gift: PROMO_DEFAULT.gift,
+        cta: PROMO_DEFAULT.cta,
+        bannerEnabled: true,
+        popupEnabled: true
+      };
+      var promoBannerClosed = false;
+      var promoPopupSeen = false;
+      var promoPopupTimer = null;
+      try {
+        promoBannerClosed = window.sessionStorage.getItem("promoBannerClosed") === "1";
+        promoPopupSeen = window.sessionStorage.getItem("promoPopupSeen") === "1";
+      } catch (e) {}
+      function promoSessionSet(key) {
+        try { window.sessionStorage.setItem(key, "1"); } catch (e) {}
+      }
+      function promoEsc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      function promoFlag(obj, keys) {
+        if (!obj || typeof obj !== "object") return null;
+        for (var i = 0; i < keys.length; i++) {
+          if (typeof obj[keys[i]] === "boolean") return obj[keys[i]];
+        }
+        return null;
+      }
+      function normalizePromo(raw) {
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) return;
+        var flat = raw;
+        var bannerObj = (raw.banner && typeof raw.banner === "object" && !Array.isArray(raw.banner)) ? raw.banner : null;
+        var popupObj = (raw.popup && typeof raw.popup === "object" && !Array.isArray(raw.popup)) ? raw.popup : null;
+        var en = promoFlag(flat, ["enabled", "active", "is_active", "visible", "show"]);
+        if (en === false) { promoCfg.bannerEnabled = false; promoCfg.popupEnabled = false; }
+        var bEn = promoFlag(flat, ["banner_enabled", "bannerEnabled", "show_banner"]);
+        if (bEn !== null) promoCfg.bannerEnabled = bEn && promoCfg.bannerEnabled;
+        if (bannerObj) {
+          var bEn2 = promoFlag(bannerObj, ["enabled", "active", "visible", "show"]);
+          if (bEn2 !== null) promoCfg.bannerEnabled = bEn2;
+          var bt = cfgPick(bannerObj, ["text", "banner_text", "bannerText", "content", "label"]);
+          if (bt) promoCfg.bannerText = bt;
+        }
+        var pEn = promoFlag(flat, ["popup_enabled", "popupEnabled", "show_popup"]);
+        if (pEn !== null) promoCfg.popupEnabled = pEn && promoCfg.popupEnabled;
+        if (popupObj) {
+          var pEn2 = promoFlag(popupObj, ["enabled", "active", "visible", "show"]);
+          if (pEn2 !== null) promoCfg.popupEnabled = pEn2;
+        }
+        var src = popupObj || flat;
+        var bt2 = cfgPick(flat, ["banner_text", "bannerText", "banner", "top_text", "topbar_text", "short_text"]);
+        if (bt2) promoCfg.bannerText = bt2;
+        var title = cfgPick(src, ["title", "popup_title", "heading", "name", "tieu_de"]) || cfgPick(flat, ["title", "popup_title", "heading", "name", "tieu_de"]);
+        if (title) promoCfg.title = title;
+        var sub = cfgPick(src, ["sub", "subtitle", "desc", "description", "intro", "mo_ta"]) || cfgPick(flat, ["sub", "subtitle", "desc", "description", "intro", "mo_ta"]);
+        if (sub) promoCfg.sub = sub;
+        var itemsRaw = src.items || src.products || src.combo_items || src.list || flat.items || flat.products || flat.combo_items || flat.list;
+        if (Array.isArray(itemsRaw) && itemsRaw.length) {
+          var normItems = [];
+          itemsRaw.forEach(function (it) {
+            if (typeof it === "string" && it.trim()) normItems.push({ name: it.trim(), price: 0 });
+            else if (it && typeof it === "object") {
+              var nm = cfgPick(it, ["name", "title", "label", "product_name", "ten"]);
+              if (nm) normItems.push({ name: nm, price: comboNum(it.price != null ? it.price : it.price_vnd) });
+            }
+          });
+          if (normItems.length) promoCfg.items = normItems;
+        }
+        var total = comboNum(src.total != null ? src.total : (src.total_price != null ? src.total_price : (src.combo_price != null ? src.combo_price : (src.price != null ? src.price : flat.total))));
+        if (total > 0) promoCfg.total = total;
+        var gift = cfgPick(src, ["gift", "gift_text", "giftText", "qua_tang", "bonus", "free_gift"]) || cfgPick(flat, ["gift", "gift_text", "giftText", "qua_tang", "bonus", "free_gift"]);
+        if (gift) promoCfg.gift = gift;
+        var cta = cfgPick(src, ["cta", "button_text", "buttonText", "cta_text", "button"]) || cfgPick(flat, ["cta", "button_text", "buttonText", "cta_text", "button"]);
+        if (cta) promoCfg.cta = cta;
+      }
+      function renderPromo() {
+        var bar = document.getElementById("promoBar");
+        var barText = document.getElementById("promoBarText");
+        if (bar && barText) {
+          barText.textContent = promoCfg.bannerText;
+          bar.hidden = !promoCfg.bannerEnabled || promoBannerClosed;
+        }
+        var titleEl = document.getElementById("promoPopupTitle");
+        if (titleEl) titleEl.textContent = promoCfg.title;
+        var subEl = document.querySelector(".promo-box .promo-sub");
+        if (subEl) subEl.textContent = promoCfg.sub;
+        var listEl = document.getElementById("promoItems");
+        if (listEl) {
+          listEl.innerHTML = promoCfg.items.map(function (it) {
+            return "<li><span>" + promoEsc(it.name) + "</span>" +
+              (it.price > 0 ? '<span class="pi-price">' + promoEsc(fmtPrice(it.price)) + "</span>" : "") + "</li>";
+          }).join("");
+        }
+        var sum = 0;
+        promoCfg.items.forEach(function (it) { sum += (it.price || 0); });
+        var totalEl = document.getElementById("promoTotal");
+        if (totalEl) totalEl.textContent = fmtPrice(promoCfg.total > 0 ? promoCfg.total : sum);
+        var giftEl = document.getElementById("promoGift");
+        if (giftEl) giftEl.textContent = promoCfg.gift;
+        var ctaEl = document.getElementById("promoCta");
+        if (ctaEl) ctaEl.textContent = promoCfg.cta;
+      }
+      function closePromoPopup() {
+        var pop = document.getElementById("promoPopup");
+        if (pop) pop.hidden = true;
+        document.body.classList.remove("promo-locked");
+      }
+      function openPromoPopup() {
+        if (!promoCfg.popupEnabled || promoPopupSeen) return;
+        var pop = document.getElementById("promoPopup");
+        if (!pop) return;
+        promoPopupSeen = true;
+        promoSessionSet("promoPopupSeen");
+        pop.hidden = false;
+        document.body.classList.add("promo-locked");
+        var closeBtn = document.getElementById("promoPopupClose");
+        if (closeBtn) closeBtn.focus();
+      }
+      function scrollToCombo() {
+        closePromoPopup();
+        var main = document.querySelector("main");
+        ["chi-tiet", "gio-hang", "ho-so"].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.classList.remove("open");
+        });
+        if (main) {
+          main.classList.remove("detail-open");
+          main.classList.remove("cart-open");
+          main.classList.remove("profile-open");
+        }
+        if (typeof window.stopGalleryAutoplay === "function") window.stopGalleryAutoplay();
+        var doScroll = function () {
+          var target = document.getElementById("khuyen-mai");
+          if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+        };
+        if (window.requestAnimationFrame) window.requestAnimationFrame(doScroll);
+        else setTimeout(doScroll, 0);
+      }
+      function initPromo() {
+        renderPromo();
+        var barText = document.getElementById("promoBarText");
+        if (barText) barText.addEventListener("click", scrollToCombo);
+        var barClose = document.getElementById("promoBarClose");
+        if (barClose) barClose.addEventListener("click", function () {
+          promoBannerClosed = true;
+          promoSessionSet("promoBannerClosed");
+          var bar = document.getElementById("promoBar");
+          if (bar) bar.hidden = true;
+        });
+        var pop = document.getElementById("promoPopup");
+        if (pop) {
+          pop.addEventListener("click", function (ev) { if (ev.target === pop) closePromoPopup(); });
+        }
+        var popClose = document.getElementById("promoPopupClose");
+        if (popClose) popClose.addEventListener("click", closePromoPopup);
+        var cta = document.getElementById("promoCta");
+        if (cta) cta.addEventListener("click", scrollToCombo);
+        document.addEventListener("keydown", function (ev) {
+          if (ev.key === "Escape" && pop && !pop.hidden) closePromoPopup();
+        });
+        if (promoCfg.popupEnabled && !promoPopupSeen) {
+          promoPopupTimer = setTimeout(openPromoPopup, 900);
+        }
+      }
+      function applyPromoSetting(raw) {
+        normalizePromo(raw);
+        renderPromo();
+        if (!promoCfg.popupEnabled) {
+          if (promoPopupTimer) { clearTimeout(promoPopupTimer); promoPopupTimer = null; }
+          closePromoPopup();
+        } else if (!promoPopupSeen && !promoPopupTimer) {
+          var pop = document.getElementById("promoPopup");
+          if (pop && pop.hidden) promoPopupTimer = setTimeout(openPromoPopup, 900);
+        }
+      }
+      initPromo();
+
       function loadOneSetting(key, applyFn) {
         var url = SUPABASE_URL + "/rest/v1/shop_settings?key=eq." + encodeURIComponent(key) + "&select=value";
         sbFetch(url, { method: "GET", headers: sbAuthHeaders() }).then(function (res) {
@@ -6255,6 +6567,7 @@
         loadOneSetting("faq", applyFaqSetting);
         loadOneSetting("notifications", applyNotificationsSetting);
         loadOneSetting("combos", applyCombosSetting);
+        loadOneSetting("promo", applyPromoSetting);
       }
 
       /* ---------- VIDEO REVIEW TIKTOK (bang shop_videos, fetch truc tiep) ----------

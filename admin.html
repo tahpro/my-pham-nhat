@@ -348,6 +348,7 @@
         <nav class="tabs" aria-label="Mục quản lý">
           <button class="tab active" type="button" id="tabProducts">Sản phẩm</button>
           <button class="tab" type="button" id="tabCombos">Combo</button>
+          <button class="tab" type="button" id="tabPromo">Khuyến mãi</button>
           <button class="tab" type="button" id="tabOrders">Đơn hàng</button>
           <button class="tab" type="button" id="tabVideos">Video</button>
           <button class="tab" type="button" id="tabSettings">Cài đặt</button>
@@ -384,6 +385,68 @@
           <div class="loading-box" id="comboLoading" hidden>Đang tải danh sách combo...</div>
           <div class="combo-list" id="comboList"></div>
           <div class="empty-box" id="comboEmpty" hidden>Chưa có combo nào. Bấm Thêm combo để tạo combo đầu tiên.</div>
+        </section>
+
+        <!-- Promo -->
+        <section id="promoSection" hidden>
+          <div class="sec-head">
+            <h2>Khuyến mãi</h2>
+          </div>
+          <div class="settings-card">
+            <p class="settings-desc">Quản lý nội dung khuyến mãi hiển thị trên trang khách: banner trên đầu trang và popup bật lên khi khách vào trang. Nội dung được lưu vào shop_settings key 'promo'. Bấm Lưu thì nội dung mới áp dụng cho trang khách ở lần tải tiếp theo.</p>
+            <div class="msg msg-error" id="promoError" role="alert" hidden></div>
+            <div class="msg msg-ok" id="promoOk" role="status" hidden></div>
+            <div class="loading-box" id="promoLoading" hidden>Đang tải nội dung khuyến mãi...</div>
+            <div id="promoForm">
+              <h3 class="settings-sub" style="margin-top:2px">Banner trên đầu trang</h3>
+              <div class="toggle-row">
+                <div class="toggle-text">
+                  <div class="t-name">Hiện banner trên đầu trang</div>
+                  <div class="t-desc">Banner khuyến mãi hiện ở trên cùng trang khách.</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="promoBannerOn" />
+                  <span class="slider" aria-hidden="true"></span>
+                </label>
+              </div>
+              <label class="field" style="margin-top:14px">
+                <span>Tiêu đề banner</span>
+                <input type="text" id="promoBannerTitle" placeholder="Ví dụ: Khuyến mãi combo xinh mỗi ngày" />
+              </label>
+              <label class="field">
+                <span>Nội dung ngắn banner</span>
+                <textarea id="promoBannerText" placeholder="Dòng chữ ngắn hiện trên banner, ví dụ tóm tắt combo và quà tặng."></textarea>
+              </label>
+
+              <h3 class="settings-sub">Popup khuyến mãi</h3>
+              <div class="toggle-row">
+                <div class="toggle-text">
+                  <div class="t-name">Hiện popup khuyến mãi</div>
+                  <div class="t-desc">Popup bật lên khi khách vào trang khách.</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="promoPopupOn" />
+                  <span class="slider" aria-hidden="true"></span>
+                </label>
+              </div>
+              <label class="field" style="margin-top:14px">
+                <span>Tiêu đề popup</span>
+                <input type="text" id="promoPopupTitle" placeholder="Ví dụ: Ưu đãi combo dành cho nàng" />
+              </label>
+              <label class="field">
+                <span>Nội dung popup</span>
+                <textarea id="promoPopupText" placeholder="Nội dung chi tiết của khuyến mãi hiện trong popup."></textarea>
+              </label>
+              <label class="field">
+                <span>Tên quà tặng</span>
+                <input type="text" id="promoGiftName" placeholder="Ví dụ: Chì kẻ mắt gel CANMAKE Creamy Touch Liner" />
+                <span class="hint">Tên món quà tặng kèm, hiển thị nổi bật trong nội dung khuyến mãi.</span>
+              </label>
+              <div class="settings-actions">
+                <button class="btn btn-pink" type="button" id="savePromoBtn">Lưu khuyến mãi</button>
+              </div>
+            </div>
+          </div>
         </section>
 
         <!-- Orders -->
@@ -1361,6 +1424,7 @@
       function setTab(which) {
         $("tabProducts").classList.toggle("active", which === "products");
         if ($("tabCombos")) $("tabCombos").classList.toggle("active", which === "combos");
+        if ($("tabPromo")) $("tabPromo").classList.toggle("active", which === "promo");
         $("tabOrders").classList.toggle("active", which === "orders");
         $("tabVideos").classList.toggle("active", which === "videos");
         $("tabSettings").classList.toggle("active", which === "settings");
@@ -1368,6 +1432,7 @@
         $("tabFaq").classList.toggle("active", which === "faq");
         $("productsSection").hidden = which !== "products";
         if ($("combosSection")) $("combosSection").hidden = which !== "combos";
+        if ($("promoSection")) $("promoSection").hidden = which !== "promo";
         $("ordersSection").hidden = which !== "orders";
         $("videosSection").hidden = which !== "videos";
         $("settingsSection").hidden = which !== "settings";
@@ -1378,9 +1443,11 @@
         if (which === "content") loadContentSettings();
         if (which === "faq") loadNotifSettings();
         if (which === "combos") loadCombos();
+        if (which === "promo") loadPromo();
       }
       $("tabProducts").addEventListener("click", function () { setTab("products"); });
       if ($("tabCombos")) $("tabCombos").addEventListener("click", function () { setTab("combos"); });
+      if ($("tabPromo")) $("tabPromo").addEventListener("click", function () { setTab("promo"); });
       $("tabOrders").addEventListener("click", function () { setTab("orders"); });
       $("tabVideos").addEventListener("click", function () { setTab("videos"); });
       $("tabSettings").addEventListener("click", function () { setTab("settings"); });
@@ -1508,6 +1575,99 @@
           showMsg($("settingsError"), friendlyError(err, "Lưu cài đặt chưa thành công. Kiểm tra lại quyền quản trị rồi thử lại."));
         }).finally(function () {
           btn.disabled = false; btn.textContent = "Lưu cài đặt";
+        });
+      });
+
+      /* ============================================================
+         KHUYẾN MÃI (bảng shop_settings, dòng key = 'promo')
+         value dạng: { banner_on, banner_title, banner_text,
+                       popup_on, popup_title, popup_text, gift_name }
+         Chưa có dòng promo thì form điền nội dung mặc định dưới đây:
+         combo Son thỏi KATE Lip Monster + Phấn phủ nén CANMAKE
+         Marshmallow Finish Powder + Má hồng kem CANMAKE Cream Cheek
+         tổng 680.000đ, tặng 1 chì kẻ mắt gel CANMAKE Creamy Touch
+         Liner. Một nút Lưu lưu tất cả bằng fetch trực tiếp: PATCH
+         trước, chưa có dòng thì POST, giống các key settings khác.
+      ============================================================ */
+      var DEFAULT_PROMO = {
+        banner_on: true,
+        banner_title: "Khuyến mãi combo xinh mỗi ngày",
+        banner_text: "Combo Son thỏi KATE Lip Monster + Phấn phủ nén CANMAKE Marshmallow Finish Powder + Má hồng kem CANMAKE Cream Cheek chỉ 680.000đ, tặng kèm 1 chì kẻ mắt gel CANMAKE Creamy Touch Liner.",
+        popup_on: true,
+        popup_title: "Ưu đãi combo dành cho nàng",
+        popup_text: "Mua combo gồm Son thỏi KATE Lip Monster, Phấn phủ nén CANMAKE Marshmallow Finish Powder và Má hồng kem CANMAKE Cream Cheek với tổng giá 680.000đ, shop tặng kèm 1 chì kẻ mắt gel CANMAKE Creamy Touch Liner.",
+        gift_name: "Chì kẻ mắt gel CANMAKE Creamy Touch Liner"
+      };
+      function normalizePromo(raw) {
+        var v = raw;
+        if (typeof v === "string") { try { v = JSON.parse(v); } catch (e) { v = null; } }
+        if (!v || typeof v !== "object") v = {};
+        function str(val, fallback) { return typeof val === "string" && val.trim() ? val.trim() : fallback; }
+        return {
+          banner_on: v.banner_on !== false,
+          banner_title: str(v.banner_title, DEFAULT_PROMO.banner_title),
+          banner_text: str(v.banner_text, DEFAULT_PROMO.banner_text),
+          popup_on: v.popup_on !== false,
+          popup_title: str(v.popup_title, DEFAULT_PROMO.popup_title),
+          popup_text: str(v.popup_text, DEFAULT_PROMO.popup_text),
+          gift_name: str(v.gift_name, DEFAULT_PROMO.gift_name)
+        };
+      }
+      function applyPromoToForm(p) {
+        $("promoBannerOn").checked = !!p.banner_on;
+        $("promoBannerTitle").value = p.banner_title || "";
+        $("promoBannerText").value = p.banner_text || "";
+        $("promoPopupOn").checked = !!p.popup_on;
+        $("promoPopupTitle").value = p.popup_title || "";
+        $("promoPopupText").value = p.popup_text || "";
+        $("promoGiftName").value = p.gift_name || "";
+      }
+      function collectPromoFromForm() {
+        return {
+          banner_on: $("promoBannerOn").checked,
+          banner_title: $("promoBannerTitle").value.trim(),
+          banner_text: $("promoBannerText").value.trim(),
+          popup_on: $("promoPopupOn").checked,
+          popup_title: $("promoPopupTitle").value.trim(),
+          popup_text: $("promoPopupText").value.trim(),
+          gift_name: $("promoGiftName").value.trim()
+        };
+      }
+      function loadPromo() {
+        showMsg($("promoError"), "");
+        showMsg($("promoOk"), "");
+        $("promoLoading").hidden = false;
+        restGetSettingByKey("promo").then(function (rows) {
+          $("promoLoading").hidden = true;
+          var list = Array.isArray(rows) ? rows : (rows ? [rows] : []);
+          if (list.length && list[0] && list[0].value != null) {
+            applyPromoToForm(normalizePromo(list[0].value));
+          } else {
+            applyPromoToForm(normalizePromo(DEFAULT_PROMO));
+          }
+        }).catch(function (err) {
+          $("promoLoading").hidden = true;
+          applyPromoToForm(normalizePromo(DEFAULT_PROMO));
+          showMsg($("promoError"), friendlyError(err, "Không tải được nội dung khuyến mãi. Đang hiển thị nội dung mặc định."));
+        });
+      }
+      $("savePromoBtn").addEventListener("click", function () {
+        var btn = this;
+        var value = collectPromoFromForm();
+        showMsg($("promoError"), "");
+        showMsg($("promoOk"), "");
+        btn.disabled = true; btn.textContent = "Đang lưu...";
+        upsertSettingsRow(
+          function (v) { return restPatchSettingByKey("promo", v); },
+          function (v) { return restInsertSettingByKey("promo", v); },
+          value
+        ).then(function () {
+          showMsg($("promoOk"), "Đã lưu nội dung khuyến mãi.");
+          toast("Đã lưu nội dung khuyến mãi.");
+        }).catch(function (err) {
+          showMsg($("promoError"), friendlyError(err, "Lưu khuyến mãi chưa thành công. Kiểm tra lại quyền quản trị rồi thử lại."));
+        }).finally(function () {
+          btn.disabled = false; btn.textContent = "Lưu khuyến mãi";
         });
       });
 
