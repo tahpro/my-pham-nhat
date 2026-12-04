@@ -5245,10 +5245,14 @@
          - key "faq":  [{ q, a }] (hoac { items: [...] })
              muc Cau hoi thuong gap o cuoi trang; q la cau hoi, a la
              cau tra loi. Cung chap nhan truong question / answer.
-         - key "notifications": [{ icon, title, text, time, unread }]
-             (hoac { items: [...] }) danh sach thong bao cho nut
-             chuong o header; icon la box / tag / truck, muc nao
-             khong ghi unread thi mac dinh la chua doc. */
+         - key "notifications": [{ icon, title, text, time, unread,
+             created_at }] (hoac { items: [...] }) danh sach thong
+             bao cho nut chuong o header; icon la box / tag / truck,
+             muc nao khong ghi unread thi mac dinh la chua doc.
+             Neu co moc thoi gian that dang ISO (created_at /
+             timestamp / posted_at, hoac time la chuoi ISO) thi
+             trang khach tu tinh thoi gian tuong doi tu moc do;
+             khong co moc ISO thi hien dung chu o truong time. */
       var PAGE_CONTENT = {
         hero: {
           title: "Mỹ phẩm Nhật giá tốt",
@@ -5979,7 +5983,15 @@
          rong hoac tai loi thi giu nguyen, khong doi gi ca.
          Cham do tren nut chuong chi tat khi bam "Danh dau da doc"
          (trang thai chi giu trong phien xem trang nay). Khi danh
-         sach rong thi hien dong "Chua co thong bao nao". */
+         sach rong thi hien dong "Chua co thong bao nao".
+         Thoi gian: neu thong bao co moc thoi gian that dang ISO
+         (o truong created_at / timestamp / posted_at / ... hoac
+         chinh truong time / when / at la chuoi ISO) thi trang tu
+         tinh thoi gian tuong doi tu moc do: duoi 1 phut "Vua xong",
+         duoi 60 phut "X phut truoc", duoi 24 gio "X gio truoc",
+         1 ngay "Hom qua", con lai "X ngay truoc". Thong bao khong
+         co moc ISO (nhu 3 muc cu chi co chu "2 gio truoc", "Hom
+         qua") thi hien dung chu cu nhu truoc. */
       (function () {
         var btn = document.getElementById("notifBtn");
         var panel = document.getElementById("notifPanel");
@@ -6017,9 +6029,48 @@
         ];
 
         function esc(s) {
-          return String(s).replace(/[&<>"']/g, function (c) {
+          return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
             return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
           });
+        }
+        /* Nhan dien moc thoi gian that dang ISO 8601, vi du
+           "2026-12-04T08:30:00.000Z" hoac "2026-12-04T08:30:00+07:00".
+           Chu thoi gian thuong nhu "2 gio truoc", "Hom qua", "Vua
+           xong" khong khop mau nay nen tra ve null. Cung nhan moc
+           dang so (unix timestamp giay hoac mili giay). */
+        function parseIsoTs(v) {
+          if (typeof v === "number" && isFinite(v) && v > 0) {
+            var msNum = v < 100000000000 ? v * 1000 : v;
+            var dNum = new Date(msNum);
+            return isNaN(dNum.getTime()) ? null : dNum.getTime();
+          }
+          if (typeof v !== "string") return null;
+          var s = v.trim();
+          if (!s) return null;
+          if (!/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?\s*(Z|[+-]\d{2}:?\d{2})?)?$/.test(s)) return null;
+          var t = Date.parse(s);
+          if (isNaN(t)) t = Date.parse(s.replace(" ", "T"));
+          return isNaN(t) ? null : t;
+        }
+        function formatRelativeTime(ts) {
+          var diff = Date.now() - ts;
+          if (isNaN(diff)) return "";
+          if (diff < 60000) return "Vừa xong";
+          var minutes = Math.floor(diff / 60000);
+          if (minutes < 60) return minutes + " phút trước";
+          var hours = Math.floor(minutes / 60);
+          if (hours < 24) return hours + " giờ trước";
+          var days = Math.floor(diff / 86400000);
+          if (days === 1) return "Hôm qua";
+          return days + " ngày trước";
+        }
+        function displayTime(n) {
+          var ts = null;
+          if (n && n.ts != null) ts = (typeof n.ts === "number") ? n.ts : parseIsoTs(n.ts);
+          if (ts == null && n && n.created_at) ts = parseIsoTs(n.created_at);
+          if (ts == null && n && n.time) ts = parseIsoTs(n.time);
+          if (ts != null) return formatRelativeTime(ts);
+          return (n && n.time) ? String(n.time) : "";
         }
         function render() {
           if (!NOTIFS.length) {
@@ -6033,7 +6084,7 @@
             return '<div class="notif-item' + (n.unread ? " unread" : "") + '">' +
               '<span class="notif-ic">' + (ICONS[n.icon] || ICONS.box) + '</span>' +
               '<div class="notif-txt"><h4>' + esc(n.title) + '</h4><p>' + esc(n.text) + '</p>' +
-              '<span class="notif-time">' + esc(n.time) + '</span></div>' +
+              '<span class="notif-time">' + esc(displayTime(n)) + '</span></div>' +
               '<span class="notif-newdot" aria-hidden="true"></span></div>';
           }).join("");
           var anyUnread = NOTIFS.some(function (n) { return n.unread; });
@@ -6075,16 +6126,25 @@
             return "";
           }
           var norm = [];
+          var TS_KEYS = ["created_at", "createdAt", "timestamp", "ts", "posted_at", "postedAt", "published_at", "publishedAt", "datetime", "iso", "time_iso", "timeIso", "created", "sent_at", "date", "when", "at", "time", "thoi_gian"];
           items.forEach(function (raw) {
             if (!raw || typeof raw !== "object" || Array.isArray(raw)) return;
             var title = pickStr(raw, ["title", "name", "tieu_de"]);
             if (!title) return;
+            var ts = null;
+            for (var ti = 0; ti < TS_KEYS.length; ti++) {
+              if (raw[TS_KEYS[ti]] == null) continue;
+              var cand = parseIsoTs(raw[TS_KEYS[ti]]);
+              if (cand != null) { ts = cand; break; }
+            }
             norm.push({
               icon: ICONS[raw.icon] ? raw.icon : "box",
               unread: userMarkedRead ? false : (typeof raw.unread === "boolean" ? raw.unread : true),
               title: title,
               text: pickStr(raw, ["text", "desc", "description", "content", "body", "noi_dung"]),
-              time: pickStr(raw, ["time", "when", "at", "thoi_gian"])
+              time: pickStr(raw, ["time", "when", "at", "thoi_gian"]),
+              ts: ts,
+              created_at: ts != null ? new Date(ts).toISOString() : pickStr(raw, ["created_at", "createdAt", "posted_at", "postedAt"])
             });
           });
           if (!norm.length) return;
@@ -6092,6 +6152,14 @@
           render();
         };
         render();
+        /* Cap nhat lai chu thoi gian tuong doi moi phut khi trang
+           con mo, de "Vua xong" tu chuyen thanh "X phut truoc". */
+        setInterval(function () {
+          var hasIso = NOTIFS.some(function (n) {
+            return (n && n.ts != null) || parseIsoTs(n && n.created_at) != null || parseIsoTs(n && n.time) != null;
+          });
+          if (hasIso) render();
+        }, 60000);
       })();
     </script>
   </body>

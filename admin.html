@@ -651,7 +651,7 @@
               </div>
 
               <h3 class="settings-sub">Tạo thông báo mới</h3>
-              <p class="settings-desc">Nhập nội dung thông báo mới rồi bấm Đăng thông báo. Thông báo sẽ được lưu ngay và hiện đầu tiên trong chuông thông báo trên trang khách ở lần tải tiếp theo.</p>
+              <p class="settings-desc">Nhập nội dung thông báo mới rồi bấm Đăng thông báo. Thông báo sẽ được lưu ngay và hiện đầu tiên trong chuông thông báo trên trang khách ở lần tải tiếp theo. Thời gian đăng được hệ thống tự ghi lại tại thời điểm bấm Đăng thông báo.</p>
               <div class="msg msg-error" id="notifError" role="alert" hidden></div>
               <div class="msg msg-ok" id="notifOk" role="status" hidden></div>
               <div class="notif-create">
@@ -663,20 +663,14 @@
                   <span>Nội dung</span>
                   <textarea id="newNotifText" placeholder="Nội dung thông báo gửi tới khách..."></textarea>
                 </label>
-                <div class="grid-2">
-                  <label class="field">
-                    <span>Thời gian</span>
-                    <input type="text" id="newNotifTime" value="Vừa xong" />
-                  </label>
-                  <label class="field">
-                    <span>Icon</span>
-                    <select id="newNotifIcon">
-                      <option value="box">Hộp hàng (box)</option>
-                      <option value="tag">Thẻ khuyến mãi (tag)</option>
-                      <option value="truck">Xe giao hàng (truck)</option>
-                    </select>
-                  </label>
-                </div>
+                <label class="field">
+                  <span>Icon</span>
+                  <select id="newNotifIcon">
+                    <option value="box">Hộp hàng (box)</option>
+                    <option value="tag">Thẻ khuyến mãi (tag)</option>
+                    <option value="truck">Xe giao hàng (truck)</option>
+                  </select>
+                </label>
                 <div class="settings-actions" style="margin-top:4px">
                   <button class="btn btn-pink" type="button" id="postNotifBtn">Đăng thông báo</button>
                 </div>
@@ -1802,8 +1796,15 @@
          FAQ & THÔNG BÁO (bảng shop_settings, 2 dòng key)
          - key 'faq':           mảng [{ q, a }] theo đúng thứ tự hiển thị,
                                 sửa trong form rồi bấm Lưu FAQ.
-         - key 'notifications': mảng [{ icon, title, text, time }],
+         - key 'notifications': mảng [{ icon, title, text, time, created_at }],
                                 icon chỉ nhận box / tag / truck.
+                                Thông báo mới không nhập tay thời gian:
+                                lúc bấm Đăng thông báo, hệ thống tự lấy
+                                thời gian thật (new Date().toISOString())
+                                lưu vào created_at (và time cùng giá trị
+                                ISO đó) để trang khách tự đếm thời gian
+                                tương đối từ mốc này. 3 thông báo cũ giữ
+                                nguyên trường time dạng chữ như ban đầu.
                                 Thông báo KHÔNG sửa từng mục: form
                                 "Tạo thông báo mới" đăng 1 thông báo
                                 mới lên đầu danh sách và lưu ngay vào
@@ -1868,11 +1869,17 @@
             if (!it || typeof it !== "object" || Array.isArray(it)) return;
             var title = pickStr(it, ["title", "name"]);
             if (!title) return;
+            var rawTime = pickStr(it, ["time", "when", "at"]);
+            var rawCreated = pickStr(it, ["created_at", "createdAt", "posted_at", "postedAt", "timestamp"]);
+            // Nếu time đã là mốc ISO mà chưa có created_at thì dùng
+            // chính time làm mốc đếm thời gian.
+            if (!rawCreated && /^\d{4}-\d{2}-\d{2}T/.test(rawTime)) rawCreated = rawTime;
             out.push({
               icon: NOTIF_ICON_VALUES.indexOf(it.icon) !== -1 ? it.icon : "box",
               title: title,
               text: pickStr(it, ["text", "desc", "description", "content", "body"]),
-              time: pickStr(it, ["time", "when", "at"])
+              time: rawTime,
+              created_at: rawCreated
             });
           });
         }
@@ -1938,10 +1945,20 @@
           iconBadge.className = "badge badge-vis";
           iconBadge.textContent = NOTIF_ICON_LABELS[item.icon] || NOTIF_ICON_LABELS.box;
           meta.appendChild(iconBadge);
-          if (item.time) {
+          var rawPostedTime = item.created_at || item.time;
+          if (rawPostedTime) {
             var timeEl = document.createElement("span");
             timeEl.className = "notif-posted-time";
-            timeEl.textContent = item.time;
+            var displayTime = rawPostedTime;
+            // Mốc ISO của thông báo mới: hiển thị ngày giờ thật đã đăng.
+            // Thông báo cũ có time dạng chữ ("2 giờ trước"...) giữ nguyên.
+            if (/^\d{4}-\d{2}-\d{2}T/.test(rawPostedTime)) {
+              var parsedTime = new Date(rawPostedTime);
+              if (!isNaN(parsedTime.getTime())) {
+                displayTime = parsedTime.toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" });
+              }
+            }
+            timeEl.textContent = displayTime;
             meta.appendChild(timeEl);
           }
           main.appendChild(meta);
@@ -1979,7 +1996,7 @@
         $("faqList").innerHTML = "";
         faqItems.forEach(addFaqRow);
         notifItemsState = (notifItems || []).map(function (d) {
-          return { icon: d.icon, title: d.title, text: d.text, time: d.time };
+          return { icon: d.icon, title: d.title, text: d.text, time: d.time, created_at: d.created_at || "" };
         });
         renderNotifList();
       }
@@ -2034,13 +2051,16 @@
         var btn = this;
         var title = $("newNotifTitle").value.trim();
         var text = $("newNotifText").value.trim();
-        var time = $("newNotifTime").value.trim() || "Vừa xong";
         var icon = NOTIF_ICON_VALUES.indexOf($("newNotifIcon").value) !== -1 ? $("newNotifIcon").value : "box";
         showMsg($("notifError"), "");
         showMsg($("notifOk"), "");
         if (!title) { showMsg($("notifError"), "Chưa nhập tiêu đề thông báo."); $("newNotifTitle").focus(); return; }
         if (!text) { showMsg($("notifError"), "Chưa nhập nội dung thông báo."); $("newNotifText").focus(); return; }
-        var item = { icon: icon, title: title, text: text, time: time };
+        // Không nhập tay thời gian: tự lấy thời gian thật ngay lúc
+        // bấm Đăng làm mốc ISO, lưu cùng thông báo để trang khách
+        // tự đếm thời gian tương đối từ mốc này.
+        var postedAtIso = new Date().toISOString();
+        var item = { icon: icon, title: title, text: text, time: postedAtIso, created_at: postedAtIso };
         // Thêm vào đầu danh sách rồi lưu ngay vào key 'notifications'
         // (PATCH trước, POST nếu chưa có dòng, qua upsertContentKey).
         notifItemsState.unshift(item);
@@ -2052,7 +2072,6 @@
           // Đăng xong thì form trống lại để nhập thông báo tiếp theo.
           $("newNotifTitle").value = "";
           $("newNotifText").value = "";
-          $("newNotifTime").value = "Vừa xong";
           $("newNotifIcon").value = "box";
           $("newNotifTitle").focus();
         }).catch(function (err) {
