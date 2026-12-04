@@ -190,7 +190,11 @@
       .promo-name { font-weight: 800; font-size: 1rem; }
       .promo-meta { font-size: .88rem; color: var(--ink-soft); margin-top: 3px; line-height: 1.5; }
       .promo-gift { font-size: .88rem; margin-top: 3px; }
+      .promo-link { font-size: .88rem; margin-top: 3px; color: var(--ink-soft); word-break: break-all; }
+      .promo-link b { color: var(--ink); }
       .promo-actions { display: flex; gap: 7px; margin-top: 8px; flex-wrap: wrap; }
+      .promo-link-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+      .promo-link-chips .chip { font-size: .82rem; min-height: 38px; padding: 6px 13px; }
       @media (max-width: 560px) {
         .video-row { flex-wrap: wrap; }
         .video-side { width: 100%; }
@@ -1018,8 +1022,8 @@
             </div>
             <label class="field">
               <span>Chọn file ảnh banner để tải lên</span>
-              <input type="file" id="pmBannerFile" accept="image/*" />
-              <span class="hint">Ảnh ngang rộng, ví dụ 1200 x 400, hỗ trợ ảnh PNG nền trong suốt kiểu Shopee. Ảnh được tải lên kho ảnh của shop (bucket product-images) khi bấm Lưu khuyến mãi, đường dẫn công khai sẽ tự điền vào ô bên dưới.</span>
+              <input type="file" id="pmBannerFile" accept="image/*,.gif,image/gif" />
+              <span class="hint">Ảnh ngang rộng, ví dụ 1200 x 400, hỗ trợ ảnh PNG nền trong suốt kiểu Shopee và ảnh GIF động (.gif) - GIF giữ nguyên chuyển động khi xem trước và khi lưu. Ảnh được tải lên kho ảnh của shop (bucket product-images) giữ nguyên định dạng gốc khi bấm Lưu khuyến mãi, đường dẫn công khai sẽ tự điền vào ô bên dưới.</span>
             </label>
             <label class="field" style="margin-bottom:0">
               <span>Đường dẫn ảnh banner (banner_image)</span>
@@ -1058,8 +1062,8 @@
             </div>
             <label class="field">
               <span>Chọn file ảnh popup để tải lên</span>
-              <input type="file" id="pmPopupFile" accept="image/*" />
-              <span class="hint">Ảnh popup kiểu Shopee: ảnh PNG nền trong suốt, dọc hoặc vuông nổi bật ở giữa màn hình, ví dụ 800 x 1000. Ảnh được tải lên kho ảnh của shop (bucket product-images) khi bấm Lưu khuyến mãi, đường dẫn công khai sẽ tự điền vào ô bên dưới.</span>
+              <input type="file" id="pmPopupFile" accept="image/*,.gif,image/gif" />
+              <span class="hint">Ảnh popup kiểu Shopee: ảnh PNG nền trong suốt hoặc ảnh GIF động (.gif), dọc hoặc vuông nổi bật ở giữa màn hình, ví dụ 800 x 1000 - GIF giữ nguyên chuyển động khi xem trước và khi lưu. Ảnh được tải lên kho ảnh của shop (bucket product-images) giữ nguyên định dạng gốc khi bấm Lưu khuyến mãi, đường dẫn công khai sẽ tự điền vào ô bên dưới.</span>
             </label>
             <label class="field" style="margin-bottom:0">
               <span>Đường dẫn ảnh popup (popup_image)</span>
@@ -1075,6 +1079,19 @@
             <input type="text" id="pmGiftName" placeholder="Ví dụ: Chì kẻ mắt gel CANMAKE Creamy Touch Liner" />
             <span class="hint">Tên món quà tặng kèm, hiển thị nổi bật trong nội dung khuyến mãi.</span>
           </label>
+
+          <h3 class="settings-sub">Link đích</h3>
+          <label class="field">
+            <span>Link đích khi bấm banner / nút MUA NGAY</span>
+            <input type="text" id="pmLink" placeholder="Để trống, hoặc #chi-tiet-kate, hoặc https://..." autocomplete="off" spellcheck="false" />
+            <span class="hint">Link nơi khách được đưa tới khi bấm vào banner hoặc nút MUA NGAY của khuyến mãi này. Để trống thì trỏ về mục Combo gợi ý như cũ. Nhập đường dẫn trang chi tiết sản phẩm trong trang, ví dụ #chi-tiet-kate, hoặc nhập link đầy đủ bắt đầu bằng https://... để trỏ ra ngoài.</span>
+          </label>
+          <div class="promo-link-chips" role="group" aria-label="Gợi ý nhanh link đích">
+            <button class="chip pm-link-chip" type="button" data-link="">Để trống - Combo gợi ý</button>
+            <button class="chip pm-link-chip" type="button" data-link="#chi-tiet-kate">Chi tiết sản phẩm: #chi-tiet-kate</button>
+            <button class="chip pm-link-chip" type="button" data-link="https://">Link ngoài: https://...</button>
+          </div>
+          <p class="hint" style="margin-top:8px; color:var(--ink-soft); font-size:.8rem">Bấm 1 gợi ý ở trên để điền nhanh vào ô Link đích, sau đó sửa lại phần cuối cho đúng sản phẩm hoặc link của khuyến mãi này rồi bấm Lưu khuyến mãi.</p>
           <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:8px">
             <button class="btn btn-pink" type="submit" id="savePromoItemBtn" style="flex:1 1 200px">Lưu khuyến mãi</button>
             <button class="btn btn-ghost" type="button" id="promoFormCancel">Huỷ</button>
@@ -1376,11 +1393,26 @@
         return sbFetch("/rest/v1/shop_videos?id=eq." + encodeURIComponent(id), { method: "DELETE" });
       }
       function storageUploadImage(path, file) {
+        // Gửi nguyên file gốc lên bucket, không vẽ lại qua canvas và
+        // không đổi định dạng: GIF động giữ nguyên .gif và chuyển động.
+        // Content-Type lấy từ file.type; nếu trình duyệt không báo
+        // (thường gặp với .gif) thì suy ra từ đuôi file để máy chủ
+        // lưu và phục vụ đúng định dạng, nhất là image/gif.
+        var contentType = (file && file.type) ? file.type : "";
+        if (!contentType || contentType === "application/octet-stream") {
+          var nameForType = ((file && file.name) || path || "").toLowerCase();
+          if (/\.gif$/.test(nameForType)) contentType = "image/gif";
+          else if (/\.png$/.test(nameForType)) contentType = "image/png";
+          else if (/\.webp$/.test(nameForType)) contentType = "image/webp";
+          else if (/\.jpe?g$/.test(nameForType)) contentType = "image/jpeg";
+          else if (/\.svg$/.test(nameForType)) contentType = "image/svg+xml";
+          else contentType = "application/octet-stream";
+        }
         var encoded = path.split("/").map(function (seg) { return encodeURIComponent(seg); }).join("/");
         return sbFetch("/storage/v1/object/product-images/" + encoded, {
           method: "POST",
           body: file,
-          headers: { "Content-Type": file.type || "application/octet-stream", "x-upsert": "true", "cache-control": "3600" }
+          headers: { "Content-Type": contentType, "x-upsert": "true", "cache-control": "3600" }
         });
       }
       function storagePublicUrl(path) {
@@ -1673,7 +1705,11 @@
          dòng key = 'promos', value là DANH SÁCH)
          value dạng: [{ id, name, banner_on, banner_title, banner_text,
                         banner_image, popup_on, popup_title, popup_text,
-                        popup_image, gift_name, sort_order }]
+                        popup_image, gift_name, link, sort_order }]
+         - link là link đích tùy chỉnh của từng khuyến mãi: để trống
+           thì trang khách trỏ về mục Combo gợi ý như cũ, dạng
+           #chi-tiet-<slug> trỏ tới trang chi tiết sản phẩm, dạng
+           https://... trỏ ra ngoài.
          - banner_image là đường dẫn ảnh banner ngang trên đầu trang,
            popup_image là đường dẫn ảnh popup. Cả 2 ảnh đều tải lên
            bucket product-images (thư mục promo/) khi bấm Lưu trong
@@ -1701,7 +1737,8 @@
         popup_title: "Ưu đãi combo dành cho nàng",
         popup_text: "Mua combo gồm Son thỏi KATE Lip Monster, Phấn phủ nén CANMAKE Marshmallow Finish Powder và Má hồng kem CANMAKE Cream Cheek với tổng giá 680.000đ, shop tặng kèm 1 chì kẻ mắt gel CANMAKE Creamy Touch Liner.",
         popup_image: "",
-        gift_name: "Chì kẻ mắt gel CANMAKE Creamy Touch Liner"
+        gift_name: "Chì kẻ mắt gel CANMAKE Creamy Touch Liner",
+        link: ""
       };
       var promos = [];                    // danh sách khuyến mãi đang quản lý
       var editingPromoId = null;          // id khuyến mãi đang sửa, null = đang thêm mới
@@ -1739,6 +1776,7 @@
           popup_text: promoStrVal(v.popup_text || v.popupText, DEFAULT_PROMO.popup_text),
           popup_image: promoImageVal(v, ["popup_image", "popupImage", "popup_url"]),
           gift_name: promoStrVal(v.gift_name || v.giftName || v.gift, DEFAULT_PROMO.gift_name),
+          link: promoImageVal(v, ["link", "target_link", "targetLink", "href", "url"]),
           sort_order: sortVal
         };
       }
@@ -1817,6 +1855,16 @@
             gift.textContent = "Quà tặng: " + pr.gift_name;
             main.appendChild(gift);
           }
+          var linkEl = document.createElement("div");
+          linkEl.className = "promo-link";
+          if (pr.link) {
+            linkEl.innerHTML = "<b>Link đích:</b> ";
+            linkEl.appendChild(document.createTextNode(pr.link));
+          } else {
+            linkEl.innerHTML = "<b>Link đích:</b> ";
+            linkEl.appendChild(document.createTextNode("Mặc định - mục Combo gợi ý"));
+          }
+          main.appendChild(linkEl);
           var badges = document.createElement("div");
           badges.className = "prod-badges";
           badges.innerHTML =
@@ -1900,6 +1948,21 @@
         if (url) { img.src = url; img.hidden = false; if (empty) empty.hidden = true; }
         else { img.removeAttribute("src"); img.hidden = true; if (empty) empty.hidden = false; }
       }
+      function syncPromoLinkChips() {
+        var input = $("pmLink");
+        if (!input) return;
+        var val = input.value.trim();
+        var chips = document.querySelectorAll(".pm-link-chip");
+        for (var i = 0; i < chips.length; i++) {
+          var dv = chips[i].getAttribute("data-link") || "";
+          var active = false;
+          if (dv === "") active = val === "";
+          else if (dv === "https://") active = /^https?:\/\//i.test(val);
+          else if (dv.indexOf("#chi-tiet-") === 0) active = val.indexOf("#chi-tiet-") === 0;
+          else active = val === dv;
+          if (active) chips[i].classList.add("active"); else chips[i].classList.remove("active");
+        }
+      }
       function openPromoForm(pr) {
         editingPromoId = pr ? pr.id : null;
         pendingPromoBannerFile = null;
@@ -1921,6 +1984,8 @@
         $("pmPopupUrl").value = pr ? (pr.popup_image || "") : "";
         setPmPopupPreview(pr ? (pr.popup_image || "") : "");
         $("pmGiftName").value = pr ? (pr.gift_name || "") : "";
+        if ($("pmLink")) $("pmLink").value = pr ? (pr.link || "") : "";
+        syncPromoLinkChips();
         $("promoOverlay").hidden = false;
         $("pmName").focus();
       }
@@ -1929,6 +1994,22 @@
       if ($("promoFormClose")) $("promoFormClose").addEventListener("click", closePromoForm);
       if ($("promoFormCancel")) $("promoFormCancel").addEventListener("click", closePromoForm);
       if ($("promoOverlay")) $("promoOverlay").addEventListener("click", function (e) { if (e.target === this) closePromoForm(); });
+      (function bindPromoLinkChips() {
+        var chips = document.querySelectorAll(".pm-link-chip");
+        for (var i = 0; i < chips.length; i++) {
+          chips[i].addEventListener("click", function () {
+            var input = $("pmLink");
+            if (!input) return;
+            var dv = this.getAttribute("data-link") || "";
+            input.value = dv;
+            syncPromoLinkChips();
+            input.focus();
+            // Đặt con trỏ ở cuối để sửa tiếp phần slug / link ngay.
+            try { var len = input.value.length; input.setSelectionRange(len, len); } catch (e) {}
+          });
+        }
+        if ($("pmLink")) $("pmLink").addEventListener("input", syncPromoLinkChips);
+      })();
       if ($("pmBannerFile")) $("pmBannerFile").addEventListener("change", function () {
         pendingPromoBannerFile = this.files && this.files[0] ? this.files[0] : null;
         if (pendingPromoBannerFile) setPmBannerPreview(URL.createObjectURL(pendingPromoBannerFile));
@@ -1951,18 +2032,42 @@
         $("pmPopupUrl").value = "";
         setPmPopupPreview("");
       });
+      // Tên file tải lên cho ảnh khuyến mãi: giữ nguyên đuôi định dạng
+      // gốc của file, đặc biệt .gif phải còn .gif trong đường dẫn lưu
+      // vào banner_image / popup_image để ảnh động không bị đổi sang
+      // jpg hay png. Tên không có đuôi thì bổ sung đuôi theo loại file.
+      function promoUploadSafeName(file) {
+        var rawName = (file && file.name) ? String(file.name) : "image";
+        var safeName = rawName.replace(/[^a-zA-Z0-9._-]+/g, "-");
+        var lower = safeName.toLowerCase();
+        var type = (file && file.type) ? String(file.type).toLowerCase() : "";
+        var isGif = type === "image/gif" || /\.gif$/i.test(rawName);
+        if (isGif) {
+          // Chuẩn hoá mọi biến thể đuôi gif về đúng ".gif" ở cuối tên.
+          safeName = safeName.replace(/\.gif$/i, "") + ".gif";
+          return safeName;
+        }
+        if (!/\.[a-z0-9]{2,5}$/i.test(safeName)) {
+          if (type === "image/png") safeName += ".png";
+          else if (type === "image/webp") safeName += ".webp";
+          else if (type === "image/jpeg") safeName += ".jpg";
+        }
+        return safeName;
+      }
       function uploadPendingPromoBanner() {
         if (!pendingPromoBannerFile) return Promise.resolve($("pmBannerUrl").value.trim());
-        var safeName = pendingPromoBannerFile.name.replace(/[^a-zA-Z0-9._-]+/g, "-");
-        var path = "promo/banner-" + Date.now() + "-" + safeName;
+        // Tải nguyên file gốc (kể cả GIF động) lên bucket product-images,
+        // không chuyển đổi định dạng; đường dẫn trả về giữ đuôi .gif.
+        var path = "promo/banner-" + Date.now() + "-" + promoUploadSafeName(pendingPromoBannerFile);
         return storageUploadImage(path, pendingPromoBannerFile).then(function () {
           return storagePublicUrl(path);
         });
       }
       function uploadPendingPromoPopup() {
         if (!pendingPromoPopupFile) return Promise.resolve($("pmPopupUrl").value.trim());
-        var safeName = pendingPromoPopupFile.name.replace(/[^a-zA-Z0-9._-]+/g, "-");
-        var path = "promo/popup-" + Date.now() + "-" + safeName;
+        // Tải nguyên file gốc (kể cả GIF động) lên bucket product-images,
+        // không chuyển đổi định dạng; đường dẫn trả về giữ đuôi .gif.
+        var path = "promo/popup-" + Date.now() + "-" + promoUploadSafeName(pendingPromoPopupFile);
         return storageUploadImage(path, pendingPromoPopupFile).then(function () {
           return storagePublicUrl(path);
         });
@@ -2000,6 +2105,7 @@
             popup_text: $("pmPopupText").value.trim(),
             popup_image: $("pmPopupUrl").value.trim(),
             gift_name: $("pmGiftName").value.trim(),
+            link: $("pmLink") ? $("pmLink").value.trim() : "",
             sort_order: isNaN(sortVal) ? 0 : sortVal
           };
           if (isEdit) {
