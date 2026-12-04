@@ -3291,6 +3291,90 @@
         }
         updateGalNav();
       }
+      /* ---------- Lien ket mau voi anh trong gallery ----------
+         Moi anh trong details.images co the gan voi 1 ma mau (truong
+         shade / shade_code / color / color_code / code / ma_mau... tren
+         tung anh ben admin). Anh khong gan mau la ANH CHUNG, hien voi
+         moi mau. Chua chon mau: gallery hien anh chung + anh dai dien
+         nhu truoc. Da chon mau: neu mau do co anh rieng thi gallery
+         chuyen sang hien anh cua mau do kem anh chung; mau khong co
+         anh rieng thi giu anh chung + anh dai dien nhu luc chua chon.
+         Video, anh dai dien du phong, nut mui ten va tu dong luot giu
+         nguyen hanh vi cu. */
+      function galNormShade(s) {
+        return String(s == null ? "" : s).trim().toLowerCase().replace(/\s+/g, " ");
+      }
+      function galShadeCodeOf(s) {
+        var t = galNormShade(s);
+        if (!t) return "";
+        var parts = t.split(/\s*[-–—]\s*/);
+        if (parts.length > 1) {
+          var head = (parts[0] || "").trim().split(/\s+/);
+          return head[0] || "";
+        }
+        var toks = t.split(/\s+/);
+        if (toks.length > 1 && toks[0].length <= 4 && /^[a-z0-9]+$/.test(toks[0])) return toks[0];
+        return t;
+      }
+      function galShadeMatches(imgShade, selV) {
+        var a = galNormShade(imgShade);
+        var b = galNormShade(selV);
+        if (!a || !b) return false;
+        if (a === b) return true;
+        var ca = galShadeCodeOf(a);
+        var cb = galShadeCodeOf(b);
+        if (ca && cb) {
+          if (ca === cb) return true;
+          // Ma so viet lech so 0 o dau (vd "2" voi "02") van la 1 mau.
+          if (/^\d+$/.test(ca) && /^\d+$/.test(cb) && parseInt(ca, 10) === parseInt(cb, 10)) return true;
+        }
+        if (a === cb || b === ca) return true;
+        return false;
+      }
+      function galImageShade(it) {
+        if (!it || typeof it !== "object") return "";
+        var fields = ["shade", "shade_code", "shadeCode", "shade_value", "shadeValue", "color", "color_code", "colorCode", "colour", "code", "ma_mau", "maMau", "variant", "variant_code", "variantCode"];
+        for (var i = 0; i < fields.length; i++) {
+          var v = it[fields[i]];
+          if (v == null || v === "") continue;
+          if (typeof v === "object") {
+            var inner = v.v || v.code || v.name || v.label || v.value || "";
+            if (inner) return String(inner).trim();
+            continue;
+          }
+          return String(v).trim();
+        }
+        return "";
+      }
+      function galFilterImagesForShade(galImgs, key, imgSrc) {
+        if (!galImgs || !galImgs.length) return [];
+        var hasLinked = false;
+        galImgs.forEach(function (g) { if (g.shade) hasLinked = true; });
+        if (!hasLinked) return galImgs.slice();
+        // Anh dai dien: anh dau tien trong danh sach (ben admin anh
+        // dau tien la anh dai dien va dong bo vao image_url cua the);
+        // neu duong dan anh the khop 1 anh trong danh sach thi anh do
+        // la anh dai dien.
+        var repSrc = galImgs[0].src;
+        if (imgSrc) {
+          for (var i = 0; i < galImgs.length; i++) {
+            if (galImgs[i].src === imgSrc) { repSrc = imgSrc; break; }
+          }
+        }
+        function isCommonOrRep(g) { return !g.shade || g.src === repSrc; }
+        var sel = "";
+        try { sel = (typeof selectedShades !== "undefined" && selectedShades[key]) ? String(selectedShades[key]) : ""; } catch (e) { sel = ""; }
+        if (!sel) {
+          var base = galImgs.filter(isCommonOrRep);
+          return base.length ? base : galImgs.slice();
+        }
+        var specific = galImgs.filter(function (g) { return !!g.shade && galShadeMatches(g.shade, sel); });
+        if (!specific.length) {
+          var base2 = galImgs.filter(isCommonOrRep);
+          return base2.length ? base2 : galImgs.slice();
+        }
+        return galImgs.filter(function (g) { return !g.shade || galShadeMatches(g.shade, sel); });
+      }
       function buildGallery(key, imgSrc, imgAlt) {
         var track = document.getElementById("galTrack");
         var dots = document.getElementById("galDots");
@@ -3328,21 +3412,26 @@
             rawImgs.forEach(function (it) {
               var src = "";
               var alt = "";
+              var shade = "";
               if (typeof it === "string") src = it.trim();
               else if (it && typeof it === "object") {
                 src = String(it.url || it.src || it.image_url || it.imageUrl || it.image || "").trim();
                 alt = String(it.alt || it.title || it.name || "").trim();
+                shade = galImageShade(it);
               }
               if (!src || seenSrc[src]) return;
               seenSrc[src] = true;
-              galImgs.push({ src: src, alt: alt || imgAlt });
+              galImgs.push({ src: src, alt: alt || imgAlt, shade: shade });
             });
           }
         }
-        if (galImgs.length > 1) {
-          galImgs.forEach(function (g) { slides.push({ type: "image", src: g.src, alt: g.alt }); });
-        } else if (galImgs.length === 1) {
-          slides.push({ type: "image", src: galImgs[0].src, alt: galImgs[0].alt });
+        // Loc anh theo mau dang chon (neu co anh gan mau): chua chon
+        // mau hoac mau chua co anh rieng thi hien anh chung + anh dai
+        // dien; mau co anh rieng thi hien anh mau do + anh chung.
+        // San pham khong co anh nao gan mau thi giu nguyen nhu truoc.
+        var visImgs = galFilterImagesForShade(galImgs, key, imgSrc);
+        if (visImgs.length) {
+          visImgs.forEach(function (g) { slides.push({ type: "image", src: g.src, alt: g.alt }); });
         } else {
           slides.push({ type: "image", src: imgSrc, alt: imgAlt });
         }
@@ -3523,6 +3612,11 @@
           b.addEventListener("click", function () {
             selectedShades[key] = s.v;
             syncDetailBuyHref();
+            // Bam chon mau: gallery tu chuyen sang anh gan voi mau do
+            // kem anh chung (mau khong co anh rieng thi giu anh chung +
+            // anh dai dien). buildGallery tu dem lai tu dong luot va
+            // nut mui ten van dung tren danh sach slide moi.
+            buildGallery(key, img ? img.getAttribute("src") : "", img ? (img.getAttribute("alt") || p.name) : p.name);
             box.querySelectorAll(".shade").forEach(function (x) { x.classList.remove("sel"); });
             b.classList.add("sel");
             if (Object.keys(cartItems).length === 0) {
@@ -4953,11 +5047,31 @@
         for (var i = 0; i < arr.length; i++) {
           var it = arr[i];
           var src = "";
+          var shade = "";
+          var alt = "";
           if (typeof it === "string") src = it.trim();
-          else if (it && typeof it === "object") src = String(it.url || it.src || it.image_url || it.imageUrl || it.image || "").trim();
+          else if (it && typeof it === "object") {
+            src = String(it.url || it.src || it.image_url || it.imageUrl || it.image || "").trim();
+            alt = String(it.alt || it.title || it.name || "").trim();
+            // Giu lien ket mau cua tung anh (neu admin co gan) de
+            // gallery trang chi tiet loc anh theo mau khach chon;
+            // anh khong co truong mau la anh chung.
+            var shadeFields = ["shade", "shade_code", "shadeCode", "shade_value", "shadeValue", "color", "color_code", "colorCode", "colour", "code", "ma_mau", "maMau", "variant", "variant_code", "variantCode"];
+            for (var fi = 0; fi < shadeFields.length; fi++) {
+              var sv = it[shadeFields[fi]];
+              if (sv == null || sv === "") continue;
+              if (typeof sv === "object") {
+                var svInner = sv.v || sv.code || sv.name || sv.label || sv.value || "";
+                if (svInner) { shade = String(svInner).trim(); break; }
+                continue;
+              }
+              shade = String(sv).trim();
+              break;
+            }
+          }
           if (!src || seen[src]) continue;
           seen[src] = true;
-          out.push(src);
+          out.push({ src: src, shade: shade, alt: alt });
         }
         return out.length ? out : null;
       }

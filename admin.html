@@ -281,11 +281,19 @@
       .product-check-item .pc-meta { font-size: .82rem; color: var(--ink-soft); }
       /* Multi images */
       .image-grid { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
-      .image-item { width: 118px; border: 1.5px solid var(--line); border-radius: 14px; padding: 6px; background: var(--surface); }
-      .image-item img { width: 104px; height: 104px; object-fit: cover; border-radius: 10px; background: var(--pink-bg); }
+      .image-item { width: 176px; border: 1.5px solid var(--line); border-radius: 14px; padding: 8px; background: var(--surface); }
+      .image-item img { width: 100%; height: 118px; object-fit: cover; border-radius: 10px; background: var(--pink-bg); }
       .image-item .img-tag { font-size: .7rem; font-weight: 800; color: var(--pink-deep); background: var(--pink-soft); border-radius: 999px; padding: 2px 7px; display: inline-block; margin-top: 6px; }
       .image-item .img-actions { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
       .image-item .img-actions button { font-size: .75rem; padding: 5px 8px; min-height: 30px; }
+      .image-item .img-move-row { display: flex; gap: 6px; margin-top: 7px; }
+      .image-item .img-move-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-size: .78rem; font-weight: 700; padding: 6px 6px; min-height: 32px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+      .image-item .img-move-btn:hover:not(:disabled) { border-color: var(--pink); color: var(--pink-deep); }
+      .image-item .img-move-btn:disabled { opacity: .38; cursor: not-allowed; }
+      .image-item .img-shade-field { display: block; margin-top: 8px; }
+      .image-item .img-shade-field > span { display: block; font-size: .74rem; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+      .image-item .img-shade-select { width: 100%; min-height: 36px; font-size: .8rem; padding: 6px 8px; border-radius: 10px; }
+      @media (max-width: 480px) { .image-item { width: calc(50% - 6px); min-width: 148px; } }
       /* Dynamic lists */
       .dyn-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
       .dyn-row { display: flex; gap: 8px; align-items: center; }
@@ -695,7 +703,7 @@
           </label>
 
           <p class="form-sec">Ảnh sản phẩm</p>
-          <p class="settings-desc" style="margin-bottom:10px">Tải lên nhiều ảnh cho 1 sản phẩm: chọn nhiều file cùng lúc, xem trước danh sách, xóa từng ảnh. Ảnh đầu tiên là ảnh đại diện và sẽ đồng bộ vào cột image_url, toàn bộ danh sách lưu trong details.images.</p>
+          <p class="settings-desc" style="margin-bottom:10px">Tải lên nhiều ảnh cho 1 sản phẩm: chọn nhiều file cùng lúc, xem trước danh sách, xóa từng ảnh. Dùng nút mũi tên trái / phải dưới mỗi ảnh để đổi thứ tự. Ảnh đầu tiên là ảnh đại diện và sẽ đồng bộ vào cột image_url, toàn bộ danh sách lưu trong details.images. Mỗi ảnh chọn 1 màu ở ô &quot;Màu của ảnh này&quot; (lấy từ Bảng màu ở trên) hoặc để &quot;Ảnh chung (mọi màu)&quot;: ảnh chung hiện với mọi màu, ảnh gắn màu chỉ hiện khi khách chọn đúng màu đó.</p>
           <label class="field">
             <span>Chọn nhiều file ảnh để tải lên</span>
             <input type="file" id="fImageFile" accept="image/*" multiple />
@@ -962,7 +970,7 @@
       var combos = [];
       var editingComboId = null;
       var pendingComboDelete = null;
-      var productImages = []; // [{url, file, preview}] - ảnh đầu tiên là đại diện
+      var productImages = []; // [{url, file, preview, shade}] - ảnh đầu tiên là đại diện, shade = mã màu ("" = ảnh chung)
 
       function $(id) { return document.getElementById(id); }
       function esc(s) {
@@ -2054,6 +2062,62 @@
       bindDynAdd("addHlBtn","hlList","Ví dụ: Son lì giàu dầu dưỡng");
 
       // --- Multi images ---
+      // Mã màu lấy từ 1 dòng Bảng màu dạng "Mã - Tên màu" (có thể kèm "| nhãn").
+      function shadeCodeFromText(text) {
+        var main = String(text == null ? "" : text).split("|")[0].trim();
+        if (!main) return "";
+        var idx = main.indexOf(" - ");
+        if (idx !== -1) return main.slice(0, idx).trim();
+        var dash = main.indexOf("-");
+        if (dash > 0) return main.slice(0, dash).trim();
+        var parts = main.split(/\s+/);
+        return parts[0] ? parts[0].trim() : main;
+      }
+      function normalizeImageShade(raw) {
+        if (raw == null) return "";
+        if (typeof raw === "object") raw = raw.code || raw.v || raw.value || raw.shade || raw.shade_code || "";
+        var s = String(raw).trim();
+        if (!s) return "";
+        // Giá trị đã lưu có thể là mã thuần ("01") hoặc cả dòng ("01 - Tên màu")
+        return s.indexOf("-") !== -1 || s.indexOf("|") !== -1 ? shadeCodeFromText(s) : s;
+      }
+      function imageShadeFromObject(x) {
+        if (!x || typeof x !== "object") return "";
+        var raw = "";
+        if (x.shade != null && x.shade !== "") raw = x.shade;
+        else if (x.shade_code != null && x.shade_code !== "") raw = x.shade_code;
+        else if (x.shadeCode != null && x.shadeCode !== "") raw = x.shadeCode;
+        else if (x.color != null && x.color !== "") raw = x.color;
+        else if (x.color_code != null && x.color_code !== "") raw = x.color_code;
+        else if (x.code != null && x.code !== "") raw = x.code;
+        else if (x.ma_mau != null && x.ma_mau !== "") raw = x.ma_mau;
+        return normalizeImageShade(raw);
+      }
+      // Danh sách màu của chính sản phẩm đang sửa, đọc trực tiếp từ ô Bảng màu.
+      function parseShadeOptions() {
+        var el = $("fShades");
+        var text = el ? el.value : "";
+        var out = [];
+        var seen = {};
+        String(text || "").split("\n").forEach(function (line) {
+          var main = String(line || "").split("|")[0].trim();
+          if (!main) return;
+          var code = shadeCodeFromText(main);
+          if (!code || seen[code]) return;
+          seen[code] = true;
+          out.push({ code: code, label: main });
+        });
+        return out;
+      }
+      function moveProductImage(idx, dir) {
+        var target = idx + dir;
+        if (target < 0 || target >= productImages.length) return;
+        var tmp = productImages[idx];
+        productImages[idx] = productImages[target];
+        productImages[target] = tmp;
+        renderProductImages();
+        syncImageUrlField();
+      }
       function syncImageUrlField() {
         var first = productImages.length ? (productImages[0].url || productImages[0].preview || "") : "";
         // Nếu ảnh đầu là file chưa upload, fImageUrl giữ trống / preview không phải URL công khai, sẽ cập nhật sau khi upload
@@ -2062,12 +2126,41 @@
       }
       function renderProductImages() {
         var box = $("productImagesList"); if (!box) return; box.innerHTML = "";
+        var shadeOptions = parseShadeOptions();
         productImages.forEach(function(item, idx){
+          if (item.shade == null) item.shade = "";
           var wrap = document.createElement("div"); wrap.className = "image-item";
           var img = document.createElement("img"); img.src = item.preview || item.url || ""; img.alt = "Ảnh sản phẩm " + (idx+1);
           wrap.appendChild(img);
           if (idx===0){ var tag=document.createElement("span"); tag.className="img-tag"; tag.textContent="Ảnh đại diện"; wrap.appendChild(tag); }
           else { var tag2=document.createElement("span"); tag2.className="img-tag"; tag2.style.background="var(--pink-bg)"; tag2.textContent="Ảnh " + (idx+1); wrap.appendChild(tag2); }
+          // Sắp xếp thứ tự: mũi tên trái / phải đổi vị trí trong danh sách
+          var moveRow = document.createElement("div"); moveRow.className = "img-move-row";
+          var leftBtn = document.createElement("button"); leftBtn.type = "button"; leftBtn.className = "img-move-btn"; leftBtn.innerHTML = "&#8592; Trái"; leftBtn.title = "Chuyển ảnh sang trái (về trước)"; leftBtn.setAttribute("aria-label", "Chuyển ảnh " + (idx+1) + " sang trái");
+          leftBtn.disabled = idx === 0;
+          leftBtn.addEventListener("click", function(){ moveProductImage(idx, -1); });
+          var rightBtn = document.createElement("button"); rightBtn.type = "button"; rightBtn.className = "img-move-btn"; rightBtn.innerHTML = "Phải &#8594;"; rightBtn.title = "Chuyển ảnh sang phải (về sau)"; rightBtn.setAttribute("aria-label", "Chuyển ảnh " + (idx+1) + " sang phải");
+          rightBtn.disabled = idx === productImages.length - 1;
+          rightBtn.addEventListener("click", function(){ moveProductImage(idx, 1); });
+          moveRow.appendChild(leftBtn); moveRow.appendChild(rightBtn);
+          wrap.appendChild(moveRow);
+          // Liên kết màu với ảnh: chọn màu từ Bảng màu của chính sản phẩm này
+          var shadeField = document.createElement("label"); shadeField.className = "img-shade-field";
+          var shadeLabel = document.createElement("span"); shadeLabel.textContent = "Màu của ảnh này"; shadeField.appendChild(shadeLabel);
+          var shadeSel = document.createElement("select"); shadeSel.className = "img-shade-select"; shadeSel.setAttribute("aria-label", "Màu của ảnh " + (idx+1));
+          var commonOpt = document.createElement("option"); commonOpt.value = ""; commonOpt.textContent = "Ảnh chung (mọi màu)"; shadeSel.appendChild(commonOpt);
+          var hasCurrent = !item.shade;
+          shadeOptions.forEach(function(opt){
+            var o = document.createElement("option"); o.value = opt.code; o.textContent = opt.label; shadeSel.appendChild(o);
+            if (opt.code === item.shade) hasCurrent = true;
+          });
+          if (item.shade && !hasCurrent) {
+            var extra = document.createElement("option"); extra.value = item.shade; extra.textContent = item.shade + " (màu đã lưu, không còn trong Bảng màu)"; shadeSel.appendChild(extra);
+          }
+          shadeSel.value = item.shade || "";
+          shadeSel.addEventListener("change", function(){ productImages[idx].shade = shadeSel.value || ""; });
+          shadeField.appendChild(shadeSel);
+          wrap.appendChild(shadeField);
           var acts = document.createElement("div"); acts.className="img-actions";
           if (idx!==0){
             var makeBtn=document.createElement("button"); makeBtn.type="button"; makeBtn.className="btn btn-soft btn-sm"; makeBtn.textContent="Làm đại diện";
@@ -2084,18 +2177,27 @@
       }
       function setProductImagesFromProduct(p, det) {
         productImages = [];
+        var rawImgs = [];
+        if (det && Array.isArray(det.images)) rawImgs = det.images.slice();
+        else if (det && typeof det.images==="string"){ try{ var pp=JSON.parse(det.images); if(Array.isArray(pp)) rawImgs=pp; }catch(e){} }
+        // Chuẩn hoá: ảnh cũ dạng chuỗi -> ảnh chung; ảnh mới dạng đối tượng -> giữ mã màu đã gắn
         var imgs = [];
-        if (det && Array.isArray(det.images)) imgs = det.images.slice();
-        else if (det && typeof det.images==="string"){ try{ var pp=JSON.parse(det.images); if(Array.isArray(pp)) imgs=pp; }catch(e){} }
-        // Lọc string URLs
-        imgs = imgs.map(function(x){ return typeof x==="string"?x:(x && (x.url||x.src))||""; }).filter(Boolean);
-        if (!imgs.length && p && p.image_url) imgs = [p.image_url];
-        else if (p && p.image_url && imgs.length && imgs[0]!==p.image_url){
-          // Đảm bảo ảnh đại diện (image_url) ở đầu nếu chưa có
-          if (imgs.indexOf(p.image_url)===-1) imgs.unshift(p.image_url);
-          else { imgs = [p.image_url].concat(imgs.filter(function(u){return u!==p.image_url;})); }
+        rawImgs.forEach(function(x){
+          if (typeof x === "string") { if (x) imgs.push({ url: x, shade: "" }); return; }
+          if (x && typeof x === "object") {
+            var u = x.url || x.src || x.image_url || x.path || "";
+            if (u) imgs.push({ url: u, shade: imageShadeFromObject(x) });
+          }
+        });
+        if (!imgs.length && p && p.image_url) imgs = [{ url: p.image_url, shade: "" }];
+        else if (p && p.image_url && imgs.length && imgs[0].url !== p.image_url){
+          // Đảm bảo ảnh đại diện (image_url) ở đầu, giữ nguyên mã màu của ảnh đó
+          var foundIdx = -1;
+          for (var fi = 0; fi < imgs.length; fi++) { if (imgs[fi].url === p.image_url) { foundIdx = fi; break; } }
+          if (foundIdx === -1) imgs.unshift({ url: p.image_url, shade: "" });
+          else { var firstItem = imgs.splice(foundIdx, 1)[0]; imgs.unshift(firstItem); }
         }
-        imgs.forEach(function(u){ productImages.push({url:u, file:null, preview:u}); });
+        imgs.forEach(function(it){ productImages.push({url:it.url, file:null, preview:it.url, shade:it.shade || ""}); });
         renderProductImages();
       }
       function uploadAllProductImages(slug) {
@@ -2103,14 +2205,16 @@
         var chain = Promise.resolve();
         productImages.forEach(function(item, idx){
           chain = chain.then(function(){
+            var shadeVal = normalizeImageShade(item.shade || "");
             if (item.file){
               var safeName = item.file.name.replace(/[^a-zA-Z0-9._-]+/g, "-");
               var path = (slug || "san-pham") + "/" + Date.now() + "-" + idx + "-" + safeName;
-              return storageUploadImage(path, item.file).then(function(){ results[idx]=storagePublicUrl(path); });
-            } else { results[idx]=item.url||null; return null; }
+              return storageUploadImage(path, item.file).then(function(){ results[idx]={ url: storagePublicUrl(path), shade: shadeVal, shade_code: shadeVal }; });
+            } else if (item.url) { results[idx]={ url: item.url, shade: shadeVal, shade_code: shadeVal }; return null; }
+            else { results[idx]=null; return null; }
           });
         });
-        return chain.then(function(){ return results.filter(Boolean); });
+        return chain.then(function(){ return results.filter(function(r){ return r && r.url; }); });
       }
 
       function openProductForm(p) {
@@ -2167,7 +2271,7 @@
       $("fImageFile").addEventListener("change", function () {
         var files = this.files ? Array.prototype.slice.call(this.files) : [];
         if (!files.length) return;
-        files.forEach(function(f){ productImages.push({url:"", file:f, preview:URL.createObjectURL(f)}); });
+        files.forEach(function(f){ productImages.push({url:"", file:f, preview:URL.createObjectURL(f), shade:""}); });
         pendingImageFile = files[0] || null;
         renderProductImages();
         this.value = "";
@@ -2176,7 +2280,7 @@
         var url = $("fImageUrl").value.trim();
         if (!url) { toast("Chưa nhập đường dẫn ảnh."); return; }
         if (productImages.some(function(it){return it.url===url;})) { toast("Ảnh này đã có trong danh sách."); return; }
-        productImages.push({url:url, file:null, preview:url});
+        productImages.push({url:url, file:null, preview:url, shade:""});
         renderProductImages(); toast("Đã thêm ảnh từ URL.");
       });
       $("fImageUrl").addEventListener("input", function () { /* không ghi đè list khi gõ, chỉ dùng nút Thêm ảnh từ URL */ });
@@ -2187,8 +2291,13 @@
 
       function uploadPendingImage(slug) {
         // Tương thích cũ: trả về ảnh đại diện sau khi upload tất cả
-        return uploadAllProductImages(slug).then(function(urls){ return urls.length?urls[0]:null; });
+        return uploadAllProductImages(slug).then(function(objs){ return objs.length?objs[0].url:null; });
       }
+      // Sửa Bảng màu thì cập nhật lại các ô chọn màu của từng ảnh (giữ lựa chọn còn hợp lệ)
+      if ($("fShades")) $("fShades").addEventListener("input", function () {
+        if (!productImages.length) return;
+        renderProductImages();
+      });
 
       $("productForm").addEventListener("submit", function (e) {
         e.preventDefault();
@@ -2202,10 +2311,11 @@
         if (priceRaw === "" || isNaN(price) || price < 0) { showMsg($("formError"), "Giá VND phải là số nguyên từ 0 trở lên."); return; }
         var btn = $("saveProductBtn");
         btn.disabled = true; btn.textContent = "Đang lưu...";
-        uploadAllProductImages(slug).then(function (imageUrls) {
-          var imageUrl = imageUrls.length ? imageUrls[0] : null;
+        uploadAllProductImages(slug).then(function (imageObjs) {
+          // imageObjs: [{url, shade}] theo đúng thứ tự đã sắp xếp, shade = mã màu hoặc "" (ảnh chung)
+          var imageUrl = imageObjs.length ? imageObjs[0].url : null;
           // Nếu không có ảnh nào trong list nhưng ô URL có giá trị thì dùng giá trị đó
-          if (!imageUrl && $("fImageUrl").value.trim()) { imageUrl = $("fImageUrl").value.trim(); imageUrls = [imageUrl]; }
+          if (!imageUrl && $("fImageUrl").value.trim()) { imageUrl = $("fImageUrl").value.trim(); imageObjs = [{ url: imageUrl, shade: "", shade_code: "" }]; }
           var details = {};
           var prevDet = editingProduct ? pDetails(editingProduct) : {};
           for (var dk in prevDet) {
@@ -2216,7 +2326,7 @@
           details.ingredients = collectDynList("ingredientsList").join("\n");
           details.key = collectDynList("keyList").join("\n");
           details.highlights = collectDynList("hlList");
-          details.images = imageUrls;
+          details.images = imageObjs;
           var autoplayRaw = $("fGalleryAutoplay").value.trim();
           var autoplaySecSave = autoplayRaw === "" ? 10 : parseInt(autoplayRaw, 10);
           if (isNaN(autoplaySecSave) || autoplaySecSave < 0) autoplaySecSave = 10;
