@@ -691,6 +691,10 @@
       }
       .cart-edit-btn:hover, .cart-edit-btn[aria-expanded="true"] { border-color: var(--pink); background: var(--pink-soft); }
       .cart-edit-btn:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+      /* Cum hanh dong o hang tren cua dong gio: cum tang giam so luong
+         nam ben trai, nut but chi nam ben phai, ca hai cung 1 hang va
+         sat nhau o phia phai cua dong. */
+      .ci-actions { display: flex; align-items: center; gap: 10px; flex: none; margin-left: auto; }
       .cart-edit-panel { display: none; width: 100%; border-top: 1px dashed var(--line); margin-top: 14px; padding-top: 14px; }
       .cart-edit-panel.open { display: block; }
       .cart-edit-panel h4 { font-size: .88rem; font-weight: 800; margin: 0 0 8px; }
@@ -698,36 +702,36 @@
       .qty-stepper { display: inline-flex; align-items: center; gap: 4px; background: var(--bg); border: 1.5px solid var(--line); border-radius: 999px; padding: 4px; }
       .qty-stepper button { width: 38px; height: 38px; min-height: 38px; border-radius: 50%; border: 0; background: var(--surface); color: var(--pink-deep); font-size: 1.15rem; font-weight: 800; cursor: pointer; display: grid; place-items: center; padding: 0; }
       .qty-stepper button:hover { background: var(--pink-soft); }
-      .qty-stepper .qty-val { min-width: 36px; text-align: center; font-weight: 800; font-size: 1rem; }
-      /* Bo tang giam so luong ngay tren dong gio hang (kieu Shopee):
-         nut tru, o so luong o giua, nut cong, nam ngay duoi mau da chon
-         cua tung dong, khong can mo panel but chi moi thay duoc. */
+      .qty-stepper .qty-val { min-width: 36px; text-align: center; font-weight: 800; font-size: 1rem; color: var(--ink); }
+      /* Bo tang giam so luong ngay tren dong gio hang: nut tru va nut
+         cong hinh tron o 2 ben, so luong o giua chi la chu thuong canh
+         giua (khong o nhap, khong vien), cung kieu chu voi don gia va
+         so tien, khong can mo panel but chi moi thay duoc. */
       .ci-qty-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
       .ci-qty-label { font-size: .84rem; font-weight: 600; color: var(--ink-soft); }
-      .ci-stepper { display: inline-flex; align-items: stretch; border: 1.5px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); flex: none; }
-      .ci-stepper button { width: 34px; height: 34px; min-height: 34px; border: 0; background: var(--surface); color: var(--ink); font-size: 1.05rem; font-weight: 700; cursor: pointer; display: grid; place-items: center; padding: 0; line-height: 1; }
+      .ci-stepper { display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--bg); padding: 4px; flex: none; }
+      .ci-stepper button { width: 34px; height: 34px; min-height: 34px; border: 0; border-radius: 50%; background: var(--surface); color: var(--pink-deep); font-size: 1.05rem; font-weight: 700; cursor: pointer; display: grid; place-items: center; padding: 0; line-height: 1; }
       .ci-stepper button:hover { background: var(--pink-soft); color: var(--pink-deep); }
       .ci-stepper button:active { transform: scale(.94); }
-      .ci-stepper button:focus-visible { outline: 2px solid var(--pink); outline-offset: -2px; }
-      .ci-stepper .ci-qty-val { min-width: 42px; display: grid; place-items: center; text-align: center; font-weight: 800; font-size: .95rem; border-left: 1.5px solid var(--line); border-right: 1.5px solid var(--line); background: var(--surface); padding: 0 6px; }
-      /* Hang so lieu cua tung dong gio hang (kieu Shopee): 3 cot Don gia,
-         So luong (kem nut tru/cong) va So tien = don gia x so luong,
-         nam thanh 1 hang rieng duoi ten san pham cua tung dong. */
-      .ci-figures { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: start; width: 100%; border-top: 1px dashed var(--line); margin-top: 12px; padding-top: 12px; }
+      .ci-stepper button:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+      .ci-stepper .ci-qty-val { min-width: 36px; display: grid; place-items: center; text-align: center; font-size: 1rem; font-weight: 800; color: var(--ink); line-height: 1; padding: 0 2px; }
+      /* Hang so lieu cua tung dong gio hang: chi con 2 cot Don gia o
+         ben trai va So tien = don gia x so luong o ben phai, nam thanh
+         1 hang rieng duoi ten san pham. Cot So luong da doi len hang
+         tren, canh nut but chi. */
+      .ci-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; width: 100%; border-top: 1px dashed var(--line); margin-top: 12px; padding-top: 12px; }
       .ci-fig { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
       .ci-fig-label { font-size: .7rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-soft); white-space: nowrap; }
-      .ci-fig-val { font-size: 1rem; font-weight: 800; color: var(--ink); white-space: nowrap; line-height: 34px; }
-      .ci-fig-qty { align-items: center; }
-      .ci-fig-qty .ci-fig-label { text-align: center; }
+      .ci-fig-val { font-size: 1rem; font-weight: 800; color: var(--ink); white-space: nowrap; line-height: 1.35; }
       .ci-fig-total { align-items: flex-end; text-align: right; }
       .ci-fig-total .ci-fig-val { color: var(--pink-deep); font-size: 1.08rem; font-weight: 900; }
       @media (max-width: 560px) {
         .ci-figures { gap: 8px; margin-top: 10px; padding-top: 10px; }
-        .ci-fig-val { font-size: .9rem; line-height: 30px; }
+        .ci-fig-val { font-size: .9rem; line-height: 1.35; }
         .ci-fig-total .ci-fig-val { font-size: .98rem; }
         .ci-fig-label { font-size: .64rem; letter-spacing: .03em; }
         .ci-stepper button { width: 30px; height: 30px; min-height: 30px; font-size: .98rem; }
-        .ci-stepper .ci-qty-val { min-width: 34px; font-size: .9rem; padding: 0 4px; }
+        .ci-stepper .ci-qty-val { min-width: 32px; font-size: .9rem; padding: 0 2px; }
       }
       .cart-edit-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
       .cart-edit-foot .hint { font-size: .82rem; color: var(--ink-soft); margin: 0; }
@@ -3038,6 +3042,16 @@
       var cartItems = {};
       var cartQtys = {};
       var cartEditing = {};
+      // Dong gio duoc TU DONG them khi khach bam chon mau LAN DAU
+      // trong luc gio hang dang TRONG HOAN TOAN, danh dau theo
+      // line id -> true. Chi tu dong them DUNG 1 LAN do: sau khi
+      // gio da co bat ky dong nao roi thi bam chon mau chi doi
+      // mau dang chon, KHONG tu dong them dong moi, KHONG xoa
+      // dong tu dong ban dau va KHONG doi so luong. Muon them
+      // mau khac (hoac them so luong) khach phai bam nut "Them
+      // vao gio hang". Dong nao da duoc them (hoac tang so luong)
+      // bang nut do thi KHONG nam trong danh sach nay nua.
+      var cartAutoLines = {};
       var pendingRemoveKey = null;
       var currentDetailKey = "";
       function cartLineId(prodKey, shade) { return String(prodKey) + "::" + String(shade == null ? "" : shade); }
@@ -3045,6 +3059,19 @@
       function cartLineFor(prodKey, shade) { var id = cartLineId(prodKey, shade); return Object.prototype.hasOwnProperty.call(cartItems, id) ? id : ""; }
       function cartHasShade(prodKey, shade) { return !!cartLineFor(prodKey, shade); }
       function getQty(key) { var q = parseInt(cartQtys[key], 10); return (!q || q < 1) ? 1 : q; }
+      function autoLineForProduct(prodKey) {
+        var ids = Object.keys(cartAutoLines);
+        for (var i = 0; i < ids.length; i++) {
+          if (cartAutoLines[ids[i]] && cartItems[ids[i]] && cartProductKey(ids[i]) === String(prodKey)) return ids[i];
+        }
+        return "";
+      }
+      function hasManualCartLine() {
+        return Object.keys(cartItems).some(function (k) { return !cartAutoLines[k]; });
+      }
+      function removeCartLine(lineId) {
+        delete cartItems[lineId]; delete cartQtys[lineId]; delete cartEditing[lineId]; delete cartAutoLines[lineId];
+      }
 
       // Cart message summarizing every picked item, composed silently
       // for the support chat WITHOUT ever opening the chat panel and
@@ -3167,25 +3194,12 @@
           editBtn.setAttribute("aria-label", "Chỉnh sửa " + p.name);
           editBtn.setAttribute("aria-expanded", cartEditing[key] ? "true" : "false");
           editBtn.title = "Chỉnh sửa";
-          main.appendChild(img); main.appendChild(body); main.appendChild(editBtn);
-          item.appendChild(main);
-          // Hang so lieu 3 cot cua dong nay: Don gia | So luong | So tien.
-          // So tien = don gia x so luong cua chinh dong nay; renderCart
-          // ve lai sau moi lan tang/giam nen so tien dong nay va tong
-          // tien cuoi gio (tong cac so tien tung dong) cap nhat ngay.
-          var figures = document.createElement("div");
-          figures.className = "ci-figures";
-          var figUnit = document.createElement("div");
-          figUnit.className = "ci-fig ci-fig-unit";
-          var figUnitLabel = document.createElement("span");
-          figUnitLabel.className = "ci-fig-label"; figUnitLabel.textContent = "Đơn giá";
-          var figUnitVal = document.createElement("span");
-          figUnitVal.className = "ci-fig-val"; figUnitVal.textContent = fmtPrice(p.price);
-          figUnit.appendChild(figUnitLabel); figUnit.appendChild(figUnitVal);
-          var figQty = document.createElement("div");
-          figQty.className = "ci-fig ci-fig-qty";
-          var figQtyLabel = document.createElement("span");
-          figQtyLabel.className = "ci-fig-label"; figQtyLabel.textContent = "Số lượng";
+          // Cum tang giam so luong nam o hang tren, ben trai nut but
+          // chi, cung 1 hang voi nut but chi trong cum .ci-actions.
+          // Hanh vi giu nguyen: so luong bang 1 thi bam tru khong lam
+          // gi, bam cong tang len 1; renderCart ve lai sau moi lan
+          // bam nen so tien tung dong, tong tien va so tren bieu
+          // tuong gio cap nhat ngay.
           var ciStepper = document.createElement("div");
           ciStepper.className = "ci-stepper";
           ciStepper.setAttribute("role", "group");
@@ -3201,16 +3215,35 @@
           (function (lineKey) {
             ciPlus.addEventListener("click", function () {
               cartQtys[lineKey] = getQty(lineKey) + 1;
+              delete cartAutoLines[lineKey];
               updateBag(); renderCart();
             });
             ciMinus.addEventListener("click", function () {
-              if (getQty(lineKey) <= 1) { showCartConfirm(lineKey); return; }
+              if (getQty(lineKey) <= 1) return;
               cartQtys[lineKey] = getQty(lineKey) - 1;
               updateBag(); renderCart();
             });
           })(key);
           ciStepper.appendChild(ciMinus); ciStepper.appendChild(ciVal); ciStepper.appendChild(ciPlus);
-          figQty.appendChild(figQtyLabel); figQty.appendChild(ciStepper);
+          var ciActions = document.createElement("div");
+          ciActions.className = "ci-actions";
+          ciActions.appendChild(ciStepper); ciActions.appendChild(editBtn);
+          main.appendChild(img); main.appendChild(body); main.appendChild(ciActions);
+          item.appendChild(main);
+          // Hang so lieu cua dong nay chi con 2 cot: Don gia o ben
+          // trai va So tien o ben phai. So tien = don gia x so luong
+          // cua chinh dong nay; renderCart ve lai sau moi lan
+          // tang/giam nen so tien dong nay va tong tien cuoi gio
+          // (tong cac so tien tung dong) cap nhat ngay.
+          var figures = document.createElement("div");
+          figures.className = "ci-figures";
+          var figUnit = document.createElement("div");
+          figUnit.className = "ci-fig ci-fig-unit";
+          var figUnitLabel = document.createElement("span");
+          figUnitLabel.className = "ci-fig-label"; figUnitLabel.textContent = "Đơn giá";
+          var figUnitVal = document.createElement("span");
+          figUnitVal.className = "ci-fig-val"; figUnitVal.textContent = fmtPrice(p.price);
+          figUnit.appendChild(figUnitLabel); figUnit.appendChild(figUnitVal);
           var figTotal = document.createElement("div");
           figTotal.className = "ci-fig ci-fig-total";
           var figTotalLabel = document.createElement("span");
@@ -3218,7 +3251,7 @@
           var figTotalVal = document.createElement("span");
           figTotalVal.className = "ci-fig-val"; figTotalVal.textContent = fmtPrice(lineTotal);
           figTotal.appendChild(figTotalLabel); figTotal.appendChild(figTotalVal);
-          figures.appendChild(figUnit); figures.appendChild(figQty); figures.appendChild(figTotal);
+          figures.appendChild(figUnit); figures.appendChild(figTotal);
           item.appendChild(figures);
           // Inline editor
           var panel = document.createElement("div");
@@ -3240,13 +3273,16 @@
               if (targetId && targetId !== key) {
                 // Mau dich da co dong rieng: gop so luong cua dong
                 // nay vao dong dich roi xoa dong nay, tranh trung lap.
+                // Doi mau ngay trong gio la thao tac tay nen dong
+                // dich khong con la dong tu dong nua.
                 cartQtys[targetId] = getQty(targetId) + curQty;
-                delete cartItems[key]; delete cartQtys[key]; delete cartEditing[key];
+                removeCartLine(key);
+                delete cartAutoLines[targetId];
                 cartEditing[targetId] = true;
               } else {
                 // Doi ten dong nay sang mau moi, giu nguyen so luong.
                 var newId = cartLineId(prodKey, s.v);
-                delete cartItems[key]; delete cartQtys[key]; delete cartEditing[key];
+                removeCartLine(key);
                 cartItems[newId] = s.v; cartQtys[newId] = curQty; cartEditing[newId] = true;
               }
               selectedShades[prodKey] = s.v;
@@ -3261,8 +3297,8 @@
           var minus = document.createElement("button"); minus.type = "button"; minus.textContent = "−"; minus.setAttribute("aria-label", "Giảm số lượng");
           var qv = document.createElement("span"); qv.className = "qty-val"; qv.textContent = qty; qv.setAttribute("aria-live", "polite");
           var plus = document.createElement("button"); plus.type = "button"; plus.textContent = "+"; plus.setAttribute("aria-label", "Tăng số lượng");
-          minus.addEventListener("click", function () { if (getQty(key) <= 1) { showCartConfirm(key); return; } cartQtys[key] = getQty(key) - 1; cartEditing[key] = true; updateBag(); renderCart(); });
-          plus.addEventListener("click", function () { cartQtys[key] = getQty(key) + 1; cartEditing[key] = true; updateBag(); renderCart(); });
+          minus.addEventListener("click", function () { if (getQty(key) <= 1) return; cartQtys[key] = getQty(key) - 1; cartEditing[key] = true; updateBag(); renderCart(); });
+          plus.addEventListener("click", function () { cartQtys[key] = getQty(key) + 1; delete cartAutoLines[key]; cartEditing[key] = true; updateBag(); renderCart(); });
           stepper.appendChild(minus); stepper.appendChild(qv); stepper.appendChild(plus); gQty.appendChild(stepper); panel.appendChild(gQty);
           var foot = document.createElement("div"); foot.className = "cart-edit-foot";
           var hint = document.createElement("p"); hint.className = "hint"; hint.textContent = "Thay đổi được lưu ngay vào giỏ.";
@@ -3284,7 +3320,7 @@
         summary.style.display = has ? "" : "none";
         if (has) {
           document.getElementById("cartTotal").textContent = fmtPrice(total);
-          countText.textContent = "Nàng đã chọn " + keys.length + " món. Mỗi dòng có đủ đơn giá, số lượng và số tiền bên dưới nhé, bấm nút trừ hoặc cộng để đổi số lượng, bấm hình bút để đổi màu ngay tại đây.";
+          countText.textContent = "Nàng đã chọn " + keys.length + " món. Mỗi dòng có nút trừ cộng số lượng ngay cạnh hình bút chì, đơn giá và số tiền ở hàng dưới nhé, bấm hình bút để đổi màu ngay tại đây.";
         } else {
           countText.textContent = "Các món nàng đã thêm vào giỏ, kèm màu đã chọn và giá từng món. Nàng kiểm tra lại nhé, bấm hình bút để sửa số lượng hoặc đổi màu ngay tại đây.";
         }
@@ -3300,7 +3336,7 @@
           var key = pendingRemoveKey;
           if (!key || !cartItems[key]) { hideCartConfirm(); return; }
           var name = SHOP_CONFIG.products[cartProductKey(key)] ? SHOP_CONFIG.products[cartProductKey(key)].name : key;
-          delete cartItems[key]; delete cartQtys[key]; delete cartEditing[key];
+          removeCartLine(key);
           hideCartConfirm(); updateBag(); renderCart();
           showCartToast("Đã xoá " + name + " khỏi giỏ hàng.");
         });
@@ -3904,20 +3940,40 @@
             galJumpToShade(s.v);
             box.querySelectorAll(".shade").forEach(function (x) { x.classList.remove("sel"); });
             b.classList.add("sel");
-            if (!cartHasShade(key, s.v)) {
-              // Mau nay chua co trong gio: them 1 dong moi cho dung
-              // mau nay (so luong 1), du gio da co mau khac cua cung
-              // san pham hay san pham khac.
-              var newLineId = cartLineId(key, s.v);
+            // TU DONG THEM VAO GIO - dung hanh vi ban dau:
+            // - Chi khi gio hang dang TRONG HOAN TOAN (chua co
+            //   bat ky dong nao) thi bam chon mau dau tien moi tu
+            //   dong them san pham mau do vao gio, so luong 1,
+            //   dung 1 lan duy nhat do.
+            // - Sau do, du gio chi co dong tu dong do hay da co
+            //   them dong them tay, bam chon / doi sang mau khac
+            //   CHI doi mau dang chon (va nhay anh gallery), TUYET
+            //   DOI khong tu dong them dong moi, khong xoa dong
+            //   tu dong ban dau va khong doi so luong hay tong
+            //   tien. Muon them mau moi phai bam nut "Them vao
+            //   gio hang".
+            var cartWasEmpty = Object.keys(cartItems).length === 0;
+            var newLineId = cartLineId(key, s.v);
+            var justAutoAdded = false;
+            if (cartWasEmpty && !cartItems[newLineId]) {
               cartItems[newLineId] = s.v;
               cartQtys[newLineId] = 1;
-              document.getElementById("dPicked").textContent = "Đã thêm vào giỏ màu " + s.v + ".";
+              cartAutoLines[newLineId] = true;
+              justAutoAdded = true;
               updateBag();
               if (typeof renderCart === "function") renderCart();
+            }
+            if (justAutoAdded) {
+              document.getElementById("dPicked").textContent = "Đã thêm vào giỏ màu " + s.v + ".";
               showCartToast("Đã thêm vào giỏ màu " + s.v + ".");
+            } else if (cartItems[newLineId]) {
+              // Mau dang chon chinh la mau da co san trong gio
+              // (dong tu dong ban dau hoac dong them tay): chi
+              // doi mau dang chon, giu nguyen gio, nhung dong
+              // trang thai van bao dung la mau nay da o trong gio.
+              document.getElementById("dPicked").textContent = "Đã thêm vào giỏ màu " + s.v + ".";
+              showCartToast("Đã chọn màu " + s.v + ".");
             } else {
-              // Mau nay da co trong gio: giu nguyen so luong cua
-              // dong do, chi doi mau dang chon.
               document.getElementById("dPicked").textContent = "Đã chọn màu " + s.v + ".";
               showCartToast("Đã chọn màu " + s.v + ".");
             }
@@ -3927,7 +3983,7 @@
         var picked = document.getElementById("dPicked");
         if (!selectedShades[key]) {
           picked.textContent = "Chưa chọn màu";
-        } else if (cartHasShade(key, selectedShades[key])) {
+        } else if (cartItems[cartLineId(key, selectedShades[key])]) {
           picked.textContent = "Đã thêm vào giỏ màu " + selectedShades[key] + ".";
         } else {
           picked.textContent = "Đã chọn màu " + selectedShades[key] + ".";
@@ -3988,6 +4044,9 @@
           // Bam bao nhieu lan thi them bay nhieu lan: cung san pham
           // + cung mau thi tang so luong cua dong do len 1, khac mau
           // thi them 1 dong moi voi so luong 1.
+          // Dong duoc them/tang bang nut nay la dong THEM TAY: xoa
+          // danh dau tu dong (neu dong nay von la dong tu dong theo
+          // mau dang chon) de tu nay doi mau khong xoa dong nay nua.
           var lineId = cartLineId(key, shade);
           if (cartItems[lineId]) {
             cartQtys[lineId] = getQty(lineId) + 1;
@@ -3995,6 +4054,7 @@
             cartItems[lineId] = shade;
             cartQtys[lineId] = 1;
           }
+          delete cartAutoLines[lineId];
           // Add-to-cart only: refresh the badge and silently refresh
           // the hidden cart draft. The chat panel must NOT open here
           // and the draft must NOT fill the chat textarea; it opens
