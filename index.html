@@ -1241,6 +1241,8 @@
       .chat-social .soc-ic { width: 38px; height: 38px; }
       .chat-send-note { margin: 0; font-size: .83rem; font-weight: 600; color: var(--ink-soft); }
       .chat-send-note[hidden] { display: none !important; }
+      .chat-send-hint { margin: -4px 0 0; font-size: .78rem; line-height: 1.55; font-weight: 500; color: var(--ink-soft); }
+      .chat-send-hint[hidden] { display: none !important; }
 
       @media (max-width: 560px) {
         .chat-fab { font-size: 0; gap: 0; width: 52px; height: 52px; min-height: 52px; padding: 0; justify-content: center; border-radius: 50%; right: 14px; bottom: 14px; }
@@ -2559,6 +2561,7 @@
           <a class="soc-ic" data-social="zalo" data-chat-send="zalo" href="#lien-he" aria-label="Gửi qua Zalo"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/></svg></a>
           <button class="chat-create-order" type="button" id="chatCreateOrder" hidden>Tạo đơn trên hệ thống</button>
         </div>
+        <p class="chat-send-hint" id="chatSendHint" hidden>Gửi qua Facebook hoặc Zalo: nhắn tin với shop để chốt đơn. Tạo đơn trên hệ thống: đặt hàng ngay trên web bằng thông tin đã lưu trong tài khoản của nàng, shop sẽ xác nhận lại sau.</p>
         <div class="chat-order-box" id="chatOrderBox" hidden>
           <p class="chat-order-msg" id="chatOrderMsg" role="status"></p>
           <button class="auth-link" type="button" id="chatOrderProfile" hidden>Bổ sung thông tin trong hồ sơ</button>
@@ -4879,6 +4882,8 @@
       function syncChatCreateOrderBtn() {
         var b = elById("chatCreateOrder");
         if (b) b.hidden = !isVerifiedUser();
+        var hint = elById("chatSendHint");
+        if (hint) hint.hidden = !isVerifiedUser();
       }
       window.syncChatCreateOrderBtn = syncChatCreateOrderBtn;
       function updateAccountUI() {
