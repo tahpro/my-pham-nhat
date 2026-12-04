@@ -3044,7 +3044,17 @@
       function videosForSlug(slug) {
         var all = window.shopVideosData || [];
         var out = [];
-        all.forEach(function (v) { if (v && v.product_slug === slug) out.push(v); });
+        var want = String(slug == null ? "" : slug).trim().toLowerCase();
+        var aliases = window.sbSlugAliases || {};
+        // Slug ben admin co the lech khoa goc tren trang khach (vd
+        // "lip-monster" thay vi "kate"): da co anh xa thi tim video
+        // theo ca slug goc lan khoa goc.
+        var canon = aliases[want] || want;
+        all.forEach(function (v) {
+          if (!v || !v.product_slug) return;
+          var vs = String(v.product_slug).trim().toLowerCase();
+          if (vs === want || vs === canon || aliases[vs] === canon) out.push(v);
+        });
         return out;
       }
       var galState = { key: "", active: 0, timer: null, scrollBound: false };
@@ -4071,6 +4081,9 @@
       var currentUser = null;
       var currentProfile = null;
       var sbProductIds = {};
+      // Anh xa slug admin (da chuan hoa) -> khoa san pham goc tren trang
+      // khach, dien khi slug admin lech khoa goc nhung ten san pham khop.
+      var sbSlugAliases = {};
       var authMode = "login";
       var pendingCheckout = false;
 
@@ -4891,6 +4904,69 @@
         bindSupabaseProductCard(card, slug);
         return card;
       }
+      /* ----- Nhan dien san pham: chuan hoa slug + khop theo ten -----
+         Slug ben admin la du lieu nguoi nhap nen co the lech khoa goc
+         tren trang khach (thua khoang trang, viet hoa, hoac dat khac
+         han nhu "lip-monster" thay vi "kate"). Neu chi khop slug tho,
+         trang khach se coi do la san pham moi va ve them 1 the trung
+         ten, lam sai ca thu tu luoi. Vi vay moi dong tu Supabase deu
+         duoc quy ve 1 khoa chuan duy nhat:
+         1) slug sau khi trim + lowercase khop khoa co san thi dung;
+         2) khong khop thi khop theo TEN san pham da chuan hoa (bo dau,
+            thuong hoa) voi ten / ten day du cua san pham co san, va
+            ghi nho anh xa slug -> khoa goc trong sbSlugAliases;
+         3) ca hai deu khong khop thi moi coi la san pham moi that. */
+      function sbNormSlug(s) {
+        return String(s == null ? "" : s).trim().toLowerCase().replace(/[\s_]+/g, "-");
+      }
+      function sbNormName(s) {
+        var t = String(s == null ? "" : s).trim().toLowerCase();
+        try { t = t.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch (e) {}
+        t = t.replace(/\u0111/g, "d");
+        return t.replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+      }
+      function sbFindKeyByName(name) {
+        var target = sbNormName(name);
+        if (!target) return "";
+        var keys = Object.keys(SHOP_CONFIG.products);
+        var i, p, j;
+        for (i = 0; i < keys.length; i++) {
+          p = SHOP_CONFIG.products[keys[i]];
+          if (!p) continue;
+          if (sbNormName(p.name) === target || sbNormName(p.full) === target) return keys[i];
+        }
+        // Khop chua mot phan (ten admin thua / thieu hau to nhu "3.0g"):
+        // chi chap nhan khi co dung 1 san pham khop, tranh nham lan
+        // giua cac san pham gan giong nhau.
+        var found = "";
+        var count = 0;
+        for (i = 0; i < keys.length; i++) {
+          p = SHOP_CONFIG.products[keys[i]];
+          if (!p) continue;
+          var cands = [sbNormName(p.name), sbNormName(p.full)];
+          for (j = 0; j < cands.length; j++) {
+            var c = cands[j];
+            if (c && (target.indexOf(c) !== -1 || c.indexOf(target) !== -1)) { found = keys[i]; count++; break; }
+          }
+        }
+        return count === 1 ? found : "";
+      }
+      function sbResolveProductKey(row, details) {
+        var slug = sbNormSlug(row && row.slug);
+        if (!slug) return "";
+        if (SHOP_CONFIG.products[slug]) return slug;
+        if (sbSlugAliases[slug] && SHOP_CONFIG.products[sbSlugAliases[slug]]) return sbSlugAliases[slug];
+        var candidates = [];
+        if (row.name) candidates.push(row.name);
+        if (details && details.name && details.name !== row.name) candidates.push(details.name);
+        if (row.full_name) candidates.push(row.full_name);
+        if (row.full) candidates.push(row.full);
+        for (var i = 0; i < candidates.length; i++) {
+          var byName = sbFindKeyByName(candidates[i]);
+          if (byName) { sbSlugAliases[slug] = byName; return byName; }
+        }
+        return slug;
+      }
       function applySupabaseProducts(rows) {
         if (!rows || !rows.length) return;
         var grid = document.getElementById("productGrid");
@@ -4913,12 +4989,25 @@
           return 0;
         });
         var orderIndex = {};
-        sorted.forEach(function (r, i) { if (r && r.slug && orderIndex[r.slug] == null) orderIndex[r.slug] = i; });
+        sorted.forEach(function (r, i) {
+          if (!r) return;
+          var rk = sbResolveProductKey(r, parseDetailsField(r));
+          if (rk && orderIndex[rk] == null) orderIndex[rk] = i;
+        });
         var newKeys = [];
         sorted.forEach(function (row) {
-          var slug = row.slug;
+          var rawSlug = sbNormSlug(row.slug);
+          if (!rawSlug) return;
+          var details = parseDetailsField(row);
+          // Khoa chuan tren trang khach (slug chuan hoa, khong khop thi
+          // theo ten): dong admin ghi de len dung san pham goc, gia va
+          // moi truong chi tiet lay tu admin nhu cu, khong tao the moi.
+          var slug = sbResolveProductKey(row, details);
           if (!slug) return;
-          if (row.id) sbProductIds[slug] = row.id;
+          if (row.id) {
+            sbProductIds[slug] = row.id;
+            if (rawSlug !== slug) sbProductIds[rawSlug] = row.id;
+          }
           // 4) is_active: san pham bi tat thi an khoi trang khach
           if (row.is_active === false || row.is_active === 0 || row.is_active === "false") {
             var offCard = grid ? grid.querySelector('.card[data-key="' + slug + '"]') : null;
@@ -4927,7 +5016,6 @@
             if (typeof DETAIL_DATA !== "undefined" && DETAIL_DATA[slug]) delete DETAIL_DATA[slug];
             return;
           }
-          var details = parseDetailsField(row);
           var isNew = !SHOP_CONFIG.products[slug];
           var p = SHOP_CONFIG.products[slug];
           if (!p) {
@@ -5024,6 +5112,33 @@
           existingOrdered.concat(newOrdered).forEach(function (k) {
             var c = grid.querySelector('.card[data-key="' + k + '"]');
             if (c) grid.appendChild(c);
+          });
+        }
+        // Chong trung the theo ten: hai the co ten chuan hoa giong nhau
+        // thi chi giu 1 the (uu tien the goc co san tren trang), the
+        // thua xoa ca khoi luoi lan du lieu di kem de muc Goi y khong
+        // hien trung ten. Day la luoi an toan du phong cho moi truong
+        // hop slug / ten lech theo cach khac.
+        if (grid) {
+          var seenByName = {};
+          grid.querySelectorAll(".card").forEach(function (c) {
+            var k = c.getAttribute("data-key");
+            var pp = k ? SHOP_CONFIG.products[k] : null;
+            var h3 = c.querySelector("h3");
+            var nm = sbNormName(pp ? pp.name : (h3 ? h3.textContent : ""));
+            if (!nm) return;
+            var prev = seenByName[nm];
+            if (!prev) { seenByName[nm] = { key: k, card: c }; return; }
+            var keepPrev = !(existingSet[prev.key] !== true && existingSet[k] === true);
+            var dropCard = keepPrev ? c : prev.card;
+            var dropKey = keepPrev ? k : prev.key;
+            var keepKey = keepPrev ? prev.key : k;
+            if (dropCard && dropCard.parentNode) dropCard.parentNode.removeChild(dropCard);
+            if (!keepPrev) seenByName[nm] = { key: k, card: c };
+            if (dropKey && dropKey !== keepKey && !grid.querySelector('.card[data-key="' + dropKey + '"]')) {
+              if (SHOP_CONFIG.products[dropKey]) delete SHOP_CONFIG.products[dropKey];
+              if (typeof DETAIL_DATA !== "undefined" && DETAIL_DATA[dropKey]) delete DETAIL_DATA[dropKey];
+            }
           });
         }
         renderShop();
@@ -5631,8 +5746,23 @@
           storedPrice = comboNum(entry.price != null ? entry.price : entry.price_vnd);
           storedImg = comboPick(entry, ["image", "image_url", "cover_url"]);
         }
-        var p = (slug && typeof SHOP_CONFIG !== "undefined" && SHOP_CONFIG.products) ? SHOP_CONFIG.products[slug] : null;
-        if (p) return { slug: slug, name: p.name || storedName || slug, price: (typeof p.price === "number" ? p.price : comboNum(p.price)), image: p.image || storedImg || "" };
+        // Tra san pham trong kho theo slug da chuan hoa; slug lech thi
+        // theo anh xa slug -> khoa goc, roi theo ten luu trong combo.
+        var normSlug = slug ? String(slug).trim().toLowerCase().replace(/[\s_]+/g, "-") : "";
+        var p = null;
+        var resolvedSlug = normSlug || slug;
+        if (normSlug && typeof SHOP_CONFIG !== "undefined" && SHOP_CONFIG.products) {
+          p = SHOP_CONFIG.products[normSlug] || null;
+          if (!p && typeof sbSlugAliases !== "undefined" && sbSlugAliases[normSlug] && SHOP_CONFIG.products[sbSlugAliases[normSlug]]) {
+            resolvedSlug = sbSlugAliases[normSlug];
+            p = SHOP_CONFIG.products[resolvedSlug];
+          }
+          if (!p && storedName && typeof sbFindKeyByName === "function") {
+            var byNameKey = sbFindKeyByName(storedName);
+            if (byNameKey) { resolvedSlug = byNameKey; p = SHOP_CONFIG.products[byNameKey]; }
+          }
+        }
+        if (p) return { slug: resolvedSlug, name: p.name || storedName || resolvedSlug, price: (typeof p.price === "number" ? p.price : comboNum(p.price)), image: p.image || storedImg || "" };
         if (!storedName && !slug) return null;
         return { slug: slug, name: storedName || slug, price: storedPrice, image: storedImg };
       }
