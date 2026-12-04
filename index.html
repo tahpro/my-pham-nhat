@@ -885,17 +885,25 @@
       .combo-txt .combo-note { font-size: .92rem; color: var(--ink-soft); margin: 0; }
       .combo-txt .combo-old { text-decoration: line-through; color: var(--ink-soft); font-weight: 700; font-size: 1rem; margin-left: 10px; }
 
-      /* Banner anh ngang tren dau trang + popup anh lon kieu Shopee (key "promo").
-         ca hai doc truong banner_image / popup_image trong key "promo";
-         chua co anh thi dung anh mac dinh kem dong chu noi dung khuyen mai. */
+      /* Banner ngang tren dau trang + popup khuyen mai kieu Shopee (key "promo"):
+         ca hai HIEN TRUC TIEP anh PNG nen trong suot (truong banner_image /
+         popup_image do admin tai len), KHONG khung nen, khong nen trang hay
+         nen hong phia sau; phan trong suot cua anh de lo nen trang / nen mo
+         phia sau. Chua co anh admin thi dung anh mac dinh nhu truoc. */
       .promo-bar { position: relative; }
       .promo-bar[hidden] { display: none !important; }
       .promo-bar-media {
         display: block; width: 100%; border: 0; padding: 0; margin: 0;
-        background: var(--pink-soft); cursor: pointer; font-family: inherit;
+        background: transparent; cursor: pointer; font-family: inherit;
       }
       .promo-bar-media:focus-visible { outline: 2px solid var(--pink-deep); outline-offset: -3px; }
       .promo-bar-img { display: block; width: 100%; height: 54px; object-fit: cover; object-position: center; }
+      /* Anh PNG admin tai len: hien nguyen anh, giu nguyen ti le va nen
+         trong suot, khong cat cover, khong dong khung */
+      .promo-bar.has-custom .promo-bar-img {
+        width: auto; max-width: 100%; height: auto; max-height: 120px;
+        object-fit: contain; margin: 0 auto;
+      }
       .promo-bar-cap {
         position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
         padding: 0 54px; text-align: center; color: #fff; pointer-events: none;
@@ -919,6 +927,7 @@
       .promo-bar-close:focus-visible { outline: 2px solid var(--pink-deep); outline-offset: 2px; }
       @media (max-width: 560px) {
         .promo-bar-img { height: 46px; }
+        .promo-bar.has-custom .promo-bar-img { height: auto; max-height: 84px; }
         .promo-bar-cap { font-size: .84rem; padding: 0 46px; }
       }
       .promo-overlay {
@@ -930,23 +939,19 @@
       body.promo-locked { overflow: hidden; }
       @keyframes promoIn { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
       .promo-box {
-        position: relative; width: 100%; max-width: 400px; margin-bottom: 26px;
+        position: relative; width: 100%; max-width: 420px;
         animation: promoIn .28s ease both;
       }
-      .promo-poster {
-        position: relative;
-        background: linear-gradient(165deg, #E7548C 0%, #B92A5B 55%, #8E1046 100%);
-        border-radius: 190px 190px 26px 26px;
-        box-shadow: 0 24px 60px rgba(35, 5, 22, .45);
-      }
+      /* Khong con khung poster: chi dung lam moc dinh vi cho anh va chu
+         thich mac dinh, nen hoan toan trong suot */
+      .promo-poster { position: relative; background: transparent; }
       .promo-poster-img {
-        display: block; width: 100%; aspect-ratio: 5 / 6; max-height: 68vh;
-        object-fit: cover; object-position: center;
-        border-radius: 190px 190px 26px 26px;
+        display: block; width: 100%; height: auto; max-height: 74vh;
+        object-fit: contain; object-position: center; margin: 0 auto;
       }
       .promo-poster-cap {
-        position: absolute; left: 0; right: 0; bottom: 0; padding: 46px 22px 42px;
-        border-radius: 0 0 26px 26px; color: #fff; text-align: center; pointer-events: none;
+        position: absolute; left: 0; right: 0; bottom: 0; padding: 46px 22px 20px;
+        color: #fff; text-align: center; pointer-events: none;
         background: linear-gradient(180deg, rgba(80, 4, 36, 0) 0%, rgba(80, 4, 36, .52) 46%, rgba(80, 4, 36, .85) 100%);
       }
       .promo-poster-cap[hidden] { display: none !important; }
@@ -954,8 +959,9 @@
       .promo-poster-cap .promo-total-line { margin: 0 0 4px; font-size: .95rem; font-weight: 700; }
       .promo-poster-cap .promo-total-line b { font-size: 1.32rem; font-weight: 900; white-space: nowrap; }
       .promo-poster-cap .promo-gift-line { margin: 0; font-size: .9rem; font-weight: 700; line-height: 1.45; }
+      /* Nut X tron trang noi o goc tren phai cua anh */
       .promo-close {
-        position: absolute; top: 16px; right: -8px; z-index: 3;
+        position: absolute; top: -14px; right: -14px; z-index: 3;
         width: 40px; height: 40px; min-height: 40px; border-radius: 50%;
         border: 0; background: #fff; color: #57102F;
         display: grid; place-items: center; cursor: pointer; padding: 0;
@@ -963,8 +969,9 @@
       }
       .promo-close:hover { background: #FFEEF6; }
       .promo-close:focus-visible { outline: 2px solid var(--pink-deep); outline-offset: 2px; }
+      /* Nut MUA NGAY nam ngay duoi anh, khong de len anh */
       .promo-cta {
-        position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 50%); z-index: 3;
+        display: block; margin: 18px auto 0;
         border: 0; cursor: pointer; font-family: inherit; white-space: nowrap;
         background: var(--btn-bg); color: var(--btn-ink);
         font-size: 1.05rem; font-weight: 900; letter-spacing: .05em; text-transform: uppercase;
@@ -1668,10 +1675,12 @@
       </div>
     </nav>
 
-    <!-- POPUP KHUYEN MAI dang anh lon kieu Shopee: chi hien 1 lan moi
-         phien, anh doc tu shop_settings key "promo" truong popup_image,
-         chua co anh thi dung anh san pham combo mac dinh kem noi dung
-         khuyen mai mac dinh -->
+    <!-- POPUP KHUYEN MAI kieu Shopee: hien TRUC TIEP anh PNG nen trong
+         suot doc tu shop_settings key "promo" truong popup_image, khong
+         khung nen phia sau, phan trong suot de lo nen mo cua trang; nut X
+         tron trang noi o goc tren phai anh, nut MUA NGAY nam ngay duoi
+         anh. Chi hien 1 lan moi phien; chua co anh admin thi dung anh
+         san pham combo mac dinh kem noi dung khuyen mai mac dinh -->
     <div class="promo-overlay" id="promoPopup" hidden role="dialog" aria-modal="true" aria-labelledby="promoPopupTitle">
       <div class="promo-box">
         <div class="promo-poster">
@@ -1681,11 +1690,11 @@
             <p class="promo-total-line">Tổng combo <b id="promoTotal">680.000đ</b></p>
             <p class="promo-gift-line" id="promoGift">Tặng 1 chì kẻ mắt gel CANMAKE Creamy Touch Liner khi mua combo này</p>
           </div>
-          <button class="promo-close" type="button" id="promoPopupClose" aria-label="Đóng khuyến mãi">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-          </button>
-          <button class="promo-cta" type="button" id="promoCta">MUA NGAY</button>
         </div>
+        <button class="promo-close" type="button" id="promoPopupClose" aria-label="Đóng khuyến mãi">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+        <button class="promo-cta" type="button" id="promoCta">MUA NGAY</button>
       </div>
     </div>
 
@@ -6358,11 +6367,13 @@
         shopCombos = norm;
         renderCombos();
       }
-      /* ---------- BANNER ANH + POPUP ANH KHUYEN MAI (shop_settings, key "promo") ----------
-         - Banner tren dau trang la ANH NGANG (truong banner_image),
-           popup la ANH LON kieu Shopee (truong popup_image, khung bo
-           tron cong vom o dau, nut X tron trang goc tren phai, nut
-           "MUA NGAY" hong dam noi o canh duoi).
+      /* ---------- BANNER + POPUP KHUYEN MAI ANH PNG (shop_settings, key "promo") ----------
+         - Banner tren dau trang va popup deu HIEN TRUC TIEP anh PNG
+           nen trong suot (truong banner_image / popup_image), KHONG
+           khung nen, khong nen trang hay nen hong phia sau: chi co
+           dung hinh anh, phan trong suot de lo nen trang (banner) hoac
+           nen mo phia sau (popup). Popup co nut X tron trang noi o goc
+           tren phai cua anh va nut "MUA NGAY" nam ngay duoi anh.
          - Cau truc value admin luu (JSON), tat ca deu khong bat buoc:
            { banner_image, popup_image, banner_text (hoac banner /
              top_text), title (hoac popup_title / heading), items:
@@ -6500,6 +6511,10 @@
         var barCap = document.getElementById("promoBarCap");
         var barMedia = document.getElementById("promoBarMedia");
         if (bar) {
+          /* Co anh PNG admin thi them class has-custom de banner hien
+             nguyen anh trong suot khong khung; chua co thi anh mac dinh
+             dang dai cover nhu truoc */
+          bar.classList.toggle("has-custom", !!promoCfg.bannerImage);
           if (barImg) {
             barImg.style.display = "";
             var bSrc = promoCfg.bannerImage || PROMO_BANNER_DEFAULT_IMG;
