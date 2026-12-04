@@ -3294,14 +3294,14 @@
       /* ---------- Lien ket mau voi anh trong gallery ----------
          Moi anh trong details.images co the gan voi 1 ma mau (truong
          shade / shade_code / color / color_code / code / ma_mau... tren
-         tung anh ben admin). Anh khong gan mau la ANH CHUNG, hien voi
-         moi mau. Chua chon mau: gallery hien TAT CA anh cua san pham,
-         ca anh chung lan anh gan voi tung mau rieng. Da chon mau: neu
-         mau do co anh rieng thi gallery chuyen sang hien anh cua mau
-         do kem anh chung; doi sang mau khac thi gallery doi theo anh
-         cua mau moi; mau khong co anh rieng thi hien anh chung + anh
-         dai dien. Video, anh dai dien du phong, nut mui ten va tu
-         dong luot giu nguyen hanh vi cu. */
+         tung anh ben admin). Gallery KHONG loc an anh nua: luc nao
+         cung hien du TAT CA anh cua san pham (anh chung lan anh gan
+         voi tung mau rieng) de khach luot qua lai bang mui ten hoac
+         vuot. Khi khach bam chon 1 mau, gallery chi NHAY toi va hien
+         ngay anh gan voi mau do lam anh hien tai; doi sang mau khac
+         thi nhay theo anh cua mau moi; mau chua co anh rieng thi
+         gallery giu nguyen anh dang xem. Video, anh dai dien du
+         phong, nut mui ten va tu dong luot giu nguyen hanh vi cu. */
       function galNormShade(s) {
         return String(s == null ? "" : s).trim().toLowerCase().replace(/\s+/g, " ");
       }
@@ -3347,36 +3347,45 @@
         }
         return "";
       }
-      function galFilterImagesForShade(galImgs, key, imgSrc) {
-        if (!galImgs || !galImgs.length) return [];
-        var hasLinked = false;
-        galImgs.forEach(function (g) { if (g.shade) hasLinked = true; });
-        if (!hasLinked) return galImgs.slice();
-        // Anh dai dien: anh dau tien trong danh sach (ben admin anh
-        // dau tien la anh dai dien va dong bo vao image_url cua the);
-        // neu duong dan anh the khop 1 anh trong danh sach thi anh do
-        // la anh dai dien.
-        var repSrc = galImgs[0].src;
-        if (imgSrc) {
-          for (var i = 0; i < galImgs.length; i++) {
-            if (galImgs[i].src === imgSrc) { repSrc = imgSrc; break; }
-          }
+      // Tim vi tri slide (trong track hien tai) cua anh dau tien gan
+      // voi mau selV; khong co anh rieng cho mau do thi tra -1.
+      function galSlideIndexForShade(selV) {
+        var track = document.getElementById("galTrack");
+        if (!track || !selV) return -1;
+        for (var i = 0; i < track.children.length; i++) {
+          var sh = track.children[i]._shade;
+          if (sh && galShadeMatches(sh, selV)) return i;
         }
-        function isCommonOrRep(g) { return !g.shade || g.src === repSrc; }
+        return -1;
+      }
+      // Nhay gallery toi anh cua mau vua chon. Mau chua co anh rieng
+      // thi giu nguyen anh dang xem (khong nhay, khong dung lai
+      // gallery). Cac anh khac van con du trong gallery.
+      function galJumpToShade(selV) {
+        var idx = galSlideIndexForShade(selV);
+        if (idx < 0) return;
+        if (idx === galState.active) {
+          // Dang o dung anh cua mau do roi: chi can dam bao vi tri
+          // cuon khop va dem lai tu dong luot.
+          scrollGalleryTo(idx);
+          scheduleGalleryAutoplay();
+          updateGalNav();
+          return;
+        }
+        goToGallerySlide(idx);
+      }
+      // Vi tri slide bat dau khi dung gallery: neu san pham da co mau
+      // dang chon va mau do co anh rieng thi mo ngay o anh do, con
+      // lai mo o slide dau tien nhu truoc. videoCount la so slide
+      // video dung truoc cac slide anh.
+      function galStartIndexForShade(galImgs, videoCount, key) {
         var sel = "";
         try { sel = (typeof selectedShades !== "undefined" && selectedShades[key]) ? String(selectedShades[key]) : ""; } catch (e) { sel = ""; }
-        if (!sel) {
-          // Chua chon mau: hien TAT CA anh cua san pham, gom ca anh
-          // chung va anh gan voi tung mau rieng, de anh mau rieng
-          // xuat hien ngay tu dau chu khong bi an di.
-          return galImgs.slice();
+        if (!sel || !galImgs || !galImgs.length) return 0;
+        for (var i = 0; i < galImgs.length; i++) {
+          if (galImgs[i].shade && galShadeMatches(galImgs[i].shade, sel)) return videoCount + i;
         }
-        var specific = galImgs.filter(function (g) { return !!g.shade && galShadeMatches(g.shade, sel); });
-        if (!specific.length) {
-          var base2 = galImgs.filter(isCommonOrRep);
-          return base2.length ? base2 : galImgs.slice();
-        }
-        return galImgs.filter(function (g) { return !g.shade || galShadeMatches(g.shade, sel); });
+        return 0;
       }
       function buildGallery(key, imgSrc, imgAlt) {
         var track = document.getElementById("galTrack");
@@ -3428,21 +3437,23 @@
             });
           }
         }
-        // Loc anh theo mau dang chon (neu co anh gan mau): chua chon
-        // mau thi hien TAT CA anh (anh chung + anh cua moi mau rieng);
-        // mau co anh rieng thi hien anh mau do + anh chung; mau chua
-        // co anh rieng thi hien anh chung + anh dai dien.
-        // San pham khong co anh nao gan mau thi giu nguyen nhu truoc.
-        var visImgs = galFilterImagesForShade(galImgs, key, imgSrc);
+        // Gallery luc nao cung hien du TAT CA anh cua san pham,
+        // khong loc an theo mau. Mau dang chon (neu co) chi quyet
+        // dinh slide bat dau o galStartIndexForShade ben duoi.
+        var visImgs = galImgs.slice();
         if (visImgs.length) {
-          visImgs.forEach(function (g) { slides.push({ type: "image", src: g.src, alt: g.alt }); });
+          visImgs.forEach(function (g) { slides.push({ type: "image", src: g.src, alt: g.alt, shade: g.shade }); });
         } else {
-          slides.push({ type: "image", src: imgSrc, alt: imgAlt });
+          slides.push({ type: "image", src: imgSrc, alt: imgAlt, shade: "" });
         }
+        var startIdx = galStartIndexForShade(galImgs, vids.length, key);
+        if (!(startIdx >= 0 && startIdx < slides.length)) startIdx = 0;
+        galState.active = startIdx;
         slides.forEach(function (s, i) {
           var slide = document.createElement("div");
           slide.className = "gal-slide" + (s.type === "video" ? " gal-slide-video" : "");
           if (s.type === "image") {
+            slide._shade = s.shade || "";
             var im = document.createElement("img");
             if (s.src) im.src = s.src;
             im.alt = s.alt || "";
@@ -3481,11 +3492,32 @@
           track.appendChild(slide);
           if (dots) {
             var dot = document.createElement("span");
-            dot.className = "gal-dot" + (i === 0 ? " on" : "");
+            dot.className = "gal-dot" + (i === startIdx ? " on" : "");
             dots.appendChild(dot);
           }
         });
         track.scrollLeft = 0;
+        if (startIdx > 0) {
+          // Trang chi tiet co the chua hien luc dung gallery (chieu
+          // rong track bang 0) nen doi khung hinh ke tiep, khi trang
+          // da hien, moi dat vi tri cuon dung o slide cua mau dang
+          // chon ma khong dung cuon muot.
+          var jumpTrack = track;
+          var jumpIdx = startIdx;
+          var doJump = function () {
+            if (!jumpTrack.clientWidth) return;
+            if (galState.active !== jumpIdx) return;
+            galState.suppressScroll = true;
+            jumpTrack.scrollLeft = jumpIdx * jumpTrack.clientWidth;
+            if (galState.suppressTimer) clearTimeout(galState.suppressTimer);
+            galState.suppressTimer = setTimeout(function () {
+              galState.suppressTimer = null;
+              galState.suppressScroll = false;
+            }, 80);
+          };
+          if (window.requestAnimationFrame) window.requestAnimationFrame(function () { window.requestAnimationFrame(doJump); });
+          setTimeout(doJump, 60);
+        }
         if (!galState.scrollBound) {
           galState.scrollBound = true;
           var raf = null;
@@ -3509,9 +3541,9 @@
           if (nextBtn) nextBtn.addEventListener("click", function () { goToGallerySlide(galState.active + 1); });
         }
         updateGalNav();
-        // Bat dau dem tu dong luot cho gallery moi; neu slide dau la
-        // video thi khong dem (khach chua bam xem video).
-        var firstSlide = track.children[0];
+        // Bat dau dem tu dong luot cho gallery moi; neu slide dang
+        // xem la video thi khong dem (khach chua bam xem video).
+        var firstSlide = track.children[galState.active];
         if (firstSlide && firstSlide.classList.contains("gal-slide-video")) stopGalleryAutoplay();
         else scheduleGalleryAutoplay();
       }
@@ -3616,11 +3648,12 @@
           b.addEventListener("click", function () {
             selectedShades[key] = s.v;
             syncDetailBuyHref();
-            // Bam chon mau: gallery tu chuyen sang anh gan voi mau do
-            // kem anh chung (mau khong co anh rieng thi giu anh chung +
-            // anh dai dien). buildGallery tu dem lai tu dong luot va
-            // nut mui ten van dung tren danh sach slide moi.
-            buildGallery(key, img ? img.getAttribute("src") : "", img ? (img.getAttribute("alt") || p.name) : p.name);
+            // Bam chon mau: gallery KHONG dung lai va KHONG loc an
+            // anh, chi nhay toi anh gan voi mau do lam anh hien tai.
+            // Mau chua co anh rieng thi giu nguyen anh dang xem.
+            // goToGallerySlide ben trong galJumpToShade tu dem lai
+            // tu dong luot nhu khi bam mui ten.
+            galJumpToShade(s.v);
             box.querySelectorAll(".shade").forEach(function (x) { x.classList.remove("sel"); });
             b.classList.add("sel");
             if (Object.keys(cartItems).length === 0) {
@@ -5058,7 +5091,7 @@
             src = String(it.url || it.src || it.image_url || it.imageUrl || it.image || "").trim();
             alt = String(it.alt || it.title || it.name || "").trim();
             // Giu lien ket mau cua tung anh (neu admin co gan) de
-            // gallery trang chi tiet loc anh theo mau khach chon;
+            // gallery trang chi tiet nhay toi anh cua mau khach chon;
             // anh khong co truong mau la anh chung.
             var shadeFields = ["shade", "shade_code", "shadeCode", "shade_value", "shadeValue", "color", "color_code", "colorCode", "colour", "code", "ma_mau", "maMau", "variant", "variant_code", "variantCode"];
             for (var fi = 0; fi < shadeFields.length; fi++) {
