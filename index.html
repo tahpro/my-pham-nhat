@@ -699,6 +699,36 @@
       .qty-stepper button { width: 38px; height: 38px; min-height: 38px; border-radius: 50%; border: 0; background: var(--surface); color: var(--pink-deep); font-size: 1.15rem; font-weight: 800; cursor: pointer; display: grid; place-items: center; padding: 0; }
       .qty-stepper button:hover { background: var(--pink-soft); }
       .qty-stepper .qty-val { min-width: 36px; text-align: center; font-weight: 800; font-size: 1rem; }
+      /* Bo tang giam so luong ngay tren dong gio hang (kieu Shopee):
+         nut tru, o so luong o giua, nut cong, nam ngay duoi mau da chon
+         cua tung dong, khong can mo panel but chi moi thay duoc. */
+      .ci-qty-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+      .ci-qty-label { font-size: .84rem; font-weight: 600; color: var(--ink-soft); }
+      .ci-stepper { display: inline-flex; align-items: stretch; border: 1.5px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); flex: none; }
+      .ci-stepper button { width: 34px; height: 34px; min-height: 34px; border: 0; background: var(--surface); color: var(--ink); font-size: 1.05rem; font-weight: 700; cursor: pointer; display: grid; place-items: center; padding: 0; line-height: 1; }
+      .ci-stepper button:hover { background: var(--pink-soft); color: var(--pink-deep); }
+      .ci-stepper button:active { transform: scale(.94); }
+      .ci-stepper button:focus-visible { outline: 2px solid var(--pink); outline-offset: -2px; }
+      .ci-stepper .ci-qty-val { min-width: 42px; display: grid; place-items: center; text-align: center; font-weight: 800; font-size: .95rem; border-left: 1.5px solid var(--line); border-right: 1.5px solid var(--line); background: var(--surface); padding: 0 6px; }
+      /* Hang so lieu cua tung dong gio hang (kieu Shopee): 3 cot Don gia,
+         So luong (kem nut tru/cong) va So tien = don gia x so luong,
+         nam thanh 1 hang rieng duoi ten san pham cua tung dong. */
+      .ci-figures { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: start; width: 100%; border-top: 1px dashed var(--line); margin-top: 12px; padding-top: 12px; }
+      .ci-fig { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+      .ci-fig-label { font-size: .7rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-soft); white-space: nowrap; }
+      .ci-fig-val { font-size: 1rem; font-weight: 800; color: var(--ink); white-space: nowrap; line-height: 34px; }
+      .ci-fig-qty { align-items: center; }
+      .ci-fig-qty .ci-fig-label { text-align: center; }
+      .ci-fig-total { align-items: flex-end; text-align: right; }
+      .ci-fig-total .ci-fig-val { color: var(--pink-deep); font-size: 1.08rem; font-weight: 900; }
+      @media (max-width: 560px) {
+        .ci-figures { gap: 8px; margin-top: 10px; padding-top: 10px; }
+        .ci-fig-val { font-size: .9rem; line-height: 30px; }
+        .ci-fig-total .ci-fig-val { font-size: .98rem; }
+        .ci-fig-label { font-size: .64rem; letter-spacing: .03em; }
+        .ci-stepper button { width: 30px; height: 30px; min-height: 30px; font-size: .98rem; }
+        .ci-stepper .ci-qty-val { min-width: 34px; font-size: .9rem; padding: 0 4px; }
+      }
       .cart-edit-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
       .cart-edit-foot .hint { font-size: .82rem; color: var(--ink-soft); margin: 0; }
       .cart-trash-btn {
@@ -2059,7 +2089,7 @@
           <div class="cart-head">
             <span class="kicker">Giỏ hàng</span>
             <h2>Giỏ hàng của nàng</h2>
-            <p id="cartCountText">Các món nàng đã thêm vào giỏ, kèm màu đã chọn và giá từng món. Nàng kiểm tra lại nhé, bấm hình bút để sửa số lượng hoặc đổi màu ngay tại đây.</p>
+            <p id="cartCountText">Các món nàng đã thêm vào giỏ, kèm màu đã chọn và giá từng món. Nàng kiểm tra lại nhé, bấm nút trừ hoặc cộng để đổi số lượng, bấm hình bút để đổi màu ngay tại đây.</p>
           </div>
           <div class="cart-list" id="cartList"></div>
           <div class="cart-empty" id="cartEmpty" style="display:none;">
@@ -2078,36 +2108,7 @@
               <button class="btn btn-pink" type="button" id="cartCheckout">Mua hàng</button>
             </div>
           </div>
-          <div class="checkout-panel" id="checkoutPanel" hidden>
-            <h3>Thông tin đặt hàng</h3>
-            <p class="sub" id="checkoutSub">Thông tin lấy sẵn từ hồ sơ của nàng, nàng sửa lại nếu cần rồi bấm Đặt hàng nhé. Shop sẽ liên hệ xác nhận đơn sau khi nhận được.</p>
-            <form id="checkoutForm" novalidate>
-              <label>Họ tên người nhận
-                <input type="text" id="coName" autocomplete="name" placeholder="Ví dụ: Nguyễn Thu Hà" required />
-              </label>
-              <label>Số điện thoại
-                <input type="tel" id="coPhone" autocomplete="tel" inputmode="tel" placeholder="Ví dụ: 09xx xxx xxx" required />
-              </label>
-              <label>Địa chỉ giao hàng
-                <textarea id="coAddress" autocomplete="street-address" placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố" required></textarea>
-              </label>
-              <label>Ghi chú cho shop (không bắt buộc)
-                <textarea id="coNote" placeholder="Khung giờ tiện nhận hàng, lưu ý thêm cho shop..."></textarea>
-              </label>
-              <p class="profile-msg" id="checkoutMsg" role="status"></p>
-              <button class="btn btn-pink btn-block" type="submit" id="checkoutSubmit">Đặt hàng</button>
-            </form>
-          </div>
-          <div class="order-success" id="orderSuccess" hidden>
-            <h3>Đặt hàng thành công</h3>
-            <p>Mã đơn của nàng: <b id="osCode"></b></p>
-            <p>Tổng tiền: <b id="osTotal"></b></p>
-            <p id="osNote">Shop sẽ liên hệ xác nhận đơn với nàng sớm nhé. Nàng xem lại chi tiết đơn bất cứ lúc nào trong hồ sơ của mình.</p>
-            <div class="os-actions">
-              <button class="btn btn-pink" type="button" id="osViewProfile">Xem đơn trong hồ sơ</button>
-              <button class="btn btn-ghost" type="button" id="osContinue">Tiếp tục mua sắm</button>
-            </div>
-          </div>
+
         </div>
       </section>
 
@@ -3028,14 +3029,21 @@
       // Shade currently selected on a detail view, keyed by product key.
       // This is only a selection - it is NOT the cart by itself.
       var selectedShades = {};
-      // Items actually in the cart, keyed by product key -> shade.
-      // Kept separate from selectedShades so picking a shade does not
-      // automatically mean the item is in the cart.
+      // Items actually in the cart, keyed by LINE id -> shade.
+      // A line id is productKey + "::" + shade, so the same product
+      // in two different shades is two separate lines, and the same
+      // product + same shade is one line whose quantity grows.
+      // Kept separate from selectedShades so the current selection
+      // on the detail view is tracked apart from cart lines.
       var cartItems = {};
       var cartQtys = {};
       var cartEditing = {};
       var pendingRemoveKey = null;
       var currentDetailKey = "";
+      function cartLineId(prodKey, shade) { return String(prodKey) + "::" + String(shade == null ? "" : shade); }
+      function cartProductKey(lineId) { var s = String(lineId == null ? "" : lineId); var i = s.indexOf("::"); return i >= 0 ? s.slice(0, i) : s; }
+      function cartLineFor(prodKey, shade) { var id = cartLineId(prodKey, shade); return Object.prototype.hasOwnProperty.call(cartItems, id) ? id : ""; }
+      function cartHasShade(prodKey, shade) { return !!cartLineFor(prodKey, shade); }
       function getQty(key) { var q = parseInt(cartQtys[key], 10); return (!q || q < 1) ? 1 : q; }
 
       // Cart message summarizing every picked item, composed silently
@@ -3047,7 +3055,7 @@
         var lines = ["Shop ơi, mình muốn mua các món này trong giỏ hàng:"];
         var total = 0;
         keys.forEach(function (key) {
-          var p = SHOP_CONFIG.products[key];
+          var p = SHOP_CONFIG.products[cartProductKey(key)];
           if (!p) return;
           var q = getQty(key);
           total += (p.price || 0) * q;
@@ -3078,11 +3086,15 @@
         cartToastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2600);
       }
 
-      // Bag count = number of products in the cart. Adding an item
-      // only updates this badge and silently refreshes the hidden
-      // cart draft (and the visibility of its insert button).
+      // Bag count = total quantity across every cart line, so
+      // adding a second unit of the same shade (quantity 2 on one
+      // line) or a second shade (a new line) both raise the badge.
+      // Adding an item only updates this badge and silently
+      // refreshes the hidden cart draft (and the visibility of
+      // its insert button).
       function updateBag() {
-        var n = Object.keys(cartItems).length;
+        var n = 0;
+        Object.keys(cartItems).forEach(function (k) { n += getQty(k); });
         var badge = document.getElementById("bagCount");
         badge.textContent = n;
         badge.classList.toggle("show", n > 0);
@@ -3118,12 +3130,13 @@
         list.innerHTML = "";
         var total = 0;
         keys.forEach(function (key) {
-          var p = SHOP_CONFIG.products[key];
+          var prodKey = cartProductKey(key);
+          var p = SHOP_CONFIG.products[prodKey];
           if (!p) return;
           var qty = getQty(key);
           var lineTotal = (p.price || 0) * qty;
           total += lineTotal;
-          var card = document.querySelector('#productGrid .card[data-key="' + key + '"]');
+          var card = document.querySelector('#productGrid .card[data-key="' + prodKey + '"]');
           var item = document.createElement("div");
           item.className = "cart-item";
           var main = document.createElement("div");
@@ -3146,14 +3159,7 @@
           var sb = document.createElement("b");
           sb.textContent = cartItems[key];
           shade.appendChild(sb);
-          var qtyLine = document.createElement("p");
-          qtyLine.className = "ci-qty";
-          qtyLine.textContent = "Số lượng: " + qty;
-          body.appendChild(cat); body.appendChild(h); body.appendChild(shade); body.appendChild(qtyLine);
-          var priceWrap = document.createElement("span");
-          priceWrap.className = "ci-price";
-          priceWrap.textContent = fmtPrice(lineTotal);
-          if (qty > 1) { var unit = document.createElement("span"); unit.className = "ci-unit"; unit.textContent = fmtPrice(p.price) + " / món"; priceWrap.appendChild(unit); }
+          body.appendChild(cat); body.appendChild(h); body.appendChild(shade);
           var editBtn = document.createElement("button");
           editBtn.className = "cart-edit-btn";
           editBtn.type = "button";
@@ -3161,15 +3167,66 @@
           editBtn.setAttribute("aria-label", "Chỉnh sửa " + p.name);
           editBtn.setAttribute("aria-expanded", cartEditing[key] ? "true" : "false");
           editBtn.title = "Chỉnh sửa";
-          main.appendChild(img); main.appendChild(body); main.appendChild(priceWrap); main.appendChild(editBtn);
+          main.appendChild(img); main.appendChild(body); main.appendChild(editBtn);
           item.appendChild(main);
+          // Hang so lieu 3 cot cua dong nay: Don gia | So luong | So tien.
+          // So tien = don gia x so luong cua chinh dong nay; renderCart
+          // ve lai sau moi lan tang/giam nen so tien dong nay va tong
+          // tien cuoi gio (tong cac so tien tung dong) cap nhat ngay.
+          var figures = document.createElement("div");
+          figures.className = "ci-figures";
+          var figUnit = document.createElement("div");
+          figUnit.className = "ci-fig ci-fig-unit";
+          var figUnitLabel = document.createElement("span");
+          figUnitLabel.className = "ci-fig-label"; figUnitLabel.textContent = "Đơn giá";
+          var figUnitVal = document.createElement("span");
+          figUnitVal.className = "ci-fig-val"; figUnitVal.textContent = fmtPrice(p.price);
+          figUnit.appendChild(figUnitLabel); figUnit.appendChild(figUnitVal);
+          var figQty = document.createElement("div");
+          figQty.className = "ci-fig ci-fig-qty";
+          var figQtyLabel = document.createElement("span");
+          figQtyLabel.className = "ci-fig-label"; figQtyLabel.textContent = "Số lượng";
+          var ciStepper = document.createElement("div");
+          ciStepper.className = "ci-stepper";
+          ciStepper.setAttribute("role", "group");
+          ciStepper.setAttribute("aria-label", "Số lượng " + p.name);
+          var ciMinus = document.createElement("button");
+          ciMinus.type = "button"; ciMinus.textContent = "−";
+          ciMinus.setAttribute("aria-label", "Giảm số lượng " + p.name);
+          var ciVal = document.createElement("span");
+          ciVal.className = "ci-qty-val"; ciVal.textContent = qty; ciVal.setAttribute("aria-live", "polite");
+          var ciPlus = document.createElement("button");
+          ciPlus.type = "button"; ciPlus.textContent = "+";
+          ciPlus.setAttribute("aria-label", "Tăng số lượng " + p.name);
+          (function (lineKey) {
+            ciPlus.addEventListener("click", function () {
+              cartQtys[lineKey] = getQty(lineKey) + 1;
+              updateBag(); renderCart();
+            });
+            ciMinus.addEventListener("click", function () {
+              if (getQty(lineKey) <= 1) { showCartConfirm(lineKey); return; }
+              cartQtys[lineKey] = getQty(lineKey) - 1;
+              updateBag(); renderCart();
+            });
+          })(key);
+          ciStepper.appendChild(ciMinus); ciStepper.appendChild(ciVal); ciStepper.appendChild(ciPlus);
+          figQty.appendChild(figQtyLabel); figQty.appendChild(ciStepper);
+          var figTotal = document.createElement("div");
+          figTotal.className = "ci-fig ci-fig-total";
+          var figTotalLabel = document.createElement("span");
+          figTotalLabel.className = "ci-fig-label"; figTotalLabel.textContent = "Số tiền";
+          var figTotalVal = document.createElement("span");
+          figTotalVal.className = "ci-fig-val"; figTotalVal.textContent = fmtPrice(lineTotal);
+          figTotal.appendChild(figTotalLabel); figTotal.appendChild(figTotalVal);
+          figures.appendChild(figUnit); figures.appendChild(figQty); figures.appendChild(figTotal);
+          item.appendChild(figures);
           // Inline editor
           var panel = document.createElement("div");
           panel.className = "cart-edit-panel" + (cartEditing[key] ? " open" : "");
           var gShade = document.createElement("div"); gShade.className = "edit-group";
           var hs = document.createElement("h4"); hs.textContent = "Chọn màu khác"; gShade.appendChild(hs);
           var shadesBox = document.createElement("div"); shadesBox.className = "shades";
-          var detail = (typeof DETAIL_DATA !== "undefined" && DETAIL_DATA[key]) ? DETAIL_DATA[key] : null;
+          var detail = (typeof DETAIL_DATA !== "undefined" && DETAIL_DATA[prodKey]) ? DETAIL_DATA[prodKey] : null;
           var shadeList = detail && detail.shades && detail.shades.length ? detail.shades : [{ v: cartItems[key] }];
           shadeList.forEach(function (s) {
             var b = document.createElement("button");
@@ -3177,7 +3234,22 @@
             b.type = "button"; b.textContent = s.v;
             if (s.hot) { var hot = document.createElement("span"); hot.className = "hot"; hot.textContent = s.hot; b.appendChild(hot); }
             b.addEventListener("click", function () {
-              cartItems[key] = s.v; if (!cartQtys[key]) cartQtys[key] = 1; selectedShades[key] = s.v; cartEditing[key] = true;
+              if (cartItems[key] === s.v) { cartEditing[key] = true; updateBag(); renderCart(); return; }
+              var targetId = cartLineFor(prodKey, s.v);
+              var curQty = getQty(key);
+              if (targetId && targetId !== key) {
+                // Mau dich da co dong rieng: gop so luong cua dong
+                // nay vao dong dich roi xoa dong nay, tranh trung lap.
+                cartQtys[targetId] = getQty(targetId) + curQty;
+                delete cartItems[key]; delete cartQtys[key]; delete cartEditing[key];
+                cartEditing[targetId] = true;
+              } else {
+                // Doi ten dong nay sang mau moi, giu nguyen so luong.
+                var newId = cartLineId(prodKey, s.v);
+                delete cartItems[key]; delete cartQtys[key]; delete cartEditing[key];
+                cartItems[newId] = s.v; cartQtys[newId] = curQty; cartEditing[newId] = true;
+              }
+              selectedShades[prodKey] = s.v;
               updateBag(); renderCart(); showCartToast("Đã đổi màu sang " + s.v + ".");
             });
             shadesBox.appendChild(b);
@@ -3189,8 +3261,8 @@
           var minus = document.createElement("button"); minus.type = "button"; minus.textContent = "−"; minus.setAttribute("aria-label", "Giảm số lượng");
           var qv = document.createElement("span"); qv.className = "qty-val"; qv.textContent = qty; qv.setAttribute("aria-live", "polite");
           var plus = document.createElement("button"); plus.type = "button"; plus.textContent = "+"; plus.setAttribute("aria-label", "Tăng số lượng");
-          minus.addEventListener("click", function () { cartQtys[key] = Math.max(1, getQty(key) - 1); cartEditing[key] = true; updateBag(); renderCart(); });
-          plus.addEventListener("click", function () { cartQtys[key] = Math.min(20, getQty(key) + 1); cartEditing[key] = true; updateBag(); renderCart(); });
+          minus.addEventListener("click", function () { if (getQty(key) <= 1) { showCartConfirm(key); return; } cartQtys[key] = getQty(key) - 1; cartEditing[key] = true; updateBag(); renderCart(); });
+          plus.addEventListener("click", function () { cartQtys[key] = getQty(key) + 1; cartEditing[key] = true; updateBag(); renderCart(); });
           stepper.appendChild(minus); stepper.appendChild(qv); stepper.appendChild(plus); gQty.appendChild(stepper); panel.appendChild(gQty);
           var foot = document.createElement("div"); foot.className = "cart-edit-foot";
           var hint = document.createElement("p"); hint.className = "hint"; hint.textContent = "Thay đổi được lưu ngay vào giỏ.";
@@ -3212,7 +3284,7 @@
         summary.style.display = has ? "" : "none";
         if (has) {
           document.getElementById("cartTotal").textContent = fmtPrice(total);
-          countText.textContent = "Nàng đã chọn " + keys.length + " món. Kiểm tra lại màu và giá từng món bên dưới nhé, bấm hình bút để sửa số lượng hoặc đổi màu ngay tại đây.";
+          countText.textContent = "Nàng đã chọn " + keys.length + " món. Mỗi dòng có đủ đơn giá, số lượng và số tiền bên dưới nhé, bấm nút trừ hoặc cộng để đổi số lượng, bấm hình bút để đổi màu ngay tại đây.";
         } else {
           countText.textContent = "Các món nàng đã thêm vào giỏ, kèm màu đã chọn và giá từng món. Nàng kiểm tra lại nhé, bấm hình bút để sửa số lượng hoặc đổi màu ngay tại đây.";
         }
@@ -3227,7 +3299,7 @@
         if (ok) ok.addEventListener("click", function () {
           var key = pendingRemoveKey;
           if (!key || !cartItems[key]) { hideCartConfirm(); return; }
-          var name = SHOP_CONFIG.products[key] ? SHOP_CONFIG.products[key].name : key;
+          var name = SHOP_CONFIG.products[cartProductKey(key)] ? SHOP_CONFIG.products[cartProductKey(key)].name : key;
           delete cartItems[key]; delete cartQtys[key]; delete cartEditing[key];
           hideCartConfirm(); updateBag(); renderCart();
           showCartToast("Đã xoá " + name + " khỏi giỏ hàng.");
@@ -3832,12 +3904,20 @@
             galJumpToShade(s.v);
             box.querySelectorAll(".shade").forEach(function (x) { x.classList.remove("sel"); });
             b.classList.add("sel");
-            if (Object.keys(cartItems).length === 0) {
-              cartItems[key] = s.v;
+            if (!cartHasShade(key, s.v)) {
+              // Mau nay chua co trong gio: them 1 dong moi cho dung
+              // mau nay (so luong 1), du gio da co mau khac cua cung
+              // san pham hay san pham khac.
+              var newLineId = cartLineId(key, s.v);
+              cartItems[newLineId] = s.v;
+              cartQtys[newLineId] = 1;
               document.getElementById("dPicked").textContent = "Đã thêm vào giỏ màu " + s.v + ".";
               updateBag();
+              if (typeof renderCart === "function") renderCart();
               showCartToast("Đã thêm vào giỏ màu " + s.v + ".");
             } else {
+              // Mau nay da co trong gio: giu nguyen so luong cua
+              // dong do, chi doi mau dang chon.
               document.getElementById("dPicked").textContent = "Đã chọn màu " + s.v + ".";
               showCartToast("Đã chọn màu " + s.v + ".");
             }
@@ -3847,7 +3927,7 @@
         var picked = document.getElementById("dPicked");
         if (!selectedShades[key]) {
           picked.textContent = "Chưa chọn màu";
-        } else if (cartItems[key] === selectedShades[key]) {
+        } else if (cartHasShade(key, selectedShades[key])) {
           picked.textContent = "Đã thêm vào giỏ màu " + selectedShades[key] + ".";
         } else {
           picked.textContent = "Đã chọn màu " + selectedShades[key] + ".";
@@ -3905,12 +3985,22 @@
             if (shadesBox) shadesBox.scrollIntoView({ behavior: "smooth", block: "center" });
             return;
           }
-          cartItems[key] = shade; if (!cartQtys[key]) cartQtys[key] = 1;
+          // Bam bao nhieu lan thi them bay nhieu lan: cung san pham
+          // + cung mau thi tang so luong cua dong do len 1, khac mau
+          // thi them 1 dong moi voi so luong 1.
+          var lineId = cartLineId(key, shade);
+          if (cartItems[lineId]) {
+            cartQtys[lineId] = getQty(lineId) + 1;
+          } else {
+            cartItems[lineId] = shade;
+            cartQtys[lineId] = 1;
+          }
           // Add-to-cart only: refresh the badge and silently refresh
           // the hidden cart draft. The chat panel must NOT open here
           // and the draft must NOT fill the chat textarea; it opens
           // only when the customer taps chat herself.
           updateBag();
+          if (typeof renderCart === "function") renderCart();
           picked.textContent = "Đã thêm vào giỏ màu " + shade + ".";
           showCartToast("Đã thêm vào giỏ màu " + shade + ".");
         });
@@ -4075,8 +4165,10 @@
         });
         document.getElementById("cartEmptyBack").addEventListener("click", closeCart);
         document.getElementById("cartCheckout").addEventListener("click", function () {
-          // Checkout is account based: the account script handles it
-          // (login first if needed, then the order form in the cart).
+          // "Mua hang" trong gio: script tai khoan xu ly, luon mo khung
+          // tin nhan ho tro voi tin nhan chot don soan san tu gio hang;
+          // khach da dang nhap thi tin nhan kem thong tin giao hang
+          // lay tu ho so tai khoan da luu.
           if (typeof window.handleCheckout === "function") window.handleCheckout();
         });
         // In-page anchor links (header menu: Trang chủ, Sản phẩm,
@@ -4790,7 +4882,6 @@
         if (pendingCheckout) {
           pendingCheckout = false;
           openCart();
-          showCheckoutPanel();
         }
       }
 
@@ -5080,7 +5171,6 @@
           verifyPendingSave("");
           regPendingClear();
           updateAccountUI();
-          elById("checkoutPanel").hidden = true;
           window.closeProfileView();
           showCartToast("Đã đăng xuất. Hẹn gặp lại nàng nhé.");
         }
@@ -5670,126 +5760,45 @@
         } catch (e) {}
       }
 
-      /* ---------- Checkout (khach vang lai hoac da dang nhap) ---------- */
-      function setCheckoutMsg(text) {
-        var msg = elById("checkoutMsg");
-        if (msg) msg.textContent = text || "";
-      }
-      function showCheckoutPanel() {
-        var panel = elById("checkoutPanel");
-        if (!panel) return;
-        var sub = elById("checkoutSub");
-        if (isVerifiedUser()) {
-          var p = currentProfile || {};
-          elById("coName").value = p.full_name || "";
-          elById("coPhone").value = p.phone || "";
-          elById("coAddress").value = p.address || "";
-          if (sub) sub.textContent = "Thông tin lấy sẵn từ hồ sơ của nàng, nàng sửa lại nếu cần rồi bấm Đặt hàng nhé. Shop sẽ liên hệ xác nhận đơn sau khi nhận được.";
-        } else {
-          elById("coName").value = "";
-          elById("coPhone").value = "";
-          elById("coAddress").value = "";
-          if (sub) sub.textContent = "Không cần đăng ký tài khoản, nàng điền thông tin giao hàng là đặt được nhé.";
-        }
-        setCheckoutMsg("");
-        panel.hidden = false;
-        panel.scrollIntoView({ behavior: "smooth", block: "center" });
+      /* ---------- Checkout: nut "Mua hang" trong gio hang ---------- */
+      // Form "Thong tin dat hang" tren web da bo han. Bam "Mua hang"
+      // luon mo khung tin nhan ho tro voi tin nhan chot don soan san
+      // tu gio hang (san pham, mau, so luong, tong tien) cho ca khach
+      // vang lai lan khach da dang nhap. Rieng khach da dang nhap,
+      // tin nhan kem them thong tin giao hang lay tu ho so tai khoan
+      // da luu (ho ten, so dien thoai, dia chi giao hang) de shop
+      // chot don ngay, khach khong phai dien lai tren web.
+      function buildCheckoutChatMessage() {
+        var msg = (typeof buildCartMessage === "function") ? buildCartMessage() : "";
+        if (!isVerifiedUser()) return msg;
+        var prof = currentProfile || {};
+        var cName = String(prof.full_name || "").trim();
+        var cPhone = String(prof.phone || "").trim();
+        var cAddress = String(prof.address || "").trim();
+        if (!cName && !cPhone && !cAddress) return msg;
+        var info = ["", "Thông tin giao hàng của mình:"];
+        if (cName) info.push("- Họ tên: " + cName);
+        if (cPhone) info.push("- Số điện thoại: " + cPhone);
+        if (cAddress) info.push("- Địa chỉ giao hàng: " + cAddress);
+        return msg ? (msg + "\n" + info.join("\n")) : info.join("\n").trim();
       }
       window.handleCheckout = function () {
         if (!Object.keys(cartItems).length) return;
-        elById("orderSuccess").hidden = true;
-        if (!isVerifiedUser()) {
-          // Khach vang lai (chua dang nhap): KHONG mo form "Thong tin
-          // dat hang" tren web. Mo khung chat ho tro voi noi dung don
-          // da soan san tu gio hang (ten san pham, mau, so luong, tong
-          // tien) de khach bam gui qua Facebook hoac Zalo, khong can
-          // dien thong tin tren web. Khach da dang nhap thi giu nguyen
-          // luong cu: mo form dat hang o phia duoi.
-          var panel0 = elById("checkoutPanel");
-          if (panel0) panel0.hidden = true;
-          var msg = (typeof buildCartMessage === "function") ? buildCartMessage() : "";
-          if (typeof openChat === "function") { openChat(msg); return; }
+        function openCheckoutChat() {
+          var msg = buildCheckoutChatMessage();
+          if (typeof openChat === "function") openChat(msg);
         }
-        showCheckoutPanel();
+        // Ho so co the chua kip tai xong khi khach vua dang nhap:
+        // tai lai ho so truoc roi moi soan tin nhan de khong sot
+        // thong tin giao hang da luu.
+        if (isVerifiedUser() && !currentProfile) {
+          try {
+            var pr = loadProfile();
+            if (pr && typeof pr.then === "function") { pr.then(openCheckoutChat).catch(openCheckoutChat); return; }
+          } catch (e) {}
+        }
+        openCheckoutChat();
       };
-      function rpcCreateOrder(items, name, phone, address, note) {
-        var primary = { p_items: items, p_customer_name: name, p_phone: phone, p_address: address, p_note: note };
-        return sb.rpc("create_order", primary).then(function (res) {
-          if (!res.error) return res;
-          var alt = { items: items, customer_name: name, phone: phone, address: address, note: note };
-          return sb.rpc("create_order", alt);
-        });
-      }
-      elById("checkoutForm").addEventListener("submit", function (ev) {
-        ev.preventDefault();
-        var keys = Object.keys(cartItems);
-        if (!keys.length) { setCheckoutMsg("Giỏ hàng đang trống, nàng thêm sản phẩm rồi đặt hàng nhé."); return; }
-        var name = elById("coName").value.trim();
-        var phone = elById("coPhone").value.trim();
-        var address = elById("coAddress").value.trim();
-        var note = elById("coNote").value.trim();
-        if (!name || !phone || !address) { setCheckoutMsg("Nàng điền giúp họ tên, số điện thoại và địa chỉ giao hàng nhé."); return; }
-        if (!sbReady) { setCheckoutMsg("Không kết nối được máy chủ, nàng thử lại sau nhé."); return; }
-        var items = [];
-        var localTotal = 0;
-        var missingId = false;
-        keys.forEach(function (key) {
-          var pid = sbProductIds[key];
-          if (!pid) { missingId = true; return; }
-          var qty = getQty(key);
-          var p = SHOP_CONFIG.products[key];
-          if (p) localTotal += (p.price || 0) * qty;
-          items.push({ product_id: pid, shade: cartItems[key], quantity: qty });
-        });
-        if (missingId || !items.length) { setCheckoutMsg("Không kết nối được máy chủ, nàng thử lại sau nhé."); return; }
-        var btn = elById("checkoutSubmit");
-        btn.disabled = true;
-        var oldText = btn.textContent;
-        btn.textContent = "Đang gửi đơn...";
-        setCheckoutMsg("");
-        rpcCreateOrder(items, name, phone, address, note).then(function (res) {
-          btn.disabled = false;
-          btn.textContent = oldText;
-          if (!res || res.error || res.data == null) {
-            setCheckoutMsg("Không kết nối được máy chủ, nàng thử lại sau nhé.");
-            return;
-          }
-          var d = res.data;
-          if (Object.prototype.toString.call(d) === "[object Array]") d = d[0] || {};
-          var code = d.code || d.order_code || d.id || "";
-          var total = (d.total_vnd != null) ? d.total_vnd : ((d.total != null) ? d.total : localTotal);
-          elById("osCode").textContent = code;
-          elById("osTotal").textContent = fmtPrice(Number(total) || localTotal);
-          var isGuestOrder = !isVerifiedUser();
-          var osNote = elById("osNote");
-          if (osNote) osNote.textContent = isGuestOrder ? "Đơn này đặt với tư cách khách, không lưu vào hồ sơ tài khoản. Shop sẽ liên hệ xác nhận đơn với nàng sớm nhé." : "Shop sẽ liên hệ xác nhận đơn với nàng sớm nhé. Nàng xem lại chi tiết đơn bất cứ lúc nào trong hồ sơ của mình.";
-          var osView = elById("osViewProfile");
-          if (osView) osView.style.display = isGuestOrder ? "none" : "";
-          elById("checkoutPanel").hidden = true;
-          var success = elById("orderSuccess");
-          success.hidden = false;
-          keys.forEach(function (key) {
-            delete cartItems[key];
-            delete cartQtys[key];
-            delete cartEditing[key];
-          });
-          updateBag();
-          renderCart();
-          success.scrollIntoView({ behavior: "smooth", block: "center" });
-        }).catch(function () {
-          btn.disabled = false;
-          btn.textContent = oldText;
-          setCheckoutMsg("Không kết nối được máy chủ, nàng thử lại sau nhé.");
-        });
-      });
-      elById("osViewProfile").addEventListener("click", function () {
-        elById("orderSuccess").hidden = true;
-        openProfileView();
-      });
-      elById("osContinue").addEventListener("click", function () {
-        elById("orderSuccess").hidden = true;
-        closeCart();
-      });
 
       /* ---------- HIEU UNG TRANG KHACH (cai dat tu bang shop_settings, key "effects") ---------- */
       var FX_DEFAULTS = { scroll: true, hover: true, hero: true, speed: "normal", intensity: "normal" };
