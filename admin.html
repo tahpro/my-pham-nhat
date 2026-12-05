@@ -3511,7 +3511,7 @@
         if (o.total_vnd != null) return o.total_vnd;
         return o.total;
       }
-      function oShip(o) { if (o.shipping_fee != null) return o.shipping_fee; if (o.ship_fee != null) return o.ship_fee; return 0; }
+      function oShip(o) { if (o.shipping_fee_vnd != null) return o.shipping_fee_vnd; if (o.ship_fee != null) return o.ship_fee; return 0; }
       function oName(o) { return o.customer_name || o.name || ""; }
       function oPhone(o) { return o.customer_phone || o.phone || ""; }
       function oAddr(o) { return o.customer_address || o.address || ""; }
@@ -3677,7 +3677,7 @@
           saveBtn.disabled = true; saveBtn.textContent = "Đang lưu...";
           saved.hidden = true;
           // Tổng tiền do máy chủ tính lại sau khi lưu, trang không tự cộng tổng.
-          restUpdateOrder(o.id, { status: sel.value, shipping_fee: ship }).then(function () {
+          restUpdateOrder(o.id, { status: sel.value, shipping_fee_vnd: ship }).then(function () {
             return restGetOrder(o.id);
           }).then(function (data) {
             if (data && data.id) {
