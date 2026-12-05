@@ -4573,6 +4573,20 @@
       function custName(c) { return c.full_name || c.name || c.display_name || c.customer_name || c.ho_ten || ""; }
       function custPhone(c) { return c.phone || c.phone_number || c.customer_phone || c.so_dien_thoai || ""; }
       function custEmail(c) { return c.email || ""; }
+      // Nhận biết tài khoản quản trị: ưu tiên cột is_admin từ RPC admin_customer_list;
+      // nếu cột đó chưa có (SQL cũ) thì dự phòng bằng cách so email của khách với
+      // email của tài khoản admin đang đăng nhập trong trang admin.
+      function custIsAdmin(c) {
+        if (!c) return false;
+        var flag = c.is_admin;
+        if (flag === true || flag === 1) return true;
+        if (typeof flag === "string" && /^(true|t|yes|1)$/i.test(flag.trim())) return true;
+        if (flag === false || flag === 0) return false;
+        if (typeof flag === "string" && /^(false|f|no|0)$/i.test(flag.trim())) return false;
+        var mine = String(adminEmailValue() || "").trim().toLowerCase();
+        var theirs = String(custEmail(c) || "").trim().toLowerCase();
+        return !!mine && !!theirs && mine === theirs;
+      }
       function custAddr(c) { return c.address || c.shipping_address || c.delivery_address || c.customer_address || c.full_address || c.dia_chi || c.dia_chi_giao_hang || ""; }
       function custCreated(c) { return c.created_at || c.registered_at || c.created || c.ngay_dang_ky || ""; }
       function custVerified(c) {
@@ -4929,12 +4943,14 @@
           unbanBtn.textContent = "Gỡ cấm";
           unbanBtn.addEventListener("click", function () { unbanCustomer(c, unbanBtn); });
           actions.appendChild(unbanBtn);
-          var delBtn2 = document.createElement("button");
-          delBtn2.className = "btn btn-danger btn-sm";
-          delBtn2.type = "button";
-          delBtn2.textContent = "Xoá tài khoản";
-          delBtn2.addEventListener("click", function () { askDeleteCustomer(c); });
-          actions.appendChild(delBtn2);
+          if (!custIsAdmin(c)) {
+            var delBtn2 = document.createElement("button");
+            delBtn2.className = "btn btn-danger btn-sm";
+            delBtn2.type = "button";
+            delBtn2.textContent = "Xoá tài khoản";
+            delBtn2.addEventListener("click", function () { askDeleteCustomer(c); });
+            actions.appendChild(delBtn2);
+          }
         } else {
           var banBtn = document.createElement("button");
           banBtn.className = "btn btn-soft btn-sm";
@@ -4942,12 +4958,14 @@
           banBtn.textContent = "Cấm tài khoản";
           banBtn.addEventListener("click", function () { askBanCustomer(c); });
           actions.appendChild(banBtn);
-          var delBtn = document.createElement("button");
-          delBtn.className = "btn btn-danger btn-sm";
-          delBtn.type = "button";
-          delBtn.textContent = "Xoá tài khoản";
-          delBtn.addEventListener("click", function () { askDeleteCustomer(c); });
-          actions.appendChild(delBtn);
+          if (!custIsAdmin(c)) {
+            var delBtn = document.createElement("button");
+            delBtn.className = "btn btn-danger btn-sm";
+            delBtn.type = "button";
+            delBtn.textContent = "Xoá tài khoản";
+            delBtn.addEventListener("click", function () { askDeleteCustomer(c); });
+            actions.appendChild(delBtn);
+          }
         }
         card.appendChild(actions);
         card.appendChild(buildCustomerTagRow(c));
@@ -4983,6 +5001,8 @@
         });
       }
       function askDeleteCustomer(c) {
+        // Tài khoản quản trị không được xoá: chặn ngay từ lúc mở hộp xác nhận
+        if (custIsAdmin(c)) { toast("Không thể xoá tài khoản quản trị."); return; }
         pendingCustDelete = c;
         showMsg($("custDeleteError"), "");
         $("custDeleteText").textContent = "Bạn có chắc chắn muốn xoá tài khoản " + (custName(c) || custEmail(c) || custPhone(c) || "") + " không? Tài khoản sẽ ẩn khỏi danh sách thường và có thể khôi phục lại trong mục Đã xoá.";
