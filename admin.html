@@ -336,7 +336,7 @@
       .order-deleted-meta { font-size: .86rem; font-weight: 600; color: var(--danger); background: var(--danger-bg); border-radius: 10px; padding: 8px 11px; margin: 8px 0 2px; }
       .order-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
 
-      /* Customers - chỉ xem */
+      /* Customers - thông tin nhạy cảm che ***, gắn tag */
       .customer-list { display: flex; flex-direction: column; gap: 12px; }
       .customer-card { background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius); padding: 16px 17px; }
       .customer-top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
@@ -346,6 +346,20 @@
       .customer-meta .cm-label { color: var(--ink-soft); font-weight: 700; font-size: .82rem; display: block; }
       .customer-meta .cm-value { font-weight: 600; overflow-wrap: anywhere; }
       .customer-orders { font-weight: 800; color: var(--pink-deep); }
+      .sens-row { display: inline-flex; align-items: center; gap: 7px; }
+      .eye-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; min-height: 28px; padding: 0; border: 1.5px solid var(--line); border-radius: 999px; background: var(--pink-bg); color: var(--pink-deep); cursor: pointer; flex: none; }
+      .eye-btn:hover { border-color: var(--pink-mid); }
+      .eye-btn:focus-visible { outline: 2px solid var(--pink-deep); outline-offset: 2px; }
+      .eye-btn svg { width: 15px; height: 15px; display: block; }
+      .customer-tags { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 11px; }
+      .customer-tags .ct-label { color: var(--ink-soft); font-weight: 700; font-size: .82rem; display: block; }
+      .tag-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 7px; }
+      .tag-chip { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink-soft); border-radius: 999px; padding: 5px 13px; min-height: 32px; font-family: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; transition: background .15s ease, color .15s ease, border-color .15s ease; }
+      .tag-chip:hover { border-color: var(--pink-mid); }
+      .tag-chip.active { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-ink); }
+      .tag-add { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+      .tag-add input { flex: 1 1 170px; min-width: 0; }
+      .tag-add .btn { min-height: 44px; padding: 9px 18px; }
 
       .empty-box { background: var(--pink-bg); border: 1.5px dashed var(--pink-mid); border-radius: var(--radius); padding: 26px 18px; text-align: center; color: var(--ink-soft); font-weight: 600; }
       .loading-box { text-align: center; padding: 30px 10px; color: var(--ink-soft); font-weight: 600; }
@@ -1556,6 +1570,12 @@
       }
       function rpcAdminCustomerList() {
         return sbFetch("/rest/v1/rpc/admin_customer_list", { method: "POST", json: {} });
+      }
+      function restGetProfileTags() {
+        return sbFetch("/rest/v1/profiles?select=id,tags");
+      }
+      function restUpdateProfileTags(id, tags) {
+        return sbFetch("/rest/v1/profiles?id=eq." + encodeURIComponent(id), { method: "PATCH", json: { tags: tags }, headers: { "Prefer": "return=representation" } });
       }
       var PRODUCT_COLS = "id,slug,name,brand,category,price_vnd,description,shades,details,image_url,stock_status,is_active,sort_order,created_by";
       function restGetProducts() {
@@ -4173,11 +4193,34 @@
       }
 
       /* ============================================================
-         KHÁCH HÀNG - chỉ xem, dữ liệu qua RPC admin_customer_list
+         KHÁCH HÀNG - dữ liệu qua RPC admin_customer_list
          Các hàm đọc trường linh hoạt để khớp nhiều tên cột có thể
          có từ hàm RPC: full_name/name, phone, email, address,
          created_at, email_confirmed_at / email_verified, order_count.
+         Số điện thoại, email, địa chỉ mặc định che "***", bấm nút
+         mắt để xem/ẩn từng ô. Tag của khách đọc và lưu ở cột tags
+         của bảng profiles bằng direct fetch.
       ============================================================ */
+      var PRESET_TAGS = ["KH thường xuyên", "KH tiềm năng", "KH hội viên"];
+      var EYE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>';
+      var EYE_OFF_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>';
+      function custId(c) { return c.id || c.user_id || c.profile_id || ""; }
+      function normalizeTags(v) {
+        var arr = [];
+        if (Array.isArray(v)) arr = v;
+        else if (typeof v === "string" && v.trim()) {
+          var t = v.trim();
+          if (t.charAt(0) === "[") { try { var p = JSON.parse(t); if (Array.isArray(p)) arr = p; } catch (e) { arr = []; } }
+          else arr = t.split(",");
+        }
+        var out = [];
+        arr.forEach(function (x) {
+          var s = String(x == null ? "" : x).trim();
+          if (s && out.indexOf(s) === -1) out.push(s);
+        });
+        return out;
+      }
+      function custTags(c) { return normalizeTags(c.tags); }
       function custName(c) { return c.full_name || c.name || c.display_name || c.customer_name || c.ho_ten || ""; }
       function custPhone(c) { return c.phone || c.phone_number || c.customer_phone || c.so_dien_thoai || ""; }
       function custEmail(c) { return c.email || ""; }
@@ -4206,8 +4249,22 @@
         $("customerLoading").hidden = false;
         $("customerEmpty").hidden = true;
         rpcAdminCustomerList().then(function (data) {
-          $("customerLoading").hidden = true;
           customers = Array.isArray(data) ? data : (data ? [data] : []);
+          // Tag nằm ở cột tags của bảng profiles: tải riêng rồi gộp theo id.
+          return restGetProfileTags().then(function (rows) {
+            var map = {};
+            (Array.isArray(rows) ? rows : []).forEach(function (r) {
+              if (r && r.id != null) map[String(r.id)] = normalizeTags(r.tags);
+            });
+            customers.forEach(function (c) {
+              var id = custId(c);
+              c.tags = (id && map[String(id)]) ? map[String(id)] : normalizeTags(c.tags);
+            });
+          }).catch(function () {
+            customers.forEach(function (c) { c.tags = normalizeTags(c.tags); });
+          });
+        }).then(function () {
+          $("customerLoading").hidden = true;
           renderCustomers();
         }).catch(function (err) {
           $("customerLoading").hidden = true;
@@ -4215,6 +4272,11 @@
           customers = [];
           renderCustomers();
         });
+      }
+      function saveCustomerTags(c) {
+        var id = custId(c);
+        if (!id) return Promise.reject(new Error("Không xác định được khách hàng để lưu tag."));
+        return restUpdateProfileTags(id, custTags(c));
       }
       function filteredCustomers() {
         var q = ($("customerSearch") ? $("customerSearch").value : "").trim().toLowerCase();
@@ -4269,9 +4331,45 @@
           wrap.appendChild(v);
           meta.appendChild(wrap);
         }
-        addMeta("Số điện thoại", custPhone(c));
-        addMeta("Email", custEmail(c));
-        addMeta("Địa chỉ giao hàng", custAddr(c));
+        // Ô nhạy cảm: mặc định hiện "***", nút mắt bấm để xem, bấm lại để ẩn.
+        function addSensitiveMeta(label, value) {
+          var wrap = document.createElement("div");
+          var l = document.createElement("span");
+          l.className = "cm-label";
+          l.textContent = label;
+          var row = document.createElement("span");
+          row.className = "sens-row";
+          var v = document.createElement("span");
+          v.className = "cm-value";
+          if (!value) {
+            v.textContent = "-";
+            row.appendChild(v);
+          } else {
+            var shown = false;
+            v.textContent = "***";
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "eye-btn";
+            btn.innerHTML = EYE_SVG;
+            btn.setAttribute("aria-label", "Xem " + label.toLowerCase());
+            btn.setAttribute("aria-pressed", "false");
+            btn.addEventListener("click", function () {
+              shown = !shown;
+              v.textContent = shown ? value : "***";
+              btn.innerHTML = shown ? EYE_OFF_SVG : EYE_SVG;
+              btn.setAttribute("aria-pressed", shown ? "true" : "false");
+              btn.setAttribute("aria-label", (shown ? "Ẩn " : "Xem ") + label.toLowerCase());
+            });
+            row.appendChild(v);
+            row.appendChild(btn);
+          }
+          wrap.appendChild(l);
+          wrap.appendChild(row);
+          meta.appendChild(wrap);
+        }
+        addSensitiveMeta("Số điện thoại", custPhone(c));
+        addSensitiveMeta("Email", custEmail(c));
+        addSensitiveMeta("Địa chỉ giao hàng", custAddr(c));
         addMeta("Ngày đăng ký", custCreated(c) ? fmtDate(custCreated(c)) : "-");
         var orderWrap = document.createElement("div");
         var ol = document.createElement("span");
@@ -4284,7 +4382,88 @@
         orderWrap.appendChild(ov);
         meta.appendChild(orderWrap);
         card.appendChild(meta);
+        card.appendChild(buildCustomerTagRow(c));
         return card;
+      }
+      function buildCustomerTagRow(c) {
+        var section = document.createElement("div");
+        section.className = "customer-tags";
+        var label = document.createElement("span");
+        label.className = "ct-label";
+        label.textContent = "Tag khách hàng";
+        section.appendChild(label);
+        var chipsBox = document.createElement("div");
+        chipsBox.className = "tag-chips";
+        section.appendChild(chipsBox);
+        function renderChips() {
+          var current = custTags(c);
+          chipsBox.innerHTML = "";
+          var all = PRESET_TAGS.slice();
+          current.forEach(function (t) { if (all.indexOf(t) === -1) all.push(t); });
+          all.forEach(function (tag) {
+            var chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "tag-chip" + (current.indexOf(tag) !== -1 ? " active" : "");
+            chip.textContent = tag;
+            chip.setAttribute("aria-pressed", current.indexOf(tag) !== -1 ? "true" : "false");
+            chip.addEventListener("click", function () { toggleTag(tag); });
+            chipsBox.appendChild(chip);
+          });
+        }
+        function toggleTag(tag) {
+          var tags = custTags(c).slice();
+          var idx = tags.indexOf(tag);
+          var added = idx === -1;
+          if (added) tags.push(tag); else tags.splice(idx, 1);
+          c.tags = tags;
+          renderChips();
+          saveCustomerTags(c).catch(function (err) {
+            var cur = custTags(c).slice();
+            if (added) { var i2 = cur.indexOf(tag); if (i2 !== -1) cur.splice(i2, 1); }
+            else if (cur.indexOf(tag) === -1) cur.push(tag);
+            c.tags = cur;
+            renderChips();
+            showMsg($("customerError"), friendlyError(err, "Không lưu được tag cho khách hàng."));
+          });
+        }
+        renderChips();
+        var addRow = document.createElement("div");
+        addRow.className = "tag-add";
+        var input = document.createElement("input");
+        input.type = "text";
+        input.placeholder = "Nhập tag mới...";
+        input.setAttribute("aria-label", "Nhập tag mới cho khách hàng");
+        input.maxLength = 60;
+        var addBtn = document.createElement("button");
+        addBtn.type = "button";
+        addBtn.className = "btn btn-soft";
+        addBtn.textContent = "Thêm tag";
+        function submitTag() {
+          var name = input.value.trim();
+          if (!name) return;
+          input.value = "";
+          if (custTags(c).indexOf(name) !== -1) { renderChips(); return; }
+          var tags = custTags(c).slice();
+          tags.push(name);
+          c.tags = tags;
+          renderChips();
+          saveCustomerTags(c).catch(function (err) {
+            var cur = custTags(c).slice();
+            var i3 = cur.indexOf(name);
+            if (i3 !== -1) cur.splice(i3, 1);
+            c.tags = cur;
+            renderChips();
+            showMsg($("customerError"), friendlyError(err, "Không lưu được tag cho khách hàng."));
+          });
+        }
+        addBtn.addEventListener("click", submitTag);
+        input.addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter") { ev.preventDefault(); submitTag(); }
+        });
+        addRow.appendChild(input);
+        addRow.appendChild(addBtn);
+        section.appendChild(addRow);
+        return section;
       }
       if ($("customerSearch")) $("customerSearch").addEventListener("input", function () { renderCustomers(); });
 
