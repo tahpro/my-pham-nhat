@@ -230,6 +230,35 @@
       .video-side { flex: none; }
       .video-actions { display: flex; gap: 7px; justify-content: flex-end; flex-wrap: wrap; }
       .cover-preview { width: 82px; height: 110px; border-radius: 12px; object-fit: cover; border: 1.5px solid var(--line); background: var(--pink-bg); }
+      .video-fetch-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: -4px 0 14px; }
+      .video-fetch-actions .hint { font-size: .8rem; color: var(--ink-soft); }
+      .badge-folder { background: var(--st-confirmed-bg); color: var(--st-confirmed-ink); border: 1px solid var(--st-confirmed-border); }
+      .badge-priority { background: var(--st-shipping-bg); color: var(--st-shipping-ink); border: 1px solid var(--st-shipping-border); }
+      .badge-random { background: var(--surface); color: var(--ink-soft); border: 1px solid var(--line); }
+      /* Thư mục video KOC/KOL */
+      .folder-block { background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius); padding: 16px 15px; margin-bottom: 18px; }
+      .folder-block-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+      .folder-block-head h3 { font-size: 1.05rem; font-weight: 900; }
+      .folder-block-head .count { font-size: .86rem; color: var(--ink-soft); font-weight: 600; }
+      .folder-add-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; margin: 12px 0 14px; }
+      .folder-add-row .field { flex: 1 1 260px; margin-bottom: 0; }
+      .folder-list { display: flex; flex-direction: column; gap: 10px; }
+      .folder-row { border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 13px; background: var(--pink-bg); }
+      .folder-row.is-default { background: var(--surface); border-style: dashed; }
+      .folder-row-top { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+      .folder-name-wrap { flex: 1 1 220px; min-width: 0; }
+      .folder-name-wrap .field { margin-bottom: 0; }
+      .folder-default-name { font-weight: 800; font-size: .98rem; padding-top: 8px; }
+      .folder-meta { font-size: .83rem; color: var(--ink-soft); margin-top: 5px; }
+      .folder-controls { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+      .folder-sort-wrap { width: 110px; }
+      .folder-sort-wrap .field { margin-bottom: 0; }
+      .folder-toggle-wrap { display: flex; flex-direction: column; gap: 5px; }
+      .folder-toggle-wrap .field-label { margin-bottom: 0; }
+      .folder-toggle-line { display: flex; align-items: center; gap: 9px; min-height: 2.75rem; }
+      .folder-toggle-line .t-state { font-weight: 700; font-size: .88rem; white-space: nowrap; }
+      .folder-actions { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; padding-bottom: 2px; }
+      @media (max-width: 640px) { .folder-sort-wrap { width: 100%; } .folder-add-row .btn { width: 100%; } }
       .promo-banner-preview { width: 100%; max-height: 190px; object-fit: cover; border-radius: 12px; border: 1.5px solid var(--line); background: var(--pink-bg); }
       .promo-popup-preview { width: 190px; max-height: 250px; object-fit: cover; border-radius: 12px; border: 1.5px solid var(--line); background: var(--pink-bg); }
       .promo-img-block { margin: 2px 0 8px; }
@@ -502,6 +531,27 @@
           </div>
           <div class="msg msg-error" id="videoError" role="alert" hidden></div>
           <div class="msg msg-ok" id="videoOk" role="status" hidden></div>
+
+          <div class="folder-block" id="videoFoldersBlock">
+            <div class="folder-block-head">
+              <h3>Thư mục KOC / KOL</h3>
+              <span class="count" id="folderCount"></span>
+            </div>
+            <p class="settings-desc" style="margin-bottom:0">Mỗi KOC/KOL có 1 thư mục riêng. Video chưa chọn thư mục sẽ thuộc thư mục mặc định &quot;Video chung&quot;. Bật/tắt &quot;Hiện danh sách phát&quot; để quyết định thư mục đó có hiện danh sách phát trên trang khách hay không, số thứ tự nhỏ hiện trước.</p>
+            <div class="msg msg-error" id="folderError" role="alert" hidden style="margin-top:12px"></div>
+            <div class="msg msg-ok" id="folderOk" role="status" hidden style="margin-top:12px"></div>
+            <div class="folder-add-row">
+              <label class="field">
+                <span>Tên KOC / KOL cho thư mục mới</span>
+                <input type="text" id="newFolderName" placeholder="Ví dụ: Chị Lan Anh, Bạn Minh Tuấn..." />
+              </label>
+              <button class="btn btn-pink btn-sm" type="button" id="addFolderBtn">Thêm thư mục mới</button>
+            </div>
+            <div class="loading-box" id="folderLoading" hidden>Đang tải danh sách thư mục...</div>
+            <div class="folder-list" id="folderList"></div>
+            <div class="empty-box" id="folderEmpty" hidden style="margin-top:10px">Chưa có thư mục KOC/KOL nào. Nhập tên ở trên rồi bấm Thêm thư mục mới để tạo thư mục đầu tiên.</div>
+          </div>
+
           <div class="loading-box" id="videoLoading">Đang tải danh sách video...</div>
           <div class="video-list" id="videoList"></div>
           <div class="empty-box" id="videoEmpty" hidden>Chưa có video nào. Bấm Thêm video để dán link video TikTok đầu tiên của shop.</div>
@@ -910,8 +960,13 @@
           <label class="field">
             <span>Link video TikTok *</span>
             <input type="text" id="vTiktokUrl" inputmode="url" required placeholder="https://www.tiktok.com/@order.japan2/video/1234567890123456789" />
-            <span class="hint">Dán link đầy đủ của video. Mã video sẽ tự tách từ phần /video/&lt;số&gt; trong link. Link rút gọn không có phần này sẽ không lưu được.</span>
+            <span class="hint">Dán link đầy đủ của video. Mã video sẽ tự tách từ phần /video/&lt;số&gt; trong link. Link rút gọn không có phần này sẽ không lưu được. Khi dán link, trang sẽ tự lấy tiêu đề và ảnh bìa thật của video nếu lấy được.</span>
           </label>
+          <div class="msg msg-warn" id="vFetchStatus" role="status" hidden></div>
+          <div class="video-fetch-actions">
+            <button class="btn btn-soft btn-sm" type="button" id="vFetchBtn">Tự lấy ảnh bìa &amp; tiêu đề</button>
+            <span class="hint">Tự động chạy khi dán link. Nếu không lấy được, bạn vẫn nhập tiêu đề và tải ảnh bìa lên tay như cũ.</span>
+          </div>
           <label class="field">
             <span>Tiêu đề video *</span>
             <input type="text" id="vTitle" required placeholder="Ví dụ: Review son KATE Lip Monster lên màu thật" />
@@ -921,6 +976,21 @@
             <select id="vProductSlug"></select>
             <span class="hint">Chọn Video chung nếu video không gắn riêng cho sản phẩm nào.</span>
           </label>
+          <div class="grid-2">
+            <label class="field">
+              <span>Thư mục (KOC / KOL)</span>
+              <select id="vFolderId"></select>
+              <span class="hint">Chọn thư mục của KOC/KOL sở hữu video này. Để &quot;Video chung&quot; nếu video chưa thuộc thư mục nào.</span>
+            </label>
+            <label class="field">
+              <span>Chế độ phát</span>
+              <select id="vPlayMode">
+                <option value="random">Ngẫu nhiên</option>
+                <option value="priority">Ưu tiên</option>
+              </select>
+              <span class="hint">Ưu tiên: video được xếp vào vùng ưu tiên, phát trước. Ngẫu nhiên: video ở vùng phát ngẫu nhiên thông thường. Mặc định là Ngẫu nhiên.</span>
+            </label>
+          </div>
 
           <p class="form-sec">Ảnh bìa video</p>
           <div class="img-row">
@@ -929,7 +999,7 @@
               <label class="field">
                 <span>Chọn file ảnh bìa để tải lên</span>
                 <input type="file" id="vCoverFile" accept="image/*" />
-                <span class="hint">Ảnh được tải lên kho ảnh của shop (bucket product-images), đường dẫn công khai sẽ tự điền vào ô bên dưới khi lưu. Để trống thì trang khách hiện nền hồng kèm tiêu đề video.</span>
+                <span class="hint">Ảnh được tải lên kho ảnh của shop (bucket product-images), đường dẫn công khai sẽ tự điền vào ô bên dưới khi lưu. Ảnh bìa tự lấy từ TikTok cũng sẽ được tải về và tải lên kho này rồi hiện xem trước ở đây. Để trống thì trang khách hiện nền hồng kèm tiêu đề video.</span>
               </label>
               <label class="field" style="margin-bottom:0">
                 <span>Đường dẫn ảnh bìa (cover_url)</span>
@@ -961,6 +1031,18 @@
             <button class="btn btn-ghost" type="button" id="videoFormCancel">Huỷ</button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- ============ FOLDER DELETE CONFIRM ============ -->
+    <div class="overlay" id="folderDeleteOverlay" hidden>
+      <div class="confirm-box" role="dialog" aria-modal="true" aria-labelledby="folderDeleteText">
+        <p id="folderDeleteText">Bạn có chắc chắn muốn xoá thư mục này không?</p>
+        <div class="msg msg-error" id="folderDeleteError" role="alert" hidden></div>
+        <div class="confirm-actions">
+          <button class="btn btn-ghost" type="button" id="folderDeleteCancel">Giữ lại</button>
+          <button class="btn btn-danger" type="button" id="folderDeleteOk">Xoá thư mục</button>
+        </div>
       </div>
     </div>
 
@@ -1231,9 +1313,14 @@
       var pendingImageFile = null; // file ảnh đã chọn trong form
       var orderFilter = "all";
       var videos = [];
+      var videoFolders = [];
+      var pendingFolderDelete = null; // thư mục chờ xác nhận xoá
       var editingVideoId = null;      // id video đang sửa, null = đang thêm mới
       var pendingVideoDelete = null;  // video chờ xác nhận xoá
       var pendingCoverFile = null;    // file ảnh bìa đã chọn trong form video
+      var lastTikwmUrl = "";          // link TikTok đã tự lấy bìa/tiêu đề gần nhất (tránh gọi lại)
+      var tikwmFetching = false;      // đang gọi tikwm hay không
+      var tikwmDebounceTimer = null;  // hẹn giờ debounce khi dán/gõ link video
       var combos = [];
       var editingComboId = null;
       var pendingComboDelete = null;
@@ -1485,6 +1572,24 @@
       }
       function restDeleteVideo(id) {
         return sbFetch("/rest/v1/shop_videos?id=eq." + encodeURIComponent(id), { method: "DELETE" });
+      }
+      /* Bảng shop_video_folders: thư mục KOC/KOL của video.
+         Đọc bằng select=* để trang vẫn hiện đúng nếu bảng có thêm cột.
+         Cột hiển thị danh sách phát chuẩn là show_playlist (true = hiện). */
+      function restGetVideoFolders() {
+        return sbFetch("/rest/v1/shop_video_folders?select=*&order=sort_order.asc");
+      }
+      function restInsertVideoFolder(payload) {
+        return sbFetch("/rest/v1/shop_video_folders", { method: "POST", json: payload, headers: { "Prefer": "return=representation" } });
+      }
+      function restUpdateVideoFolder(id, payload) {
+        return sbFetch("/rest/v1/shop_video_folders?id=eq." + encodeURIComponent(id), { method: "PATCH", json: payload, headers: { "Prefer": "return=representation" } });
+      }
+      function restDeleteVideoFolder(id) {
+        return sbFetch("/rest/v1/shop_video_folders?id=eq." + encodeURIComponent(id), { method: "DELETE" });
+      }
+      function restClearVideoFolder(folderId) {
+        return sbFetch("/rest/v1/shop_videos?folder_id=eq." + encodeURIComponent(folderId), { method: "PATCH", json: { folder_id: null }, headers: { "Prefer": "return=representation" } });
       }
       function storageUploadImage(path, file) {
         // Gửi nguyên file gốc lên bucket, không vẽ lại qua canvas và
@@ -3213,17 +3318,165 @@
         return slug;
       }
 
+      /* ---------- Thư mục KOC/KOL (bảng shop_video_folders) ---------- */
+      function fName(f) { return f ? (f.name || f.title || "") : ""; }
+      function fSortVal(f) {
+        if (!f) return 0;
+        if (f.sort_order != null) return f.sort_order;
+        if (f.sort != null) return f.sort;
+        if (f.display_order != null) return f.display_order;
+        return 0;
+      }
+      function fShowPlaylist(f) {
+        if (!f) return true;
+        if (f.show_playlist != null) return f.show_playlist !== false;
+        if (f.show_list != null) return f.show_list !== false;
+        if (f.is_show_playlist != null) return f.is_show_playlist !== false;
+        if (f.show_playlist_enabled != null) return f.show_playlist_enabled !== false;
+        if (f.is_visible != null) return f.is_visible !== false;
+        if (f.is_active != null) return f.is_active !== false;
+        if (f.visible != null) return f.visible !== false;
+        return true;
+      }
+      function folderById(id) {
+        if (id == null || id === "") return null;
+        for (var i = 0; i < videoFolders.length; i++) {
+          if (String(videoFolders[i].id) === String(id)) return videoFolders[i];
+        }
+        return null;
+      }
+      function videoFolderId(v) { return v && v.folder_id != null && v.folder_id !== "" ? v.folder_id : null; }
+      function videoFolderName(v) {
+        var f = folderById(videoFolderId(v));
+        return f ? (fName(f) || "Video chung") : "Video chung";
+      }
+      function videoPlayMode(v) {
+        var raw = v && v.play_mode != null ? String(v.play_mode).trim().toLowerCase() : "";
+        if (raw === "priority" || raw === "ưu tiên" || raw === "uu_tien" || raw === "uu-tien" || raw === "1" || raw === "true") return "priority";
+        return "random";
+      }
+      function videoPlayModeLabel(v) { return videoPlayMode(v) === "priority" ? "Ưu tiên" : "Ngẫu nhiên"; }
+      function countVideosInFolder(folderId) {
+        var n = 0;
+        videos.forEach(function (v) {
+          var fid = videoFolderId(v);
+          if (folderId == null) { if (fid == null || !folderById(fid)) n++; }
+          else if (fid != null && String(fid) === String(folderId)) n++;
+        });
+        return n;
+      }
+
+      function loadVideoFolders() {
+        if ($("folderLoading")) $("folderLoading").hidden = false;
+        return restGetVideoFolders().then(function (data) {
+          videoFolders = Array.isArray(data) ? data : [];
+          videoFolders.sort(function (a, b) { return Number(fSortVal(a)) - Number(fSortVal(b)); });
+          if ($("folderLoading")) $("folderLoading").hidden = true;
+          renderVideoFolders();
+          return videoFolders;
+        }).catch(function (err) {
+          if ($("folderLoading")) $("folderLoading").hidden = true;
+          videoFolders = [];
+          renderVideoFolders();
+          showMsg($("folderError"), friendlyError(err, "Không tải được danh sách thư mục. Kiểm tra bảng shop_video_folders đã được tạo chưa rồi thử lại."));
+          return videoFolders;
+        });
+      }
+
+      function renderVideoFolders() {
+        var box = $("folderList");
+        if (!box) return;
+        box.innerHTML = "";
+        if ($("folderCount")) $("folderCount").textContent = videoFolders.length ? (videoFolders.length + " thư mục") : "";
+        // Thư mục mặc định Video chung: luôn hiện đầu tiên, không sửa/xoá được
+        var defRow = document.createElement("div");
+        defRow.className = "folder-row is-default";
+        defRow.innerHTML = '<div class="folder-row-top"><div class="folder-name-wrap"><div class="folder-default-name">Video chung</div><div class="folder-meta"></div></div></div>';
+        defRow.querySelector(".folder-meta").textContent = "Thư mục mặc định cho video chưa chọn thư mục - " + countVideosInFolder(null) + " video";
+        box.appendChild(defRow);
+
+        videoFolders.forEach(function (f) {
+          var row = document.createElement("div");
+          row.className = "folder-row";
+          var show = fShowPlaylist(f);
+          row.innerHTML =
+            '<div class="folder-row-top">'
+            + '<div class="folder-name-wrap"><label class="field"><span>Tên KOC / KOL</span><input type="text" class="folder-name-input" /></label><div class="folder-meta"></div></div>'
+            + '<div class="folder-controls">'
+            + '<div class="folder-sort-wrap"><label class="field"><span>Thứ tự</span><input type="number" class="folder-sort-input" step="1" /></label></div>'
+            + '<div class="folder-toggle-wrap"><span class="field-label">Hiện danh sách phát</span><div class="folder-toggle-line"><label class="switch"><input type="checkbox" class="folder-show-input" /><span class="slider" aria-hidden="true"></span></label><span class="t-state"></span></div></div>'
+            + '<div class="folder-actions"><button class="btn btn-soft btn-sm" type="button" data-act="save">Sửa tên &amp; thứ tự</button><button class="btn btn-danger btn-sm" type="button" data-act="del">Xoá</button></div>'
+            + "</div></div>";
+          var nameInput = row.querySelector(".folder-name-input");
+          nameInput.value = fName(f);
+          var sortInput = row.querySelector(".folder-sort-input");
+          sortInput.value = fSortVal(f);
+          var showInput = row.querySelector(".folder-show-input");
+          showInput.checked = show;
+          var stateEl = row.querySelector(".t-state");
+          stateEl.textContent = show ? "Đang hiện" : "Đang ẩn";
+          row.querySelector(".folder-meta").textContent = countVideosInFolder(f.id) + " video trong thư mục này";
+          showInput.addEventListener("change", function () {
+            var newVal = showInput.checked;
+            stateEl.textContent = newVal ? "Đang hiện" : "Đang ẩn";
+            showInput.disabled = true;
+            restUpdateVideoFolder(f.id, { show_playlist: newVal }).then(function () {
+              f.show_playlist = newVal;
+              showMsg($("folderOk"), newVal ? "Đã bật hiện danh sách phát cho thư mục \"" + fName(f) + "\"." : "Đã tắt hiện danh sách phát cho thư mục \"" + fName(f) + "\".");
+              toast(newVal ? "Đã bật danh sách phát." : "Đã tắt danh sách phát.");
+            }).catch(function (err) {
+              showInput.checked = !newVal;
+              stateEl.textContent = !newVal ? "Đang hiện" : "Đang ẩn";
+              showMsg($("folderError"), friendlyError(err, "Đổi trạng thái hiện danh sách phát chưa thành công."));
+            }).finally(function () { showInput.disabled = false; });
+          });
+          row.querySelector('[data-act="save"]').addEventListener("click", function () {
+            var btn = this;
+            var newName = nameInput.value.trim();
+            if (!newName) { showMsg($("folderError"), "Tên thư mục không được để trống."); nameInput.focus(); return; }
+            var newSort = parseInt(sortInput.value, 10);
+            if (isNaN(newSort)) newSort = 0;
+            btn.disabled = true; btn.textContent = "Đang lưu...";
+            showMsg($("folderError"), ""); showMsg($("folderOk"), "");
+            restUpdateVideoFolder(f.id, { name: newName, sort_order: newSort }).then(function () {
+              f.name = newName; f.sort_order = newSort;
+              videoFolders.sort(function (a, b) { return Number(fSortVal(a)) - Number(fSortVal(b)); });
+              renderVideoFolders(); renderVideos();
+              showMsg($("folderOk"), "Đã lưu thư mục \"" + newName + "\".");
+              toast("Đã lưu thư mục.");
+            }).catch(function (err) {
+              showMsg($("folderError"), friendlyError(err, "Lưu thư mục chưa thành công."));
+            }).finally(function () { btn.disabled = false; btn.textContent = "Sửa tên & thứ tự"; });
+          });
+          row.querySelector('[data-act="del"]').addEventListener("click", function () { askDeleteFolder(f); });
+          box.appendChild(row);
+        });
+        if ($("folderEmpty")) $("folderEmpty").hidden = videoFolders.length !== 0;
+      }
+
+      function askDeleteFolder(f) {
+        pendingFolderDelete = f;
+        showMsg($("folderDeleteError"), "");
+        $("folderDeleteText").textContent = "Bạn có chắc chắn muốn xoá thư mục \"" + (fName(f) || "(chưa có tên)") + "\" không? Các video trong thư mục này sẽ chuyển về thư mục mặc định Video chung.";
+        $("folderDeleteOverlay").hidden = false;
+        $("folderDeleteCancel").focus();
+      }
+      function closeFolderDelete() { pendingFolderDelete = null; $("folderDeleteOverlay").hidden = true; }
+
       function loadVideos() {
         showMsg($("videoError"), "");
         showMsg($("videoOk"), "");
+        if ($("folderError")) showMsg($("folderError"), "");
+        if ($("folderOk")) showMsg($("folderOk"), "");
         $("videoLoading").hidden = false;
         $("videoEmpty").hidden = true;
-        restGetVideos().then(function (data) {
+        loadVideoFolders().then(function () {
+          return restGetVideos();
+        }).then(function (data) {
           $("videoLoading").hidden = true;
           videos = Array.isArray(data) ? data : [];
-          // Sắp xếp dự phòng phía trang theo thứ tự hiển thị, phòng khi
-          // máy chủ chưa sắp xếp.
           videos.sort(function (a, b) { return Number(vSortVal(a)) - Number(vSortVal(b)); });
+          renderVideoFolders();
           renderVideos();
         }).catch(function (err) {
           $("videoLoading").hidden = true;
@@ -3244,8 +3497,11 @@
             ? '<img class="video-cover" src="' + esc(vCover(v)) + '" alt="" loading="lazy" />'
             : '<div class="video-cover-empty">Chưa có ảnh bìa</div>';
           var slug = v.product_slug || "";
+          var pm = videoPlayMode(v);
           var badges = '<span class="badge ' + (on ? "badge-vis" : "badge-hid") + '">' + (on ? "Đang hiện" : "Đã tắt") + "</span>"
-            + '<span class="badge badge-ok">' + esc(productNameBySlug(slug)) + "</span>";
+            + '<span class="badge badge-ok">' + esc(productNameBySlug(slug)) + "</span>"
+            + '<span class="badge badge-folder">Thư mục: ' + esc(videoFolderName(v)) + "</span>"
+            + '<span class="badge ' + (pm === "priority" ? "badge-priority" : "badge-random") + '">Phát: ' + esc(videoPlayModeLabel(v)) + "</span>";
           var linkHtml = vUrl(v)
             ? '<a class="video-link" href="' + esc(vUrl(v)) + '" target="_blank" rel="noopener noreferrer"></a>'
             : '<span class="video-meta">Chưa có link TikTok</span>';
@@ -3293,6 +3549,30 @@
         }
         sel.value = selectedSlug || "";
       }
+      function buildVideoFolderOptions(selectedId) {
+        var sel = $("vFolderId");
+        if (!sel) return;
+        sel.innerHTML = "";
+        var common = document.createElement("option");
+        common.value = "";
+        common.textContent = "Video chung (mặc định, chưa thuộc KOC/KOL nào)";
+        sel.appendChild(common);
+        var found = !selectedId;
+        videoFolders.slice().sort(function (a, b) { return Number(fSortVal(a)) - Number(fSortVal(b)); }).forEach(function (f) {
+          var opt = document.createElement("option");
+          opt.value = String(f.id);
+          opt.textContent = fName(f) || ("Thư mục " + f.id);
+          sel.appendChild(opt);
+          if (String(f.id) === String(selectedId)) found = true;
+        });
+        if (selectedId && !found) {
+          var extra = document.createElement("option");
+          extra.value = String(selectedId);
+          extra.textContent = "Thư mục đã xoá (" + selectedId + ")";
+          sel.appendChild(extra);
+        }
+        sel.value = selectedId ? String(selectedId) : "";
+      }
       function setCoverPreview(url) {
         var img = $("vCoverPreview");
         if (url) { img.src = url; img.hidden = false; } else { img.removeAttribute("src"); img.hidden = true; }
@@ -3300,15 +3580,31 @@
       function updateVideoVisibleLabel() {
         $("vVisibleLabel").textContent = $("vVisible").checked ? "Đang hiện" : "Đã tắt";
       }
+      function showVideoFetchStatus(text, kind) {
+        var el = $("vFetchStatus");
+        if (!el) return;
+        if (!text) { el.textContent = ""; el.hidden = true; return; }
+        el.textContent = text;
+        el.className = "msg " + (kind === "ok" ? "msg-ok" : kind === "error" ? "msg-error" : "msg-warn");
+        el.hidden = false;
+      }
       function openVideoForm(v) {
         editingVideoId = v ? v.id : null;
         pendingCoverFile = null;
+        if (tikwmDebounceTimer) { clearTimeout(tikwmDebounceTimer); tikwmDebounceTimer = null; }
+        tikwmFetching = false;
+        lastTikwmUrl = v ? vUrl(v) : "";
+        var fetchBtn0 = $("vFetchBtn");
+        if (fetchBtn0) { fetchBtn0.disabled = false; fetchBtn0.textContent = "Tự lấy ảnh bìa & tiêu đề"; }
+        showVideoFetchStatus("");
         $("vCoverFile").value = "";
         showMsg($("videoFormError"), "");
         $("videoFormTitle").textContent = v ? "Sửa video" : "Thêm video";
         $("vTiktokUrl").value = v ? vUrl(v) : "";
         $("vTitle").value = v ? (v.title || "") : "";
         buildVideoProductOptions(v ? (v.product_slug || "") : "");
+        buildVideoFolderOptions(v ? videoFolderId(v) : null);
+        $("vPlayMode").value = v ? videoPlayMode(v) : "random";
         $("vCoverUrl").value = v ? vCover(v) : "";
         setCoverPreview(v ? vCover(v) : "");
         $("vSort").value = v && vSortVal(v) != null ? vSortVal(v) : "";
@@ -3328,6 +3624,132 @@
         if (pendingCoverFile) setCoverPreview(URL.createObjectURL(pendingCoverFile));
       });
       $("vCoverUrl").addEventListener("input", function () { if (!pendingCoverFile) setCoverPreview(this.value.trim()); });
+
+      /* ---------- Tự lấy ảnh bìa & tiêu đề từ TikTok qua tikwm ---------- */
+      function fetchWithTimeout(url, ms) {
+        var ctrl = ("AbortController" in window) ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || 12000) : null;
+        var opts = ctrl ? { signal: ctrl.signal } : {};
+        return fetch(url, opts).then(function (res) {
+          if (timer) clearTimeout(timer);
+          return res;
+        }).catch(function (err) {
+          if (timer) clearTimeout(timer);
+          throw err;
+        });
+      }
+      function shouldAutoFillVideoTitle() {
+        var cur = $("vTitle").value.trim();
+        if (!cur) return true;
+        if (/https?:\/\//i.test(cur)) return true;
+        if (/tiktok\.com/i.test(cur)) return true;
+        if (cur === $("vTiktokUrl").value.trim()) return true;
+        return false;
+      }
+      function uploadFetchedCoverBlob(blob, videoIdForName) {
+        var type = (blob && blob.type) || "image/jpeg";
+        var ext = ".jpg";
+        if (/png/i.test(type)) ext = ".png";
+        else if (/webp/i.test(type)) ext = ".webp";
+        else if (/gif/i.test(type)) ext = ".gif";
+        var fileName = "tikwm-cover" + ext;
+        var file;
+        try {
+          file = new File([blob], fileName, { type: type });
+        } catch (e) {
+          file = blob;
+        }
+        var safeId = String(videoIdForName || Date.now()).replace(/[^a-zA-Z0-9_-]+/g, "-");
+        var path = "video-covers/" + Date.now() + "-tikwm-" + safeId + ext;
+        return storageUploadImage(path, file).then(function () {
+          return storagePublicUrl(path);
+        });
+      }
+      function fetchTikwmInfo(rawUrl, isManual) {
+        var url = String(rawUrl || "").trim();
+        if (!url) {
+          if (isManual) showVideoFetchStatus("Chưa dán link video TikTok nên chưa lấy được ảnh bìa và tiêu đề.", "warn");
+          return;
+        }
+        if (!/tiktok\.com/i.test(url)) {
+          if (isManual) showVideoFetchStatus("Link chưa giống link TikTok nên chưa lấy được ảnh bìa tự động. Bạn vẫn nhập tiêu đề và tải ảnh bìa lên tay như cũ.", "warn");
+          return;
+        }
+        if (tikwmFetching) return;
+        if (!isManual && url === lastTikwmUrl) return;
+        tikwmFetching = true;
+        var btn = $("vFetchBtn");
+        if (btn) { btn.disabled = true; btn.textContent = "Đang lấy..."; }
+        showVideoFetchStatus("Đang lấy ảnh bìa và tiêu đề từ TikTok, bạn đợi một chút nhé...", "warn");
+        var apiUrl = "https://www.tikwm.com/api/?url=" + encodeURIComponent(url);
+        fetchWithTimeout(apiUrl, 12000).then(function (res) {
+          if (!res.ok) throw new Error("tikwm " + res.status);
+          return res.json();
+        }).then(function (json) {
+          if (!json || json.code !== 0 || !json.data) throw new Error("tikwm no data");
+          var data = json.data;
+          var fetchedTitle = data.title ? String(data.title).trim() : "";
+          var coverUrl = data.cover || data.origin_cover || data.dynamic_cover || "";
+          if (!fetchedTitle && !coverUrl) throw new Error("tikwm empty");
+          lastTikwmUrl = url;
+          var filledTitle = false;
+          if (fetchedTitle && shouldAutoFillVideoTitle()) {
+            $("vTitle").value = fetchedTitle;
+            filledTitle = true;
+          }
+          if (!coverUrl) {
+            showVideoFetchStatus(filledTitle ? "Đã lấy được tiêu đề thật của video và điền sẵn vào ô tiêu đề. Video này chưa lấy được ảnh bìa, bạn tải ảnh bìa lên tay nếu cần nhé." : "Đã lấy được thông tin video nhưng chưa lấy được ảnh bìa. Bạn tải ảnh bìa lên tay nếu cần nhé.", "ok");
+            return null;
+          }
+          // Hiện xem trước ngay bằng ảnh bìa từ TikTok trong lúc tải về kho shop
+          if (!pendingCoverFile) setCoverPreview(coverUrl);
+          var vid = extractTikTokVideoId(url) || data.id || "";
+          return fetchWithTimeout(coverUrl, 12000).then(function (res2) {
+            if (!res2.ok) throw new Error("cover " + res2.status);
+            return res2.blob();
+          }).then(function (blob) {
+            if (!blob || !blob.size) throw new Error("cover empty");
+            return uploadFetchedCoverBlob(blob, vid);
+          }).then(function (publicUrl) {
+            pendingCoverFile = null;
+            var fileInput = $("vCoverFile");
+            if (fileInput) fileInput.value = "";
+            $("vCoverUrl").value = publicUrl;
+            setCoverPreview(publicUrl);
+            showVideoFetchStatus((filledTitle ? "Đã lấy được tiêu đề và điền sẵn vào ô tiêu đề. " : "") + "Đã lấy được ảnh bìa, tải về kho ảnh của shop và hiện xem trước bên dưới. Bạn kiểm tra rồi bấm Lưu video nhé.", "ok");
+          }).catch(function () {
+            // Không tải/lưu được ảnh bìa về kho shop (CORS, mạng...):
+            // giữ link ảnh bìa gốc làm xem trước và điền vào ô cover_url,
+            // chủ shop vẫn có thể tải ảnh lên tay để thay thế trước khi lưu.
+            $("vCoverUrl").value = coverUrl;
+            setCoverPreview(coverUrl);
+            showVideoFetchStatus((filledTitle ? "Đã lấy được tiêu đề và điền sẵn vào ô tiêu đề. " : "") + "Đã lấy được ảnh bìa nhưng chưa lưu được vào kho ảnh của shop, đang dùng link ảnh bìa gốc để xem trước. Nếu muốn chắc chắn không hết hạn, bạn tải ảnh bìa lên tay trước khi lưu nhé.", "warn");
+          });
+        }).catch(function () {
+          showVideoFetchStatus("Chưa lấy được ảnh bìa và tiêu đề tự động (dịch vụ lấy video có thể đang chậm hoặc lỗi). Bạn vẫn nhập tiêu đề và tải ảnh bìa lên tay như cũ nhé.", "warn");
+        }).finally(function () {
+          tikwmFetching = false;
+          var b = $("vFetchBtn");
+          if (b) { b.disabled = false; b.textContent = "Tự lấy ảnh bìa & tiêu đề"; }
+        });
+      }
+      function scheduleTikwmFetch() {
+        if (tikwmDebounceTimer) clearTimeout(tikwmDebounceTimer);
+        tikwmDebounceTimer = setTimeout(function () {
+          tikwmDebounceTimer = null;
+          fetchTikwmInfo($("vTiktokUrl").value, false);
+        }, 800);
+      }
+      $("vTiktokUrl").addEventListener("paste", function () {
+        setTimeout(function () { fetchTikwmInfo($("vTiktokUrl").value, false); }, 60);
+      });
+      $("vTiktokUrl").addEventListener("input", scheduleTikwmFetch);
+      $("vTiktokUrl").addEventListener("change", function () { fetchTikwmInfo(this.value, false); });
+      $("vFetchBtn").addEventListener("click", function () {
+        // Bấm tay thì cho phép gọi lại kể cả link giống lần trước
+        lastTikwmUrl = "";
+        fetchTikwmInfo($("vTiktokUrl").value, true);
+      });
 
       function uploadPendingCover() {
         if (!pendingCoverFile) return Promise.resolve($("vCoverUrl").value.trim() || null);
@@ -3358,6 +3780,8 @@
             tiktok_url: tiktokUrl,
             video_id: videoId,
             product_slug: $("vProductSlug").value || null,
+            folder_id: (function () { var fv = $("vFolderId").value; if (!fv) return null; return /^\d+$/.test(fv) ? parseInt(fv, 10) : fv; })(),
+            play_mode: $("vPlayMode").value === "priority" ? "priority" : "random",
             cover_url: coverUrl,
             sort_order: parseInt($("vSort").value, 10) || 0,
             is_active: $("vVisible").checked
@@ -3401,6 +3825,48 @@
           showMsg($("videoDeleteError"), friendlyError(err, "Xoá video chưa thành công."));
         }).finally(function () {
           btn.disabled = false; btn.textContent = "Xoá video";
+        });
+      });
+
+      /* ---------- Thêm / xoá thư mục KOC/KOL ---------- */
+      if ($("addFolderBtn")) $("addFolderBtn").addEventListener("click", function () {
+        var btn = this;
+        var name = $("newFolderName").value.trim();
+        showMsg($("folderError"), ""); showMsg($("folderOk"), "");
+        if (!name) { showMsg($("folderError"), "Chưa nhập tên KOC/KOL cho thư mục mới."); $("newFolderName").focus(); return; }
+        var nextSort = 0;
+        videoFolders.forEach(function (f) { var s = Number(fSortVal(f)); if (isFinite(s) && s >= nextSort) nextSort = s + 1; });
+        btn.disabled = true; btn.textContent = "Đang thêm...";
+        restInsertVideoFolder({ name: name, sort_order: nextSort, show_playlist: true }).then(function () {
+          $("newFolderName").value = "";
+          showMsg($("folderOk"), "Đã thêm thư mục \"" + name + "\".");
+          toast("Đã thêm thư mục mới.");
+          return loadVideoFolders();
+        }).then(function () { renderVideos(); }).catch(function (err) {
+          showMsg($("folderError"), friendlyError(err, "Thêm thư mục chưa thành công. Kiểm tra bảng shop_video_folders đã được tạo chưa rồi thử lại."));
+        }).finally(function () { btn.disabled = false; btn.textContent = "Thêm thư mục mới"; });
+      });
+      if ($("newFolderName")) $("newFolderName").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("addFolderBtn").click(); } });
+      if ($("folderDeleteCancel")) $("folderDeleteCancel").addEventListener("click", closeFolderDelete);
+      if ($("folderDeleteOverlay")) $("folderDeleteOverlay").addEventListener("click", function (e) { if (e.target === this) closeFolderDelete(); });
+      if ($("folderDeleteOk")) $("folderDeleteOk").addEventListener("click", function () {
+        if (!pendingFolderDelete) return;
+        var btn = this;
+        var target = pendingFolderDelete;
+        btn.disabled = true; btn.textContent = "Đang xoá...";
+        showMsg($("folderDeleteError"), "");
+        // Chuyển video thuộc thư mục này về Video chung trước, rồi mới xoá thư mục
+        restClearVideoFolder(target.id).catch(function () { return null; }).then(function () {
+          return restDeleteVideoFolder(target.id);
+        }).then(function () {
+          closeFolderDelete();
+          showMsg($("folderOk"), "Đã xoá thư mục. Các video trong thư mục đã chuyển về Video chung.");
+          toast("Đã xoá thư mục.");
+          loadVideos();
+        }).catch(function (err) {
+          showMsg($("folderDeleteError"), friendlyError(err, "Xoá thư mục chưa thành công."));
+        }).finally(function () {
+          btn.disabled = false; btn.textContent = "Xoá thư mục";
         });
       });
 

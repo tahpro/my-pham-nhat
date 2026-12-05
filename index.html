@@ -1481,6 +1481,54 @@
       .ttv-swipe-hint { font-size: .8rem; font-weight: 600; color: rgba(255, 245, 248, .75); text-align: center; }
       @media (max-width: 480px) { .ttv-swipe-hint { display: none; } }
       @media print { .tt-viewer { display: none !important; } }
+      /* Ten danh sach phat dang xem trong trang xem video (chi hien
+         khi mo tu 1 danh sach phat theo thu muc, mo Review nhu cu
+         thi de trong). margin-right auto day nut dong sang phai nhu cu. */
+      .ttv-folder {
+        margin-right: auto; font-size: .95rem; font-weight: 800; color: #fff;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+      }
+
+      /* Danh sach phat video theo thu muc KOC / KOL: moi thu muc 1 the,
+         anh bia la anh bia video dau tien cua thu muc, bam vao the thi
+         mo trang xem rieng chi phat video cua thu muc do. */
+      .video-playlists[hidden] { display: none !important; }
+      .pl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; }
+      @media (max-width: 560px) { .pl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } }
+      .pl-card {
+        display: flex; flex-direction: column; text-align: left; padding: 0;
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        overflow: hidden; cursor: pointer; font-family: inherit; color: var(--ink);
+        transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+      }
+      .pl-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: var(--pink-mid); }
+      .pl-card:focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
+      .pl-cover { position: relative; aspect-ratio: 9 / 16; background: var(--pink-soft); flex: none; }
+      .pl-cover img { width: 100%; height: 100%; object-fit: cover; }
+      .pl-ph {
+        position: absolute; inset: 0; display: grid; place-items: center; padding: 20px;
+        text-align: center; font-weight: 800; font-size: .95rem; line-height: 1.45;
+        color: var(--pink-deep); background: var(--pink-bg);
+      }
+      .pl-ph > span {
+        display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+        overflow: hidden; overflow-wrap: anywhere; max-width: 100%;
+      }
+      .pl-play {
+        position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
+        background: var(--btn-bg); color: var(--btn-ink);
+        box-shadow: 0 12px 26px -10px rgba(150, 40, 90, .6); pointer-events: none;
+      }
+      .pl-badge {
+        position: absolute; top: 10px; left: 10px; z-index: 2;
+        background: rgba(20, 5, 12, .55); color: #fff;
+        font-size: .7rem; font-weight: 800; letter-spacing: .03em;
+        padding: 4px 10px; border-radius: 999px; pointer-events: none;
+      }
+      .pl-meta { padding: 13px 15px 15px; display: flex; flex-direction: column; gap: 2px; }
+      .pl-name { font-size: 1rem; font-weight: 800; line-height: 1.35; }
+      .pl-count { font-size: .84rem; font-weight: 600; color: var(--ink-soft); }
 
       /* Gallery chi tiet: slide anh + slide video tron lan (phong cach Shopee) */
       .gal-track {
@@ -1939,6 +1987,20 @@
             </div>
           </div>
           </div>
+        </div>
+      </section>
+
+      <!-- DANH SACH PHAT VIDEO THEO THU MUC KOC / KOL: JS do du lieu tu
+           bang shop_video_folders + shop_videos roi dien vao #plGrid;
+           an han khi chua co thu muc nao duoc bat hien danh sach phat -->
+      <section class="block video-playlists" id="video-playlists" hidden aria-label="Danh sách phát video theo thư mục">
+        <div class="wrap">
+          <div class="sec-head">
+            <span class="kicker">Video review</span>
+            <h2>Danh sách phát theo KOC / KOL</h2>
+            <p>Mỗi KOC / KOL có một danh sách phát riêng. Nàng bấm vào danh sách phát để xem riêng các video của KOC / KOL đó nhé.</p>
+          </div>
+          <div class="pl-grid" id="plGrid"></div>
         </div>
       </section>
 
@@ -2487,6 +2549,7 @@
     <!-- TRANG XEM VIDEO RIENG TOAN MAN HINH (kieu TikTok, mo tu muc Video review) -->
     <div class="tt-viewer" id="ttViewer" hidden role="dialog" aria-modal="true" aria-label="Trang xem video review">
       <div class="ttv-top">
+        <span class="ttv-folder" id="ttvFolderName" hidden></span>
         <button class="ttv-close" type="button" id="ttvClose" aria-label="Đóng trang xem video">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
@@ -8102,6 +8165,49 @@
       var ttActive = -1;
       var ttTimer = null;
       var ttViewerOpen = false;
+      /* ----- Danh sach phat theo thu muc KOC / KOL -----
+         ttFolders: cac dong doc tu bang shop_video_folders.
+         ttPlaylists: cac nhom danh sach phat se hien tren trang khach
+         (moi nhom gom ten thu muc, anh bia video dau tien, danh sach
+         video cua thu muc). Khi khach mo 1 danh sach phat, trinh xem
+         chuyen sang che do thu muc: ttFolderMode = true, ttList la
+         thu tu phat cua vong hien tai gom vung A (video play_mode
+         Uu tien, xao tron trong vung) noi tiep vung B (video play_mode
+         Ngau nhien, xao tron trong vung); phat het vung B thi tao vong
+         moi xao tron lai tu vung A, cu the lap lai. Mo Review nhu cu
+         thi ttFolderMode = false va phat tuan tu nhu truoc. */
+      var ttFolders = [];
+      var ttPlaylists = [];
+      var ttList = [];
+      var ttFolderMode = false;
+      var ttFolderA = [];
+      var ttFolderB = [];
+      function activeList() { return ttFolderMode ? ttList : ttVideos; }
+      function shuffleArr(arr) {
+        var a = arr.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+      /* play_mode cua tung video: nhan dien "Uu tien" ke ca khi luu
+         khong dau hoac bang tieng Anh (priority); con lai la Ngau nhien. */
+      function isPriorityVideo(v) {
+        var pm = (v && v.play_mode != null) ? String(v.play_mode) : "";
+        var n = pm.trim().toLowerCase();
+        try { n = n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d"); } catch (e) {}
+        return n.indexOf("uu tien") !== -1 || n.indexOf("priority") !== -1 || n.indexOf("prio") !== -1;
+      }
+      function buildFolderRound() {
+        return shuffleArr(ttFolderA).concat(shuffleArr(ttFolderB));
+      }
+      function setTtvFolderLabel(name) {
+        var el = elById("ttvFolderName");
+        if (!el) return;
+        el.textContent = name || "";
+        el.hidden = !name;
+      }
       function clearTtTimer() {
         if (ttTimer) { clearTimeout(ttTimer); ttTimer = null; }
       }
@@ -8200,10 +8306,10 @@
       }
       function updateTtvControls() {
         var nav = elById("ttvNav");
-        if (nav) nav.hidden = ttVideos.length < 2;
+        if (nav) nav.hidden = activeList().length < 2;
       }
       function playTtvCurrent() {
-        var v = ttVideos[ttIndex];
+        var v = activeList()[ttIndex];
         var stage = ttvStageEl();
         if (!v || !stage || ttActive === ttIndex) return;
         clearTtvPlayback();
@@ -8235,27 +8341,32 @@
       }
       function renderTtvCurrent() {
         var host = elById("ttvStageHost");
-        if (!host || !ttVideos.length) return;
+        if (!host || !activeList().length) return;
         clearTtTimer();
         ttActive = -1;
         host.innerHTML = "";
-        host.appendChild(buildTtCell(ttVideos[ttIndex], function () { playTtvCurrent(); }));
+        host.appendChild(buildTtCell(activeList()[ttIndex], function () { playTtvCurrent(); }));
         updateTtvControls();
         playTtvCurrent();
       }
       function ttvGo(delta) {
-        if (!ttViewerOpen || ttVideos.length < 2) return;
-        ttIndex = (ttIndex + delta + ttVideos.length) % ttVideos.length;
+        if (!ttViewerOpen) return;
+        var list = activeList();
+        if (list.length < 2) return;
+        // Che do thu muc: dang o video cuoi cua vong (het vung B) ma
+        // khach chuyen tiep thi tao vong moi, xao tron lai tu vung A.
+        if (ttFolderMode && delta > 0 && ttIndex >= list.length - 1) {
+          ttList = buildFolderRound();
+          ttIndex = 0;
+          renderTtvCurrent();
+          return;
+        }
+        ttIndex = (ttIndex + delta + list.length) % list.length;
         renderTtvCurrent();
       }
-      function openTtViewer(startIdx) {
-        if (!ttVideos.length || ttViewerOpen) return;
+      function showTtViewer() {
         var viewer = elById("ttViewer");
         if (!viewer) return;
-        // Mo tu o video duoc bam tren trang chinh thi bat dau tu
-        // dung video do; cac loi goi khong truyen vi tri (menu
-        // Review, thanh tac vu) van mo tu video dau tien nhu cu.
-        ttIndex = (typeof startIdx === "number" && isFinite(startIdx) && startIdx >= 0 && startIdx < ttVideos.length) ? Math.floor(startIdx) : 0;
         ttViewerOpen = true;
         viewer.hidden = false;
         document.body.classList.add("tt-locked");
@@ -8263,9 +8374,52 @@
         var c = elById("ttvClose");
         if (c) c.focus();
       }
+      function openTtViewer(startIdx) {
+        if (!ttVideos.length || ttViewerOpen) return;
+        if (!elById("ttViewer")) return;
+        // Mo kieu cu (o video o trang chinh, menu Review, thanh tac vu):
+        // phat tuan tu toan bo video nhu truoc, khong theo thu muc.
+        ttFolderMode = false;
+        ttList = [];
+        ttFolderA = [];
+        ttFolderB = [];
+        setTtvFolderLabel("");
+        // Mo tu o video duoc bam tren trang chinh thi bat dau tu
+        // dung video do; cac loi goi khong truyen vi tri (menu
+        // Review, thanh tac vu) van mo tu video dau tien nhu cu.
+        ttIndex = (typeof startIdx === "number" && isFinite(startIdx) && startIdx >= 0 && startIdx < ttVideos.length) ? Math.floor(startIdx) : 0;
+        showTtViewer();
+      }
+      /* Mo trinh xem chi phat video cua 1 thu muc (bam tu the danh
+         sach phat tren trang khach): chia video thanh vung A (play_mode
+         Uu tien) va vung B (play_mode Ngau nhien), phat het vung A theo
+         thu tu ngau nhien trong vung roi qua vung B phat ngau nhien,
+         het vung B thi quay lai vung A ngau nhien tiep, lap lai lien tuc. */
+      function openFolderViewer(key) {
+        if (ttViewerOpen) return;
+        if (!elById("ttViewer")) return;
+        var g = null;
+        ttPlaylists.forEach(function (p) { if (p.key === key) g = p; });
+        if (!g || !g.videos.length) return;
+        ttFolderA = [];
+        ttFolderB = [];
+        g.videos.forEach(function (v) {
+          if (isPriorityVideo(v)) ttFolderA.push(v); else ttFolderB.push(v);
+        });
+        ttList = buildFolderRound();
+        if (!ttList.length) return;
+        ttFolderMode = true;
+        ttIndex = 0;
+        setTtvFolderLabel(g.name);
+        showTtViewer();
+      }
+      window.openFolderViewer = openFolderViewer;
       function closeTtViewer() {
         if (!ttViewerOpen) return;
         ttViewerOpen = false;
+        ttFolderMode = false;
+        ttList = [];
+        setTtvFolderLabel("");
         clearTtTimer();
         ttActive = -1;
         var host = elById("ttvStageHost");
@@ -8276,29 +8430,176 @@
       }
       window.openTtViewer = openTtViewer;
       window.closeTtViewer = closeTtViewer;
-      function loadShopVideos() {
-        var url = SUPABASE_URL + "/rest/v1/shop_videos?select=id,tiktok_url,video_id,title,cover_url,product_slug&is_active=eq.true&order=sort_order";
-        sbFetch(url, { method: "GET", headers: sbAuthHeaders() }).then(function (res) {
-          if (!res.ok) return;
+      function fetchVideoRows(url) {
+        return sbFetch(url, { method: "GET", headers: sbAuthHeaders() }).then(function (res) {
+          if (!res.ok) return null;
           return sbParseBody(res).then(function (rows) {
-            if (!rows || !rows.length) return;
-            var list = [];
-            rows.forEach(function (v) {
-              if (v && (v.tiktok_url || v.video_id)) list.push(v);
-            });
-            if (!list.length) return;
-            ttVideos = list;
-            ttIndex = 0;
-            window.shopVideosData = list;
-            var sec = elById("video-review");
-            if (sec) sec.hidden = false;
-            renderTtPreview();
-            // Trang chi tiet dang mo thi ve lai gallery de chen slide video
-            if (typeof openDetail === "function" && typeof detailEl !== "undefined" && detailEl.classList.contains("open") && typeof currentDetailKey !== "undefined" && currentDetailKey) {
-              openDetail(currentDetailKey);
-            }
+            return Array.isArray(rows) ? rows : null;
           });
-        }).catch(function () {});
+        }).catch(function () { return null; });
+      }
+      function applyVideoRows(rows) {
+        if (!rows || !rows.length) return;
+        var list = [];
+        rows.forEach(function (v) {
+          if (v && (v.tiktok_url || v.video_id)) list.push(v);
+        });
+        if (!list.length) return;
+        ttVideos = list;
+        ttIndex = 0;
+        window.shopVideosData = list;
+        var sec = elById("video-review");
+        if (sec) sec.hidden = false;
+        renderTtPreview();
+        loadVideoFolders();
+        // Trang chi tiet dang mo thi ve lai gallery de chen slide video
+        if (typeof openDetail === "function" && typeof detailEl !== "undefined" && detailEl.classList.contains("open") && typeof currentDetailKey !== "undefined" && currentDetailKey) {
+          openDetail(currentDetailKey);
+        }
+      }
+      function loadShopVideos() {
+        var base = SUPABASE_URL + "/rest/v1/shop_videos?is_active=eq.true&order=sort_order";
+        // Lan 1 doc ca cot folder_id + play_mode (phuc vu danh sach phat
+        // theo thu muc). Neu bang chua co 2 cot nay thi lui ve danh sach
+        // cot cu de dai video va trinh xem van chay nhu truoc.
+        fetchVideoRows(base + "&select=id,tiktok_url,video_id,title,cover_url,product_slug,folder_id,play_mode").then(function (rows) {
+          if (rows) { applyVideoRows(rows); return; }
+          fetchVideoRows(base + "&select=id,tiktok_url,video_id,title,cover_url,product_slug").then(function (rows2) {
+            if (rows2) applyVideoRows(rows2);
+          });
+        });
+      }
+      /* ----- Danh sach phat theo thu muc: doc bang shop_video_folders -----
+         Chi hien thu muc dang hoat dong (is_active) va co bat
+         show_playlist o admin. Video chua co thu muc (folder_id trong,
+         hoac tro toi thu muc khong ton tai) thuoc thu muc "Video chung";
+         neu admin co san thu muc ten "Video chung" thi gop vao thu muc
+         do. Tai loi bang thu muc thi van hien danh sach phat "Video
+         chung" gom toan bo video nhu 1 nhom du phong. */
+      function flagOn(v) {
+        if (v === true || v === 1) return true;
+        if (typeof v === "string") return /^(true|1|yes)$/i.test(v.trim());
+        return false;
+      }
+      function flagOff(v) {
+        if (v === false || v === 0) return true;
+        if (typeof v === "string") return /^(false|0|no)$/i.test(v.trim());
+        return false;
+      }
+      function folderDisplayName(f) {
+        var n = (f && (f.name || f.title)) ? String(f.name || f.title).trim() : "";
+        return n || "Danh sách phát";
+      }
+      function loadVideoFolders() {
+        var url = SUPABASE_URL + "/rest/v1/shop_video_folders?select=*";
+        sbFetch(url, { method: "GET", headers: sbAuthHeaders() }).then(function (res) {
+          if (!res.ok) { renderPlaylists(); return; }
+          return sbParseBody(res).then(function (rows) {
+            ttFolders = Array.isArray(rows) ? rows.filter(function (f) { return !!f; }) : [];
+            renderPlaylists();
+          });
+        }).catch(function () { renderPlaylists(); });
+      }
+      function buildPlaylistGroups() {
+        var byId = {};
+        (ttFolders || []).forEach(function (f) {
+          if (f && f.id != null) byId[String(f.id)] = f;
+        });
+        var ungrouped = ttVideos.filter(function (v) {
+          return !v.folder_id || !byId[String(v.folder_id)];
+        });
+        var visible = (ttFolders || []).filter(function (f) {
+          return f && !flagOff(f.is_active) && flagOn(f.show_playlist);
+        });
+        visible.sort(function (a, b) {
+          var sa = (typeof a.sort_order === "number") ? a.sort_order : null;
+          var sb = (typeof b.sort_order === "number") ? b.sort_order : null;
+          if (sa != null && sb != null) return sa - sb;
+          if (sa != null) return -1;
+          if (sb != null) return 1;
+          return 0;
+        });
+        var groups = [];
+        var chungUsed = false;
+        visible.forEach(function (f) {
+          var vids = ttVideos.filter(function (v) {
+            return v.folder_id != null && String(v.folder_id) === String(f.id);
+          });
+          if (folderDisplayName(f).toLowerCase() === "video chung") {
+            vids = vids.concat(ungrouped);
+            chungUsed = true;
+          }
+          if (!vids.length) return;
+          groups.push({
+            key: "f-" + String(f.id),
+            name: folderDisplayName(f),
+            cover: vids[0].cover_url || "",
+            videos: vids
+          });
+        });
+        if (!chungUsed && ungrouped.length) {
+          groups.push({
+            key: "video-chung",
+            name: "Video chung",
+            cover: ungrouped[0].cover_url || "",
+            videos: ungrouped
+          });
+        }
+        return groups;
+      }
+      function renderPlaylists() {
+        var sec = elById("video-playlists");
+        var grid = elById("plGrid");
+        if (!sec || !grid) return;
+        var groups = buildPlaylistGroups();
+        ttPlaylists = groups;
+        grid.innerHTML = "";
+        if (!groups.length) { sec.hidden = true; return; }
+        groups.forEach(function (g) {
+          var card = document.createElement("button");
+          card.type = "button";
+          card.className = "pl-card";
+          card.setAttribute("aria-label", "Xem danh sách phát " + g.name + " (" + g.videos.length + " video)");
+          var cover = document.createElement("span");
+          cover.className = "pl-cover";
+          if (g.cover) {
+            var im = document.createElement("img");
+            im.src = g.cover;
+            im.alt = "Ảnh bìa danh sách phát " + g.name;
+            im.setAttribute("loading", "lazy");
+            cover.appendChild(im);
+          } else {
+            var ph = document.createElement("span");
+            ph.className = "pl-ph";
+            var phTxt = document.createElement("span");
+            phTxt.textContent = g.name;
+            ph.appendChild(phTxt);
+            cover.appendChild(ph);
+          }
+          var badge = document.createElement("span");
+          badge.className = "pl-badge";
+          badge.textContent = "Danh sách phát";
+          cover.appendChild(badge);
+          var play = document.createElement("span");
+          play.className = "pl-play";
+          play.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></svg>';
+          cover.appendChild(play);
+          card.appendChild(cover);
+          var meta = document.createElement("span");
+          meta.className = "pl-meta";
+          var nm = document.createElement("span");
+          nm.className = "pl-name";
+          nm.textContent = g.name;
+          meta.appendChild(nm);
+          var ct = document.createElement("span");
+          ct.className = "pl-count";
+          ct.textContent = g.videos.length + " video - bấm để xem";
+          meta.appendChild(ct);
+          card.appendChild(meta);
+          card.addEventListener("click", function () { openFolderViewer(g.key); });
+          grid.appendChild(card);
+        });
+        sec.hidden = false;
       }
       (function initTtViewer() {
         var closeBtn = elById("ttvClose");
