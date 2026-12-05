@@ -336,7 +336,7 @@
       .order-deleted-meta { font-size: .86rem; font-weight: 600; color: var(--danger); background: var(--danger-bg); border-radius: 10px; padding: 8px 11px; margin: 8px 0 2px; }
       .order-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
 
-      /* Customers - thông tin nhạy cảm che ***, gắn tag */
+      /* Customers - thông tin nhạy cảm che một phần, gắn tag */
       .customer-list { display: flex; flex-direction: column; gap: 12px; }
       .customer-card { background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius); padding: 16px 17px; }
       .customer-top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
@@ -346,11 +346,11 @@
       .customer-meta .cm-label { color: var(--ink-soft); font-weight: 700; font-size: .82rem; display: block; }
       .customer-meta .cm-value { font-weight: 600; overflow-wrap: anywhere; }
       .customer-orders { font-weight: 800; color: var(--pink-deep); }
-      .sens-row { display: inline-flex; align-items: center; gap: 7px; }
-      .eye-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; min-height: 28px; padding: 0; border: 1.5px solid var(--line); border-radius: 999px; background: var(--pink-bg); color: var(--pink-deep); cursor: pointer; flex: none; }
-      .eye-btn:hover { border-color: var(--pink-mid); }
-      .eye-btn:focus-visible { outline: 2px solid var(--pink-deep); outline-offset: 2px; }
-      .eye-btn svg { width: 15px; height: 15px; display: block; }
+      .sens-row { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+      .eye-btn, .copy-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; min-height: 28px; padding: 0; border: 1.5px solid var(--line); border-radius: 999px; background: var(--pink-bg); color: var(--pink-deep); cursor: pointer; flex: none; }
+      .eye-btn:hover, .copy-btn:hover { border-color: var(--pink-mid); }
+      .eye-btn:focus-visible, .copy-btn:focus-visible { outline: 2px solid var(--pink-deep); outline-offset: 2px; }
+      .eye-btn svg, .copy-btn svg { width: 15px; height: 15px; display: block; }
       .customer-tags { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 11px; }
       .customer-tags .ct-label { color: var(--ink-soft); font-weight: 700; font-size: .82rem; display: block; }
       .tag-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 7px; }
@@ -4197,13 +4197,42 @@
          Các hàm đọc trường linh hoạt để khớp nhiều tên cột có thể
          có từ hàm RPC: full_name/name, phone, email, address,
          created_at, email_confirmed_at / email_verified, order_count.
-         Số điện thoại, email, địa chỉ mặc định che "***", bấm nút
-         mắt để xem/ẩn từng ô. Tag của khách đọc và lưu ở cột tags
+         Số điện thoại, email, địa chỉ mặc định che một phần (hiện
+         vài ký tự đầu rồi "****"), bấm nút mắt để xem/ẩn từng ô,
+         nút sao chép bên cạnh chép ngay giá trị thật. Tag của khách đọc và lưu ở cột tags
          của bảng profiles bằng direct fetch.
       ============================================================ */
       var PRESET_TAGS = ["KH thường xuyên", "KH tiềm năng", "KH hội viên"];
       var EYE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>';
       var EYE_OFF_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>';
+      var COPY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
+      function maskSensitive(value, prefixLen) {
+        var s = String(value == null ? "" : value);
+        if (!s) return "-";
+        var n = Math.max(0, Math.min(prefixLen || 0, s.length));
+        return s.slice(0, n) + "****";
+      }
+      function copyTextValue(text) {
+        var value = String(text == null ? "" : text);
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          return navigator.clipboard.writeText(value);
+        }
+        return new Promise(function (resolve, reject) {
+          try {
+            var ta = document.createElement("textarea");
+            ta.value = value;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.left = "-9999px";
+            ta.style.top = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            var ok = document.execCommand("copy");
+            document.body.removeChild(ta);
+            if (ok) resolve(); else reject(new Error("copy failed"));
+          } catch (e) { reject(e); }
+        });
+      }
       function custId(c) { return c.id || c.user_id || c.profile_id || ""; }
       function normalizeTags(v) {
         var arr = [];
@@ -4331,8 +4360,9 @@
           wrap.appendChild(v);
           meta.appendChild(wrap);
         }
-        // Ô nhạy cảm: mặc định hiện "***", nút mắt bấm để xem, bấm lại để ẩn.
-        function addSensitiveMeta(label, value) {
+        // Ô nhạy cảm: mặc định hiện vài ký tự đầu + "****", nút mắt bấm để xem, bấm lại để ẩn.
+        // Nút sao chép bên cạnh chép ngay giá trị thật, không cần mở xem trước.
+        function addSensitiveMeta(label, value, prefixLen) {
           var wrap = document.createElement("div");
           var l = document.createElement("span");
           l.className = "cm-label";
@@ -4346,30 +4376,46 @@
             row.appendChild(v);
           } else {
             var shown = false;
-            v.textContent = "***";
+            var masked = maskSensitive(value, prefixLen);
+            v.textContent = masked;
             var btn = document.createElement("button");
             btn.type = "button";
             btn.className = "eye-btn";
             btn.innerHTML = EYE_SVG;
             btn.setAttribute("aria-label", "Xem " + label.toLowerCase());
             btn.setAttribute("aria-pressed", "false");
+            btn.title = "Xem / ẩn";
             btn.addEventListener("click", function () {
               shown = !shown;
-              v.textContent = shown ? value : "***";
+              v.textContent = shown ? value : masked;
               btn.innerHTML = shown ? EYE_OFF_SVG : EYE_SVG;
               btn.setAttribute("aria-pressed", shown ? "true" : "false");
               btn.setAttribute("aria-label", (shown ? "Ẩn " : "Xem ") + label.toLowerCase());
             });
+            var copyBtn = document.createElement("button");
+            copyBtn.type = "button";
+            copyBtn.className = "copy-btn";
+            copyBtn.innerHTML = COPY_SVG;
+            copyBtn.setAttribute("aria-label", "Sao chép " + label.toLowerCase());
+            copyBtn.title = "Sao chép " + label.toLowerCase();
+            copyBtn.addEventListener("click", function () {
+              copyTextValue(value).then(function () {
+                toast("Đã sao chép " + label.toLowerCase());
+              }).catch(function () {
+                toast("Không sao chép được, thử lại sau.");
+              });
+            });
             row.appendChild(v);
             row.appendChild(btn);
+            row.appendChild(copyBtn);
           }
           wrap.appendChild(l);
           wrap.appendChild(row);
           meta.appendChild(wrap);
         }
-        addSensitiveMeta("Số điện thoại", custPhone(c));
-        addSensitiveMeta("Email", custEmail(c));
-        addSensitiveMeta("Địa chỉ giao hàng", custAddr(c));
+        addSensitiveMeta("Số điện thoại", custPhone(c), 4);
+        addSensitiveMeta("Email", custEmail(c), 3);
+        addSensitiveMeta("Địa chỉ giao hàng", custAddr(c), 4);
         addMeta("Ngày đăng ký", custCreated(c) ? fmtDate(custCreated(c)) : "-");
         var orderWrap = document.createElement("div");
         var ol = document.createElement("span");
