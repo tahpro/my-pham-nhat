@@ -2935,12 +2935,19 @@
         document.querySelectorAll(".chip").forEach(function (chip) {
           chip.addEventListener("click", function () { setFilter(chip.getAttribute("data-filter")); });
         });
-        document.querySelectorAll("[data-catgo]").forEach(function (tile) {
-          tile.addEventListener("click", function () {
+        // Bam o danh muc: loc san pham theo danh muc do roi cuon toi
+        // muc San pham. Gan theo kieu uy quyen tren luoi danh muc de
+        // cac o ve dong tu key "categories" (script duoi) cung bam
+        // duoc nhu 4 o viet san.
+        var catGridEl = document.querySelector(".cat-grid");
+        if (catGridEl) {
+          catGridEl.addEventListener("click", function (ev) {
+            var tile = (ev.target && ev.target.closest) ? ev.target.closest("[data-catgo]") : null;
+            if (!tile || !catGridEl.contains(tile)) return;
             setFilter(tile.getAttribute("data-catgo"));
             document.getElementById("san-pham").scrollIntoView({ behavior: "smooth" });
           });
-        });
+        }
         var toggle = document.getElementById("searchToggle");
         var bar = document.getElementById("searchBar");
         var input = document.getElementById("searchInput");
@@ -5746,23 +5753,81 @@
         }
         return null;
       }
-      function sbCategoryInfo(row, details) {
-        var raw = sbField(details, row, ["category", "cat", "category_slug", "category_name"]);
-        var brand = sbField(details, row, ["brand", "brand_name"]);
-        var rawStr = raw ? String(raw).trim() : "";
+      /* ---------- DANH MUC (key "categories" trong shop_settings) ----------
+         SHOP_CATEGORIES la danh sach danh muc dang dung cho ca 2 viec:
+         ve cac o danh muc o muc "Nang dang tim mon nao?" va gan danh
+         muc cho san pham tu Supabase. Mac dinh la dung 4 danh muc dang
+         viet san trong HTML; admin luu key "categories" thi
+         applyCategoriesSetting thay ca danh sach nay (xem o duoi, canh
+         applyBrandsSetting). Moi danh muc: { slug, name, desc, order,
+         visible } - visible === false thi khong ve o danh muc. */
+      var SHOP_CATEGORIES = [
+        { slug: "son-moi", name: "Son môi", desc: "KATE Lip Monster - 15 màu", order: 0, visible: true },
+        { slug: "ke-mat", name: "Kẻ mắt", desc: "CANMAKE và KISSME - 2 dòng", order: 1, visible: true },
+        { slug: "phan-phu", name: "Phấn phủ", desc: "CANMAKE - 3 dòng bán chạy", order: 2, visible: true },
+        { slug: "ma-hong", name: "Má hồng", desc: "CANMAKE Cream Cheek - 5 màu", order: 3, visible: true }
+      ];
+      var CAT_ICONS = {
+        "son-moi": '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 11.5v9h5v-9"/><path d="M9.5 11.5h5V7.8c0-1.5-1.1-2.6-2.5-2.6s-2.5 1.1-2.5 2.6v3.7Z"/><path d="M10.8 5.4V3.6c0-.6.5-1.1 1.2-1.1s1.2.5 1.2 1.1v1.8"/></svg>',
+        "ke-mat": '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17.5c4.5.8 8.5-.6 11.5-3.6L20 8.4a2.05 2.05 0 0 0-2.9-2.9l-5.5 5.5C8.6 14 7.2 18 8 22.5" transform="translate(-1.5 -1.5) scale(.95)"/><path d="M14.5 6.5l3 3"/></svg>',
+        "phan-phu": '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.6"/></svg>',
+        "ma-hong": '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M8.5 5.8c1.2-1.4 5.8-1.4 7 0"/></svg>'
+      };
+      var CAT_ICON_FALLBACK = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 11.7 4.5A2 2 0 0 0 10.3 3.9H4.5a1.5 1.5 0 0 0-1.5 1.5v5.8c0 .6.2 1.1.6 1.5l8.9 8.9a2 2 0 0 0 2.8 0l5.3-5.3a2 2 0 0 0 0-2.8Z"/><circle cx="7.6" cy="7.6" r="1.3"/></svg>';
+      /* Gan danh muc cho 1 chuoi category tho cua san pham:
+         1) khop truoc voi danh sach SHOP_CATEGORIES: slug da chuan hoa
+            bang slug, hoac ten danh muc da chuan hoa (bo dau, thuong
+            hoa) bang ten san pham ghi - khop thi dung slug + ten cua
+            danh muc do;
+         2) khong khop danh sach thi moi dung khop tu khoa cu cho 4
+            nhom goc;
+         3) van khong khop thi giu nguyen chuoi tho lam slug nhu cu. */
+      function sbMatchCategory(rawStr, brand) {
         var low = rawStr.toLowerCase();
         var slug = "";
         var label = rawStr;
-        if (low === "son-moi" || low.indexOf("son") !== -1) { slug = "son-moi"; if (low === "son-moi") label = "Son môi"; }
-        else if (low === "ke-mat" || low.indexOf("kẻ mắt") !== -1 || low.indexOf("ke mat") !== -1 || low.indexOf("eyeliner") !== -1 || low.indexOf("liner") !== -1) { slug = "ke-mat"; if (low === "ke-mat") label = "Kẻ mắt"; }
-        else if (low === "phan-phu" || low.indexOf("phấn") !== -1 || low.indexOf("phan phu") !== -1 || low.indexOf("powder") !== -1) { slug = "phan-phu"; if (low === "phan-phu") label = "Phấn phủ"; }
-        else if (low === "ma-hong" || low.indexOf("má") !== -1 || low.indexOf("ma hong") !== -1 || low.indexOf("blush") !== -1 || low.indexOf("cheek") !== -1) { slug = "ma-hong"; if (low === "ma-hong") label = "Má hồng"; }
-        else if (rawStr) { slug = rawStr; }
+        var normRaw = sbNormName(rawStr);
+        if (normRaw) {
+          for (var i = 0; i < SHOP_CATEGORIES.length; i++) {
+            var c = SHOP_CATEGORIES[i];
+            if (!c || !c.slug) continue;
+            if (sbNormSlug(rawStr) === c.slug || normRaw === sbNormName(c.name)) { slug = c.slug; label = c.name; break; }
+          }
+        }
+        if (!slug) {
+          if (low === "son-moi" || low.indexOf("son") !== -1) { slug = "son-moi"; if (low === "son-moi") label = "Son môi"; }
+          else if (low === "ke-mat" || low.indexOf("kẻ mắt") !== -1 || low.indexOf("ke mat") !== -1 || low.indexOf("eyeliner") !== -1 || low.indexOf("liner") !== -1) { slug = "ke-mat"; if (low === "ke-mat") label = "Kẻ mắt"; }
+          else if (low === "phan-phu" || low.indexOf("phấn") !== -1 || low.indexOf("phan phu") !== -1 || low.indexOf("powder") !== -1) { slug = "phan-phu"; if (low === "phan-phu") label = "Phấn phủ"; }
+          else if (low === "ma-hong" || low.indexOf("má") !== -1 || low.indexOf("ma hong") !== -1 || low.indexOf("blush") !== -1 || low.indexOf("cheek") !== -1) { slug = "ma-hong"; if (low === "ma-hong") label = "Má hồng"; }
+          else if (rawStr) { slug = rawStr; }
+        }
         var text = "";
         if (label && brand) text = label + " - " + String(brand);
         else if (label) text = label;
         else if (brand) text = String(brand);
-        return { slug: slug, label: label, brand: brand ? String(brand) : "", text: text };
+        return { slug: slug, label: label, brand: brand ? String(brand) : "", text: text, raw: rawStr };
+      }
+      /* Chuoi category tho cua tung san pham da xu ly, giu lai de khi
+         key "categories" tai xong sau san pham thi gan lai danh muc
+         cho cac the da ve (sbRecheckCardCategories). */
+      var sbCatRaw = {};
+      function sbRecheckCardCategories() {
+        var grid = document.getElementById("productGrid");
+        if (!grid) return;
+        Object.keys(sbCatRaw).forEach(function (key) {
+          var card = grid.querySelector('.card[data-key="' + key + '"]');
+          if (!card) return;
+          var info = sbMatchCategory(sbCatRaw[key].raw, sbCatRaw[key].brand);
+          if (info.slug) card.setAttribute("data-cat", info.slug);
+          if (info.text) { var catEl = card.querySelector(".cat"); if (catEl) catEl.textContent = info.text; }
+        });
+        if (typeof applyFilters === "function") applyFilters();
+      }
+      function sbCategoryInfo(row, details) {
+        var raw = sbField(details, row, ["category", "cat", "category_slug", "category_name"]);
+        var brand = sbField(details, row, ["brand", "brand_name"]);
+        var rawStr = raw ? String(raw).trim() : "";
+        return sbMatchCategory(rawStr, brand);
       }
       function bindSupabaseProductCard(card, slug) {
         if (!card || card.getAttribute("data-sb-bound") === "1") return;
@@ -6001,6 +6066,7 @@
           var imageUrl = sbField(details, row, ["image_url", "imageUrl", "image"]);
           if (imageUrl) { imageUrl = String(imageUrl); p.image = imageUrl; } else { imageUrl = p.image || ""; }
           var catInfo = sbCategoryInfo(row, details);
+          sbCatRaw[slug] = { raw: catInfo.raw || "", brand: catInfo.brand || "" };
           var badgeText = sbField(details, row, ["badge", "badge_text"]);
           var card = grid ? grid.querySelector('.card[data-key="' + slug + '"]') : null;
           if (!card && isNew) {
@@ -6757,9 +6823,16 @@
              muc "Tai sao nen mua hang ben shop?". Cung chap nhan dang
              phang japan_title / japan_desc / japan_cards va
              shop_title / shop_desc / shop_cards.
-         - key "brands": { title, desc, items: [{ name, desc } x3] }
-             muc Thuong hieu "3 hang dang co trong kho". Cung chap nhan
-             mang dat o truong brands thay cho items.
+         - key "brands": { title, desc, items: [{ name, desc, visible }] }
+             muc Thuong hieu; so hang khong gioi han, hang nao ghi
+             visible: false thi an. Cung chap nhan mang dat o truong
+             brands thay cho items.
+         - key "categories": [{ slug, name, desc, order, visible }]
+             (hoac { items: [...] } / { categories: [...] }); muc
+             Danh muc "Nang dang tim mon nao?" ve lai cac o tu danh
+             sach nay va san pham tu Supabase gan danh muc bang cach
+             khop ten danh muc da chuan hoa truoc, roi moi khop tu
+             khoa cu. Chua co key thi giu 4 o viet san.
          - key "faq":  [{ q, a }] (hoac { items: [...] })
              muc Cau hoi thuong gap o cuoi trang; q la cau hoi, a la
              cau tra loi. Cung chap nhan truong question / answer.
@@ -6823,6 +6896,26 @@
         }
         return "";
       }
+      /* Co hien hay khong cua 1 muc trong key "categories" / "brands":
+         mac dinh la hien, chi an khi admin ghi ro false / 0 / "false"
+         / "off" / "an" o 1 trong cac truong visible, is_visible,
+         show, hien, enabled, is_active, active. */
+      function cfgVisible(obj) {
+        if (!obj || typeof obj !== "object") return true;
+        var keys = ["visible", "is_visible", "show", "hien", "enabled", "is_active", "active"];
+        for (var i = 0; i < keys.length; i++) {
+          var v = obj[keys[i]];
+          if (v == null) continue;
+          if (v === false || v === 0) return false;
+          if (v === true || v === 1) return true;
+          if (typeof v === "string") {
+            var s = v.trim().toLowerCase();
+            if (s === "false" || s === "0" || s === "no" || s === "off" || s === "an" || s === "hidden") return false;
+            if (s === "true" || s === "1" || s === "yes" || s === "on" || s === "hien" || s === "show") return true;
+          }
+        }
+        return true;
+      }
       function setTextSel(sel, text) {
         if (!text) return;
         document.querySelectorAll(sel).forEach(function (el) { el.textContent = text; });
@@ -6851,11 +6944,34 @@
         });
         setTextSel("[data-brands-title]", c.brands.title);
         setTextSel("[data-brands-desc]", c.brands.desc);
-        (c.brands.items || []).forEach(function (b, i) {
-          if (!b) return;
-          setTextIdx("data-brand-name", i, b.name);
-          setTextIdx("data-brand-desc", i, b.desc);
-        });
+        renderBrands();
+      }
+      /* Ve lai cac the thuong hieu tu PAGE_CONTENT.brands.items:
+         khong gioi han so the, hang nao danh dau an (visible = false)
+         thi khong ve. Chua co key "brands" thi PAGE_CONTENT giu 3
+         hang mac dinh dung nhu 3 the viet san trong HTML. */
+      function renderBrands() {
+        var grid = document.querySelector(".brand-grid");
+        if (!grid) return;
+        var items = (PAGE_CONTENT.brands.items || []).filter(function (b) { return b && b.name && b.visible !== false; });
+        grid.innerHTML = items.map(function (b, i) {
+          return '<div class="brand-card"><p class="bname" data-brand-name="' + i + '">' + faqEsc(b.name) + "</p>" +
+            '<p data-brand-desc="' + i + '">' + faqEsc(b.desc) + "</p></div>";
+        }).join("");
+      }
+      /* Ve lai cac o danh muc tu SHOP_CATEGORIES: chi ve danh muc
+         dang bat hien, xep theo thu tu (order), mau nen xoay vong
+         t1 - t4 nhu 4 o viet san. Bam o van loc san pham + cuon toi
+         muc San pham nho listener uy quyen tren .cat-grid. */
+      function renderCategories() {
+        var grid = document.querySelector(".cat-grid");
+        if (!grid) return;
+        var items = SHOP_CATEGORIES.filter(function (c) { return c && c.slug && c.name && c.visible !== false; });
+        grid.innerHTML = items.map(function (c, i) {
+          return '<button class="cat-tile t' + ((i % 4) + 1) + '" type="button" data-catgo="' + faqEsc(c.slug) + '">' +
+            '<span class="ic">' + (CAT_ICONS[c.slug] || CAT_ICON_FALLBACK) + "</span>" +
+            "<h3>" + faqEsc(c.name) + "</h3><p>" + faqEsc(c.desc) + "</p></button>";
+        }).join("");
       }
       function normWhyCard(raw) {
         if (typeof raw === "string") return { title: raw.trim(), text: "" };
@@ -6935,6 +7051,15 @@
         });
         renderPageContent();
       }
+      function normBrandItem(raw) {
+        if (typeof raw === "string") return { name: raw.trim(), desc: "", visible: true };
+        if (!raw || typeof raw !== "object") return null;
+        return {
+          name: cfgPick(raw, ["name", "brand", "title", "ten"]),
+          desc: cfgPick(raw, ["desc", "description", "text", "mo_ta"]),
+          visible: cfgVisible(raw)
+        };
+      }
       function applyBrandsSetting(raw) {
         if (!raw || typeof raw !== "object") return;
         var b = PAGE_CONTENT.brands;
@@ -6944,15 +7069,63 @@
         if (d) b.desc = d;
         var items = raw.items || raw.brands || raw.list || (Array.isArray(raw) ? raw : null);
         if (Array.isArray(items)) {
-          items.forEach(function (it, i) {
-            if (!it || typeof it !== "object" || i >= b.items.length) return;
-            var n = cfgPick(it, ["name", "brand", "title", "ten"]);
-            var ds = cfgPick(it, ["desc", "description", "text", "mo_ta"]);
-            if (n) b.items[i].name = n;
-            if (ds) b.items[i].desc = ds;
+          var norm = [];
+          items.forEach(function (it) {
+            var n = normBrandItem(it);
+            if (n && n.name) norm.push(n);
           });
+          // Thay ca danh sach (khong con gioi han 3 hang): admin them
+          // hang thu 4 tro di hoac an 1 hang thi trang ve lai dung
+          // danh sach nay. Danh sach rong / khong co ten hop le thi
+          // giu nguyen danh sach dang dung.
+          if (norm.length) b.items = norm;
         }
         renderPageContent();
+      }
+      /* ---------- DANH MUC (key "categories" trong shop_settings) ----------
+         Cau truc value admin luu (JSON): mang cac danh muc, hoac
+         { items: [...] } / { categories: [...] } / { list: [...] }.
+         Moi danh muc: { slug, name (hoac title / ten), desc (hoac
+         description / mo_ta), order (hoac sort_order / thu_tu, so
+         nho dung truoc), visible (false thi an o danh muc) }.
+         Chua co key, key rong hoac khong co danh muc hop le thi giu
+         nguyen 4 o viet san trong HTML, khong doi gi ca. */
+      function normCategory(raw, idx) {
+        if (typeof raw === "string") return { slug: sbNormSlug(sbNormName(raw)), name: raw.trim(), desc: "", order: idx, visible: true };
+        if (!raw || typeof raw !== "object") return null;
+        var name = cfgPick(raw, ["name", "title", "ten", "label"]);
+        var slug = sbNormSlug(cfgPick(raw, ["slug", "id", "key", "code"]));
+        if (!slug && name) slug = sbNormSlug(sbNormName(name));
+        var ord = raw.order != null ? raw.order : (raw.sort_order != null ? raw.sort_order : (raw.thu_tu != null ? raw.thu_tu : raw.index));
+        var ordNum = (ord != null && !isNaN(Number(ord))) ? Number(ord) : idx;
+        return {
+          slug: slug,
+          name: name,
+          desc: cfgPick(raw, ["desc", "description", "mo_ta", "text", "sub"]),
+          order: ordNum,
+          visible: cfgVisible(raw)
+        };
+      }
+      function applyCategoriesSetting(raw) {
+        var items = null;
+        if (Array.isArray(raw)) items = raw;
+        else if (raw && typeof raw === "object") items = raw.items || raw.categories || raw.list || null;
+        if (!Array.isArray(items)) return;
+        var norm = [];
+        items.forEach(function (it, i) {
+          var n = normCategory(it, i);
+          if (n && n.slug && n.name) norm.push({ cat: n, idx: i });
+        });
+        if (!norm.length) return;
+        norm.sort(function (a, b) {
+          var d = a.cat.order - b.cat.order;
+          return d !== 0 ? d : a.idx - b.idx;
+        });
+        SHOP_CATEGORIES = norm.map(function (x) { return x.cat; });
+        renderCategories();
+        // San pham co the da tai xong truoc key nay: gan lai danh muc
+        // cho cac the da ve theo danh sach moi.
+        sbRecheckCardCategories();
       }
 
       /* ---------- FAQ + THONG BAO (cai dat tu bang shop_settings) ----------
@@ -8117,6 +8290,7 @@
         loadOneSetting("hero", applyHeroSetting);
         loadOneSetting("why", applyWhySetting);
         loadOneSetting("brands", applyBrandsSetting);
+        loadOneSetting("categories", applyCategoriesSetting);
         loadOneSetting("faq", applyFaqSetting);
         loadOneSetting("notifications", applyNotificationsSetting);
         loadOneSetting("combos", applyCombosSetting);
