@@ -5390,7 +5390,7 @@
       }
       function accountBlockMessage(block) {
         if (block.type === "deleted") {
-          return "Tài khoản của nàng đã bị xoá nên không thể đăng nhập được nữa. Nàng liên hệ shop để được hỗ trợ nhé.";
+          return "Tài khoản của nàng hiện không còn sử dụng được nữa. Nàng liên hệ shop qua mục chat để được hỗ trợ nhé.";
         }
         var reasonPart = block.reason ? " Lý do: " + block.reason + "." : "";
         if (block.until.getFullYear() >= 2099) {
