@@ -361,6 +361,15 @@
       .tag-add input { flex: 1 1 170px; min-width: 0; }
       .tag-add .btn { min-height: 44px; padding: 9px 18px; }
 
+      /* Quản lý tài khoản khách: cấm, gỡ cấm, xoá mềm, khôi phục, lịch sử */
+      .badge-banned { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger); }
+      .customer-card.is-deleted { border-color: var(--danger); background: color-mix(in srgb, var(--surface) 92%, var(--danger-bg)); }
+      .cust-acct-meta { font-size: .86rem; font-weight: 600; color: var(--danger); background: var(--danger-bg); border-radius: 10px; padding: 8px 11px; margin: 10px 0 2px; overflow-wrap: anywhere; }
+      .customer-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+      .cust-history { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 11px; }
+      .cust-history .oh-title { font-size: .86rem; font-weight: 800; margin-bottom: 7px; }
+      .ban-form .field { display: block; margin-bottom: 12px; }
+
       .empty-box { background: var(--pink-bg); border: 1.5px dashed var(--pink-mid); border-radius: var(--radius); padding: 26px 18px; text-align: center; color: var(--ink-soft); font-weight: 600; }
       .loading-box { text-align: center; padding: 30px 10px; color: var(--ink-soft); font-weight: 600; }
 
@@ -563,6 +572,7 @@
             <span class="spacer"></span>
             <input class="search-box" type="search" id="customerSearch" placeholder="Tìm theo tên, số điện thoại, email..." aria-label="Tìm khách hàng" />
           </div>
+          <div class="filter-row" id="customerFilters" role="group" aria-label="Lọc tài khoản khách hàng"></div>
           <div class="msg msg-error" id="customerError" role="alert" hidden></div>
           <div class="loading-box" id="customerLoading">Đang tải danh sách khách hàng...</div>
           <div class="customer-list" id="customerList"></div>
@@ -1027,6 +1037,44 @@
       </div>
     </div>
 
+    <!-- ============ CUSTOMER BAN FORM (cấm tài khoản) ============ -->
+    <div class="overlay" id="custBanOverlay" hidden>
+      <div class="confirm-box ban-form" role="dialog" aria-modal="true" aria-labelledby="custBanTitle">
+        <p id="custBanTitle" style="font-weight:800">Cấm tài khoản</p>
+        <label class="field">
+          <span>Thời gian cấm</span>
+          <select id="custBanDuration">
+            <option value="1">1 ngày</option>
+            <option value="3">3 ngày</option>
+            <option value="7" selected>7 ngày</option>
+            <option value="30">30 ngày</option>
+            <option value="forever">Vĩnh viễn</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Lý do cấm</span>
+          <input type="text" id="custBanReason" maxlength="300" placeholder="Nhập lý do cấm tài khoản..." />
+        </label>
+        <div class="msg msg-error" id="custBanError" role="alert" hidden></div>
+        <div class="confirm-actions">
+          <button class="btn btn-ghost" type="button" id="custBanCancel">Huỷ</button>
+          <button class="btn btn-danger" type="button" id="custBanOk">Lưu cấm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ CUSTOMER DELETE CONFIRM (xoá mềm tài khoản) ============ -->
+    <div class="overlay" id="custDeleteOverlay" hidden>
+      <div class="confirm-box" role="dialog" aria-modal="true" aria-labelledby="custDeleteText">
+        <p id="custDeleteText">Bạn có chắc chắn muốn xoá tài khoản này không?</p>
+        <div class="msg msg-error" id="custDeleteError" role="alert" hidden></div>
+        <div class="confirm-actions">
+          <button class="btn btn-ghost" type="button" id="custDeleteCancel">Giữ lại</button>
+          <button class="btn btn-danger" type="button" id="custDeleteOk">Xoá tài khoản</button>
+        </div>
+      </div>
+    </div>
+
     <!-- ============ VIDEO FORM ============ -->
     <div class="overlay" id="videoOverlay" hidden>
       <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="videoFormTitle">
@@ -1396,6 +1444,9 @@
       var pendingImageFile = null; // file ảnh đã chọn trong form
       var orderFilter = "all";
       var pendingOrderDelete = null; // đơn chờ xác nhận xoá mềm
+      var customerFilter = "all";    // lọc tab Khách hàng: "all" | "deleted"
+      var pendingCustBan = null;     // khách chờ cấm tài khoản
+      var pendingCustDelete = null;  // khách chờ xác nhận xoá mềm tài khoản
       var videos = [];
       var videoFolders = [];
       var pendingFolderDelete = null; // thư mục chờ xác nhận xoá
@@ -1598,6 +1649,33 @@
       }
       function restUpdateProfileTags(id, tags) {
         return sbFetch("/rest/v1/profiles?id=eq." + encodeURIComponent(id), { method: "PATCH", json: { tags: tags }, headers: { "Prefer": "return=representation" } });
+      }
+      /* Quản lý tài khoản khách: trạng thái cấm/xoá nằm ở các cột
+         banned_until, banned_reason, is_deleted, deleted_at,
+         deleted_by_email của bảng profiles; lịch sử thao tác nằm ở
+         bảng profile_account_history. Tất cả bằng direct fetch. */
+      function restGetProfileAccounts() {
+        return sbFetch("/rest/v1/profiles?select=id,banned_until,banned_reason,is_deleted,deleted_at,deleted_by_email");
+      }
+      function restPatchProfile(id, patch) {
+        return sbFetch("/rest/v1/profiles?id=eq." + encodeURIComponent(id), { method: "PATCH", json: patch, headers: { "Prefer": "return=representation" } });
+      }
+      function restGetProfileHistory(profileId) {
+        return sbFetch("/rest/v1/profile_account_history?select=*&profile_id=eq." + encodeURIComponent(profileId));
+      }
+      function restInsertProfileHistory(payload) {
+        return sbFetch("/rest/v1/profile_account_history", { method: "POST", json: payload, headers: { "Prefer": "return=representation" } });
+      }
+      // Ghi 1 dòng lịch sử tài khoản. Cột người thực hiện có thể tên là
+      // actor_email hoặc changed_by_email tuỳ cách tạo bảng: thử tên
+      // đầu, lỗi thì thử tên còn lại.
+      function logProfileHistory(profileId, action, reason) {
+        var email = adminEmailValue() || null;
+        var p1 = { profile_id: profileId, action: action, reason: reason || null, actor_email: email };
+        return restInsertProfileHistory(p1).catch(function () {
+          var p2 = { profile_id: profileId, action: action, reason: reason || null, changed_by_email: email };
+          return restInsertProfileHistory(p2);
+        });
       }
       var PRODUCT_COLS = "id,slug,name,brand,category,price_vnd,description,shades,details,image_url,stock_status,is_active,sort_order,created_by";
       function restGetProducts() {
@@ -4456,6 +4534,27 @@
             });
           }).catch(function () {
             customers.forEach(function (c) { c.tags = normalizeTags(c.tags); });
+          }).then(function () {
+            // Trạng thái cấm/xoá tài khoản cũng nằm ở bảng profiles:
+            // tải riêng rồi gộp theo id, giống cách gộp tag ở trên.
+            // Lỗi ở bước này (ví dụ chưa có cột) không chặn danh sách.
+            return restGetProfileAccounts().then(function (rows) {
+              var map = {};
+              (Array.isArray(rows) ? rows : []).forEach(function (r) {
+                if (r && r.id != null) map[String(r.id)] = r;
+              });
+              customers.forEach(function (c) {
+                var id = custId(c);
+                var r = id ? map[String(id)] : null;
+                if (r) {
+                  c.banned_until = r.banned_until != null ? r.banned_until : c.banned_until;
+                  c.banned_reason = r.banned_reason != null ? r.banned_reason : c.banned_reason;
+                  c.is_deleted = r.is_deleted === true;
+                  c.deleted_at = r.deleted_at != null ? r.deleted_at : c.deleted_at;
+                  c.deleted_by_email = r.deleted_by_email != null ? r.deleted_by_email : c.deleted_by_email;
+                }
+              });
+            }).catch(function () {});
           });
         }).then(function () {
           $("customerLoading").hidden = true;
@@ -4474,10 +4573,27 @@
       }
       function filteredCustomers() {
         var q = ($("customerSearch") ? $("customerSearch").value : "").trim().toLowerCase();
-        if (!q) return customers.slice();
         return customers.filter(function (c) {
+          var del = isCustDeleted(c);
+          if (customerFilter === "deleted") { if (!del) return false; }
+          else if (del) return false;
+          if (!q) return true;
           var hay = [custName(c), custPhone(c), custEmail(c)].join(" ").toLowerCase();
           return hay.indexOf(q) !== -1;
+        });
+      }
+      function buildCustomerFilters() {
+        var box = $("customerFilters");
+        if (!box) return;
+        box.innerHTML = "";
+        [{ v: "all", t: "Tất cả" }, { v: "deleted", t: "Đã xoá" }].forEach(function (d) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "chip" + (d.v === "deleted" ? " chip-deleted" : "") + (customerFilter === d.v ? " active" : "");
+          b.textContent = d.t;
+          b.setAttribute("aria-pressed", customerFilter === d.v ? "true" : "false");
+          b.addEventListener("click", function () { customerFilter = d.v; buildCustomerFilters(); renderCustomers(); });
+          box.appendChild(b);
         });
       }
       function renderCustomers() {
@@ -4488,12 +4604,102 @@
         box.innerHTML = "";
         list.forEach(function (c) { box.appendChild(buildCustomerCard(c)); });
         var hasSearch = ($("customerSearch") && $("customerSearch").value.trim().length > 0);
-        $("customerEmpty").textContent = hasSearch ? "Không tìm thấy khách hàng nào khớp với từ khoá tìm kiếm." : "Chưa có khách hàng nào đã đăng ký.";
+        if (hasSearch) $("customerEmpty").textContent = "Không tìm thấy khách hàng nào khớp với từ khoá tìm kiếm.";
+        else if (customerFilter === "deleted") $("customerEmpty").textContent = "Chưa có tài khoản nào đã xoá.";
+        else $("customerEmpty").textContent = "Chưa có khách hàng nào đã đăng ký.";
         $("customerEmpty").hidden = list.length !== 0;
       }
+
+      /* ---------- Quản lý tài khoản khách ---------- */
+      function isCustDeleted(c) { return !!(c && c.is_deleted === true); }
+      // Trả về null nếu tài khoản không bị cấm; ngược lại {permanent, until}.
+      // Cấm vĩnh viễn lưu banned_until ở năm 9999 nên vẫn lớn hơn hiện tại.
+      function custBanInfo(c) {
+        if (!c) return null;
+        if (c.is_banned === true && !c.banned_until) return { permanent: true, until: null };
+        if (!c.banned_until) return null;
+        var d = new Date(c.banned_until);
+        if (isNaN(d.getTime())) return null;
+        if (d.getFullYear() >= 9000) return { permanent: true, until: d };
+        if (d.getTime() <= Date.now()) return null;
+        return { permanent: false, until: d };
+      }
+      function acctActionLabel(h) {
+        var raw = String((h && (h.action || h.action_type || h.type)) || "").trim();
+        var map = {
+          "ban": "Cấm", "banned": "Cấm", "cấm": "Cấm",
+          "unban": "Gỡ cấm", "unbanned": "Gỡ cấm", "gỡ cấm": "Gỡ cấm",
+          "delete": "Xoá", "deleted": "Xoá", "soft_delete": "Xoá", "xoá": "Xoá", "xóa": "Xoá",
+          "restore": "Khôi phục", "restored": "Khôi phục", "khôi phục": "Khôi phục"
+        };
+        return map[raw.toLowerCase()] || raw || "Thao tác";
+      }
+      function acctHistTime(h) { return h.created_at || h.changed_at || h.action_at || h.performed_at || h.time || ""; }
+      function acctHistActor(h) { return h.actor_email || h.changed_by_email || h.performed_by_email || h.admin_email || h.created_by_email || h.actor || ""; }
+      function acctHistReason(h) { return h.reason || h.note || h.ly_do || ""; }
+      function buildCustomerHistory(c) {
+        var box = document.createElement("div");
+        box.className = "cust-history";
+        var title = document.createElement("div");
+        title.className = "oh-title";
+        title.textContent = "Lịch sử tài khoản";
+        box.appendChild(title);
+        var body = document.createElement("div");
+        body.className = "oh-empty";
+        body.textContent = "Đang tải lịch sử...";
+        box.appendChild(body);
+        var id = custId(c);
+        if (!id) { body.textContent = "Chưa có lịch sử tài khoản"; return box; }
+        restGetProfileHistory(id).then(function (rows) {
+          var list = Array.isArray(rows) ? rows.slice() : [];
+          list.sort(function (a, b) {
+            var ta = new Date(acctHistTime(a)).getTime() || 0;
+            var tb = new Date(acctHistTime(b)).getTime() || 0;
+            return tb - ta;
+          });
+          body.innerHTML = "";
+          if (!list.length) {
+            body.className = "oh-empty";
+            body.textContent = "Chưa có lịch sử tài khoản";
+            return;
+          }
+          body.className = "";
+          var ul = document.createElement("div");
+          ul.className = "oh-list";
+          list.forEach(function (h) {
+            var row = document.createElement("div");
+            row.className = "oh-row";
+            var act = document.createElement("span");
+            act.className = "oh-change";
+            act.textContent = acctActionLabel(h);
+            row.appendChild(act);
+            var parts = [];
+            var t = acctHistTime(h);
+            if (t) parts.push(fmtDate(t));
+            var actor = acctHistActor(h);
+            if (actor) parts.push("bởi " + actor);
+            var reason = acctHistReason(h);
+            if (reason) parts.push("Lý do: " + reason);
+            if (parts.length) {
+              var meta = document.createElement("span");
+              meta.className = "oh-meta";
+              meta.textContent = parts.join(" · ");
+              row.appendChild(meta);
+            }
+            ul.appendChild(row);
+          });
+          body.appendChild(ul);
+        }).catch(function () {
+          body.className = "oh-empty";
+          body.textContent = "Chưa tải được lịch sử tài khoản.";
+        });
+        return box;
+      }
       function buildCustomerCard(c) {
+        var deleted = isCustDeleted(c);
+        var ban = custBanInfo(c);
         var card = document.createElement("div");
-        card.className = "customer-card";
+        card.className = "customer-card" + (deleted ? " is-deleted" : "");
         var verified = custVerified(c);
         var top = document.createElement("div");
         top.className = "customer-top";
@@ -4509,6 +4715,18 @@
         orderBadge.className = "badge badge-vis";
         orderBadge.textContent = custOrderCount(c) + " đơn hàng";
         top.appendChild(orderBadge);
+        if (ban) {
+          var banBadge = document.createElement("span");
+          banBadge.className = "badge badge-banned";
+          banBadge.textContent = "Đã cấm";
+          top.appendChild(banBadge);
+        }
+        if (deleted) {
+          var delBadge = document.createElement("span");
+          delBadge.className = "badge badge-deleted";
+          delBadge.textContent = "Đã xoá";
+          top.appendChild(delBadge);
+        }
         card.appendChild(top);
 
         var meta = document.createElement("div");
@@ -4593,8 +4811,117 @@
         orderWrap.appendChild(ov);
         meta.appendChild(orderWrap);
         card.appendChild(meta);
+
+        if (ban) {
+          var banMeta = document.createElement("p");
+          banMeta.className = "cust-acct-meta";
+          var banParts = [ban.permanent ? "Đã cấm vĩnh viễn" : ("Đã cấm tới " + fmtDate(c.banned_until))];
+          if (c.banned_reason) banParts.push("Lý do: " + c.banned_reason);
+          banMeta.textContent = banParts.join(" · ");
+          card.appendChild(banMeta);
+        }
+        if (deleted && (c.deleted_at || c.deleted_by_email)) {
+          var delMeta = document.createElement("p");
+          delMeta.className = "cust-acct-meta";
+          var delParts = [];
+          if (c.deleted_at) delParts.push("Đã xoá lúc " + fmtDate(c.deleted_at));
+          if (c.deleted_by_email) delParts.push("bởi " + c.deleted_by_email);
+          delMeta.textContent = delParts.join(" · ");
+          card.appendChild(delMeta);
+        }
+
+        var actions = document.createElement("div");
+        actions.className = "customer-actions";
+        if (deleted) {
+          var restoreBtn = document.createElement("button");
+          restoreBtn.className = "btn btn-pink btn-sm";
+          restoreBtn.type = "button";
+          restoreBtn.textContent = "Khôi phục";
+          restoreBtn.addEventListener("click", function () { restoreCustomer(c, restoreBtn); });
+          actions.appendChild(restoreBtn);
+        } else if (ban) {
+          var unbanBtn = document.createElement("button");
+          unbanBtn.className = "btn btn-pink btn-sm";
+          unbanBtn.type = "button";
+          unbanBtn.textContent = "Gỡ cấm";
+          unbanBtn.addEventListener("click", function () { unbanCustomer(c, unbanBtn); });
+          actions.appendChild(unbanBtn);
+          var delBtn2 = document.createElement("button");
+          delBtn2.className = "btn btn-danger btn-sm";
+          delBtn2.type = "button";
+          delBtn2.textContent = "Xoá tài khoản";
+          delBtn2.addEventListener("click", function () { askDeleteCustomer(c); });
+          actions.appendChild(delBtn2);
+        } else {
+          var banBtn = document.createElement("button");
+          banBtn.className = "btn btn-soft btn-sm";
+          banBtn.type = "button";
+          banBtn.textContent = "Cấm tài khoản";
+          banBtn.addEventListener("click", function () { askBanCustomer(c); });
+          actions.appendChild(banBtn);
+          var delBtn = document.createElement("button");
+          delBtn.className = "btn btn-danger btn-sm";
+          delBtn.type = "button";
+          delBtn.textContent = "Xoá tài khoản";
+          delBtn.addEventListener("click", function () { askDeleteCustomer(c); });
+          actions.appendChild(delBtn);
+        }
+        card.appendChild(actions);
         card.appendChild(buildCustomerTagRow(c));
+        card.appendChild(buildCustomerHistory(c));
         return card;
+      }
+
+      /* ---------- Thao tác cấm / gỡ cấm / xoá / khôi phục tài khoản ---------- */
+      function askBanCustomer(c) {
+        pendingCustBan = c;
+        showMsg($("custBanError"), "");
+        $("custBanTitle").textContent = "Cấm tài khoản " + (custName(c) || custEmail(c) || custPhone(c) || "");
+        $("custBanDuration").value = "7";
+        $("custBanReason").value = "";
+        $("custBanOverlay").hidden = false;
+        $("custBanCancel").focus();
+      }
+      function closeCustBan() { pendingCustBan = null; $("custBanOverlay").hidden = true; }
+      function unbanCustomer(c, btn) {
+        var id = custId(c);
+        if (!id) { toast("Không xác định được tài khoản."); return; }
+        btn.disabled = true; btn.textContent = "Đang gỡ cấm...";
+        restPatchProfile(id, { banned_until: null, banned_reason: null }).then(function () {
+          c.banned_until = null; c.banned_reason = null;
+          renderCustomers();
+          toast("Đã gỡ cấm tài khoản.");
+          logProfileHistory(id, "Gỡ cấm", "").catch(function () {
+            toast("Đã gỡ cấm nhưng chưa ghi được lịch sử tài khoản.");
+          });
+        }).catch(function (err) {
+          toast(friendlyError(err, "Gỡ cấm chưa thành công."));
+          btn.disabled = false; btn.textContent = "Gỡ cấm";
+        });
+      }
+      function askDeleteCustomer(c) {
+        pendingCustDelete = c;
+        showMsg($("custDeleteError"), "");
+        $("custDeleteText").textContent = "Bạn có chắc chắn muốn xoá tài khoản " + (custName(c) || custEmail(c) || custPhone(c) || "") + " không? Tài khoản sẽ ẩn khỏi danh sách thường và có thể khôi phục lại trong mục Đã xoá.";
+        $("custDeleteOverlay").hidden = false;
+        $("custDeleteCancel").focus();
+      }
+      function closeCustDelete() { pendingCustDelete = null; $("custDeleteOverlay").hidden = true; }
+      function restoreCustomer(c, btn) {
+        var id = custId(c);
+        if (!id) { toast("Không xác định được tài khoản."); return; }
+        btn.disabled = true; btn.textContent = "Đang khôi phục...";
+        restPatchProfile(id, { is_deleted: false, deleted_at: null, deleted_by_email: null }).then(function () {
+          c.is_deleted = false; c.deleted_at = null; c.deleted_by_email = null;
+          renderCustomers();
+          toast("Đã khôi phục tài khoản.");
+          logProfileHistory(id, "Khôi phục", "").catch(function () {
+            toast("Đã khôi phục nhưng chưa ghi được lịch sử tài khoản.");
+          });
+        }).catch(function (err) {
+          toast(friendlyError(err, "Khôi phục tài khoản chưa thành công."));
+          btn.disabled = false; btn.textContent = "Khôi phục";
+        });
       }
       function buildCustomerTagRow(c) {
         var section = document.createElement("div");
@@ -4677,6 +5004,63 @@
         return section;
       }
       if ($("customerSearch")) $("customerSearch").addEventListener("input", function () { renderCustomers(); });
+
+      /* ---------- Sự kiện form cấm và xác nhận xoá tài khoản ---------- */
+      if ($("custBanCancel")) $("custBanCancel").addEventListener("click", closeCustBan);
+      if ($("custBanOverlay")) $("custBanOverlay").addEventListener("click", function (e) { if (e.target === this) closeCustBan(); });
+      if ($("custBanOk")) $("custBanOk").addEventListener("click", function () {
+        if (!pendingCustBan) return;
+        var btn = this;
+        var target = pendingCustBan;
+        var id = custId(target);
+        if (!id) { showMsg($("custBanError"), "Không xác định được tài khoản để cấm."); return; }
+        var dur = $("custBanDuration").value;
+        var reason = $("custBanReason").value.trim();
+        var until = dur === "forever"
+          ? "9999-12-31T23:59:59.999Z"
+          : new Date(Date.now() + (Number(dur) || 7) * 86400000).toISOString();
+        btn.disabled = true; btn.textContent = "Đang lưu...";
+        restPatchProfile(id, { banned_until: until, banned_reason: reason || null }).then(function () {
+          target.banned_until = until;
+          target.banned_reason = reason || null;
+          closeCustBan();
+          renderCustomers();
+          toast(dur === "forever" ? "Đã cấm tài khoản vĩnh viễn." : "Đã cấm tài khoản tới " + fmtDate(until) + ".");
+          logProfileHistory(id, "Cấm", reason).catch(function () {
+            toast("Đã cấm nhưng chưa ghi được lịch sử tài khoản.");
+          });
+        }).catch(function (err) {
+          showMsg($("custBanError"), friendlyError(err, "Cấm tài khoản chưa thành công."));
+        }).finally(function () {
+          btn.disabled = false; btn.textContent = "Lưu cấm";
+        });
+      });
+      if ($("custDeleteCancel")) $("custDeleteCancel").addEventListener("click", closeCustDelete);
+      if ($("custDeleteOverlay")) $("custDeleteOverlay").addEventListener("click", function (e) { if (e.target === this) closeCustDelete(); });
+      if ($("custDeleteOk")) $("custDeleteOk").addEventListener("click", function () {
+        if (!pendingCustDelete) return;
+        var btn = this;
+        var target = pendingCustDelete;
+        var id = custId(target);
+        if (!id) { showMsg($("custDeleteError"), "Không xác định được tài khoản để xoá."); return; }
+        btn.disabled = true; btn.textContent = "Đang xoá...";
+        var patch = { is_deleted: true, deleted_at: new Date().toISOString(), deleted_by_email: adminEmailValue() || null };
+        restPatchProfile(id, patch).then(function () {
+          target.is_deleted = true;
+          target.deleted_at = patch.deleted_at;
+          target.deleted_by_email = patch.deleted_by_email;
+          closeCustDelete();
+          renderCustomers();
+          toast("Đã xoá tài khoản.");
+          logProfileHistory(id, "Xoá", "").catch(function () {
+            toast("Đã xoá nhưng chưa ghi được lịch sử tài khoản.");
+          });
+        }).catch(function (err) {
+          showMsg($("custDeleteError"), friendlyError(err, "Xoá tài khoản chưa thành công."));
+        }).finally(function () {
+          btn.disabled = false; btn.textContent = "Xoá tài khoản";
+        });
+      });
 
       function renderOrders() {
         var list = orders.filter(function (o) {
@@ -4959,6 +5343,7 @@
         });
       });
 
+      buildCustomerFilters();
       buildOrderFilters();
       initAuth();
     </script>
