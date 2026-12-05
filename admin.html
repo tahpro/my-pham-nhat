@@ -29,6 +29,9 @@
         --ok-bg: #E7F6EE;
         --warn: #9A6206;
         --warn-bg: #FFF3D6;
+        --admin: #7E22CE;
+        --admin-bg: #F3E8FF;
+        --admin-border: #C084FC;
         --danger: #C92A2A;
         --danger-bg: #FDECEC;
         --st-pending-bg: #FFF3D6;
@@ -79,6 +82,9 @@
           --ok-bg: #16281F;
           --warn: #FFC531;
           --warn-bg: #2C2413;
+          --admin: #D8B4FE;
+          --admin-bg: #3B1D5E;
+          --admin-border: #7E22CE;
           --danger: #FF8787;
           --danger-bg: #3A1D1D;
           --st-pending-bg: #3A2E0F;
@@ -198,6 +204,7 @@
       .badge-st-cancelled { background: var(--st-cancelled-bg); color: var(--st-cancelled-ink); border: 1px solid var(--st-cancelled-border); }
       .badge-verified { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok); }
       .badge-unverified { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--st-pending-border); }
+      .badge-admin { background: var(--admin-bg); color: var(--admin); border: 1px solid var(--admin-border); }
 
       /* Product rows */
       .prod-list { display: flex; flex-direction: column; gap: 10px; }
@@ -4612,6 +4619,18 @@
         var theirs = String(custEmail(c) || "").trim().toLowerCase();
         return !!mine && !!theirs && mine === theirs;
       }
+      /* Tài khoản này có phải quản trị không (để hiện nhãn "Admin" trên thẻ khách):
+         đúng khi cột is_admin của RPC admin_customer_list là true, hoặc cột
+         admin_role có giá trị (cap1/cap2). Tài khoản thường không có nhãn. */
+      function custIsAdminAccount(c) {
+        if (!c) return false;
+        if (custIsAdmin(c)) return true;
+        if ("admin_role" in c) {
+          var r = String(c.admin_role == null ? "" : c.admin_role).trim().toLowerCase();
+          if (r === "cap1" || r === "cap2") return true;
+        }
+        return false;
+      }
       /* Phân cấp quản trị: khách này có phải tài khoản admin cấp 1 không.
          Ưu tiên cột admin_role trong kết quả RPC admin_customer_list;
          nếu hàng chưa có cột đó (SQL cũ chưa chạy) thì dự phòng: cột
@@ -4646,6 +4665,13 @@
         return "";
       }
       function custCanDelete(c) { return custDeleteBlockReason(c) === ""; }
+      /* Chặn cấm tài khoản: người đang dùng là cấp 2 thì không cấm được
+         tài khoản admin cấp 1 (dùng đúng custIsCap1 như logic chặn xoá).
+         Cấp 1 cấm ai cũng được; cấp 2 vẫn cấm được cấp 2 khác và khách thường. */
+      function custCanBan(c) {
+        if (myAdminRole === "cap2" && custIsCap1(c)) return false;
+        return true;
+      }
       function custAddr(c) { return c.address || c.shipping_address || c.delivery_address || c.customer_address || c.full_address || c.dia_chi || c.dia_chi_giao_hang || ""; }
       function custCreated(c) { return c.created_at || c.registered_at || c.created || c.ngay_dang_ky || ""; }
       function custVerified(c) {
@@ -4865,6 +4891,12 @@
         orderBadge.className = "badge badge-vis";
         orderBadge.textContent = custOrderCount(c) + " đơn hàng";
         top.appendChild(orderBadge);
+        if (custIsAdminAccount(c)) {
+          var adminBadge = document.createElement("span");
+          adminBadge.className = "badge badge-admin";
+          adminBadge.textContent = "Admin";
+          top.appendChild(adminBadge);
+        }
         if (ban) {
           var banBadge = document.createElement("span");
           banBadge.className = "badge badge-banned";
@@ -5013,12 +5045,14 @@
             actions.appendChild(delBtn2);
           }
         } else {
-          var banBtn = document.createElement("button");
-          banBtn.className = "btn btn-soft btn-sm";
-          banBtn.type = "button";
-          banBtn.textContent = "Cấm tài khoản";
-          banBtn.addEventListener("click", function () { askBanCustomer(c); });
-          actions.appendChild(banBtn);
+          if (custCanBan(c)) {
+            var banBtn = document.createElement("button");
+            banBtn.className = "btn btn-soft btn-sm";
+            banBtn.type = "button";
+            banBtn.textContent = "Cấm tài khoản";
+            banBtn.addEventListener("click", function () { askBanCustomer(c); });
+            actions.appendChild(banBtn);
+          }
           if (custCanDelete(c)) {
             var delBtn = document.createElement("button");
             delBtn.className = "btn btn-danger btn-sm";
@@ -5029,13 +5063,17 @@
           }
         }
         card.appendChild(actions);
-        card.appendChild(buildCustomerTagRow(c));
+        // Tài khoản quản trị thì ẩn hẳn mục Tag khách hàng; khách thường giữ nguyên.
+        if (!custIsAdminAccount(c)) card.appendChild(buildCustomerTagRow(c));
         card.appendChild(buildCustomerHistory(c));
         return card;
       }
 
       /* ---------- Thao tác cấm / gỡ cấm / xoá / khôi phục tài khoản ---------- */
       function askBanCustomer(c) {
+        // Chặn ngay từ lúc mở hộp cấm: admin cấp 2 không cấm được
+        // tài khoản admin cấp 1.
+        if (!custCanBan(c)) { toast("Admin cấp 2 không được cấm tài khoản admin cấp 1."); return; }
         pendingCustBan = c;
         showMsg($("custBanError"), "");
         $("custBanTitle").textContent = "Cấm tài khoản " + (custName(c) || custEmail(c) || custPhone(c) || "");
