@@ -327,6 +327,12 @@
       .chip-st-delivered.active { background: var(--st-delivered-solid); border-color: var(--st-delivered-solid); color: var(--st-delivered-solid-ink); }
       .chip-st-cancelled { background: var(--st-cancelled-bg); border-color: var(--st-cancelled-border); color: var(--st-cancelled-ink); }
       .chip-st-cancelled.active { background: var(--st-cancelled-solid); border-color: var(--st-cancelled-solid); color: var(--st-cancelled-solid-ink); }
+      .chip-deleted { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
+      .chip-deleted.active { background: var(--danger); border-color: var(--danger); color: #fff; }
+      .badge-deleted { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger); }
+      .order-card.is-deleted { border-color: var(--danger); background: color-mix(in srgb, var(--surface) 92%, var(--danger-bg)); }
+      .order-deleted-meta { font-size: .86rem; font-weight: 600; color: var(--danger); background: var(--danger-bg); border-radius: 10px; padding: 8px 11px; margin: 8px 0 2px; }
+      .order-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
 
       .empty-box { background: var(--pink-bg); border: 1.5px dashed var(--pink-mid); border-radius: var(--radius); padding: 26px 18px; text-align: center; color: var(--ink-soft); font-weight: 600; }
       .loading-box { text-align: center; padding: 30px 10px; color: var(--ink-soft); font-weight: 600; }
@@ -945,6 +951,18 @@
       </div>
     </div>
 
+    <!-- ============ ORDER DELETE CONFIRM (xoá mềm) ============ -->
+    <div class="overlay" id="orderDeleteOverlay" hidden>
+      <div class="confirm-box" role="dialog" aria-modal="true" aria-labelledby="orderDeleteText">
+        <p id="orderDeleteText">Bạn có chắc chắn muốn xoá đơn này không?</p>
+        <div class="msg msg-error" id="orderDeleteError" role="alert" hidden></div>
+        <div class="confirm-actions">
+          <button class="btn btn-ghost" type="button" id="orderDeleteCancel">Giữ lại</button>
+          <button class="btn btn-danger" type="button" id="orderDeleteOk">Xoá đơn</button>
+        </div>
+      </div>
+    </div>
+
     <!-- ============ VIDEO FORM ============ -->
     <div class="overlay" id="videoOverlay" hidden>
       <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="videoFormTitle">
@@ -1312,6 +1330,7 @@
       var pendingDelete = null;    // sản phẩm chờ xác nhận xoá
       var pendingImageFile = null; // file ảnh đã chọn trong form
       var orderFilter = "all";
+      var pendingOrderDelete = null; // đơn chờ xác nhận xoá mềm
       var videos = [];
       var videoFolders = [];
       var pendingFolderDelete = null; // thư mục chờ xác nhận xoá
@@ -4078,15 +4097,24 @@
       function iQty(it) { return it.quantity != null ? it.quantity : (it.qty != null ? it.qty : 1); }
       function iPrice(it) { return it.price_vnd != null ? it.price_vnd : it.price; }
 
+      function isOrderDeleted(o) { return !!(o && o.is_deleted === true); }
+      function adminEmailValue() {
+        if (currentUser && currentUser.email) return currentUser.email;
+        if (session && session.user && session.user.email) return session.user.email;
+        var el = $("adminEmail");
+        return el ? String(el.textContent || "").trim() : "";
+      }
+
       function buildOrderFilters() {
         var box = $("orderFilters");
         box.innerHTML = "";
         var defs = [{ v: "all", t: "Tất cả" }].concat(ORDER_STATUSES.map(function (s) { return { v: s, t: s }; }));
+        defs.push({ v: "deleted", t: "Đã xoá" });
         defs.forEach(function (d) {
           var b = document.createElement("button");
           b.type = "button";
-          var key = d.v === "all" ? "" : orderStatusKey(d.v);
-          b.className = "chip" + (key ? " chip-st-" + key : "") + (orderFilter === d.v ? " active" : "");
+          var key = (d.v === "all" || d.v === "deleted") ? "" : orderStatusKey(d.v);
+          b.className = "chip" + (key ? " chip-st-" + key : "") + (d.v === "deleted" ? " chip-deleted" : "") + (orderFilter === d.v ? " active" : "");
           b.textContent = d.t;
           b.addEventListener("click", function () { orderFilter = d.v; buildOrderFilters(); renderOrders(); });
           box.appendChild(b);
@@ -4109,22 +4137,28 @@
       }
 
       function renderOrders() {
-        var list = orders.filter(function (o) { return orderFilter === "all" || (o.status || "Chờ xác nhận") === orderFilter; });
+        var list = orders.filter(function (o) {
+          if (orderFilter === "deleted") return isOrderDeleted(o);
+          if (isOrderDeleted(o)) return false;
+          return orderFilter === "all" || (o.status || "Chờ xác nhận") === orderFilter;
+        });
         $("orderCount").textContent = orders.length ? (list.length + " / " + orders.length + " đơn") : "";
         var box = $("orderList");
         box.innerHTML = "";
         list.forEach(function (o) { box.appendChild(buildOrderCard(o)); });
+        $("orderEmpty").textContent = orderFilter === "deleted" ? "Chưa có đơn hàng nào đã xoá." : "Chưa có đơn hàng nào ở trạng thái này.";
         $("orderEmpty").hidden = list.length !== 0;
       }
 
       function buildOrderCard(o) {
+        var deleted = isOrderDeleted(o);
         var card = document.createElement("div");
-        card.className = "order-card";
+        card.className = "order-card" + (deleted ? " is-deleted" : "");
         var status = o.status || "Chờ xác nhận";
         var top = document.createElement("div");
         top.className = "order-top";
         var statusKey = orderStatusKey(status);
-        top.innerHTML = '<span class="order-code"></span><span class="order-date"></span><span class="badge ' + (statusKey ? "badge-st-" + statusKey : "badge-vis") + '"></span>';
+        top.innerHTML = '<span class="order-code"></span><span class="order-date"></span><span class="badge ' + (statusKey ? "badge-st-" + statusKey : "badge-vis") + '"></span>' + (deleted ? '<span class="badge badge-deleted">Đã xoá</span>' : '');
         top.querySelector(".order-code").textContent = "Đơn " + oCode(o);
         top.querySelector(".order-date").textContent = fmtDate(o.created_at);
         top.querySelector(".badge").textContent = status;
@@ -4149,6 +4183,15 @@
           note.className = "order-addr";
           note.textContent = "Ghi chú: " + o.note;
           card.appendChild(note);
+        }
+        if (deleted && (o.deleted_at || o.deleted_by_email)) {
+          var delMeta = document.createElement("p");
+          delMeta.className = "order-deleted-meta";
+          var delParts = [];
+          if (o.deleted_at) delParts.push("Đã xoá lúc " + fmtDate(o.deleted_at));
+          if (o.deleted_by_email) delParts.push("bởi " + o.deleted_by_email);
+          delMeta.textContent = delParts.join(" · ");
+          card.appendChild(delMeta);
         }
 
         var itemsBox = document.createElement("div");
@@ -4229,6 +4272,37 @@
         saved.hidden = true;
         foot.appendChild(saved);
         card.appendChild(foot);
+
+        var actions = document.createElement("div");
+        actions.className = "order-actions";
+        if (!deleted) {
+          var delBtn = document.createElement("button");
+          delBtn.className = "btn btn-danger btn-sm";
+          delBtn.type = "button";
+          delBtn.textContent = "Xoá đơn";
+          delBtn.addEventListener("click", function () { askDeleteOrder(o); });
+          actions.appendChild(delBtn);
+        } else {
+          var restoreBtn = document.createElement("button");
+          restoreBtn.className = "btn btn-pink btn-sm";
+          restoreBtn.type = "button";
+          restoreBtn.textContent = "Khôi phục";
+          restoreBtn.addEventListener("click", function () {
+            restoreBtn.disabled = true; restoreBtn.textContent = "Đang khôi phục...";
+            restUpdateOrder(o.id, { is_deleted: false, deleted_at: null, deleted_by_email: null }).then(function () {
+              for (var i = 0; i < orders.length; i++) {
+                if (orders[i].id === o.id) { orders[i].is_deleted = false; orders[i].deleted_at = null; orders[i].deleted_by_email = null; }
+              }
+              renderOrders();
+              toast("Đã khôi phục đơn " + oCode(o) + ".");
+            }).catch(function (err) {
+              toast(friendlyError(err, "Khôi phục đơn chưa thành công."));
+              restoreBtn.disabled = false; restoreBtn.textContent = "Khôi phục";
+            });
+          });
+          actions.appendChild(restoreBtn);
+        }
+        card.appendChild(actions);
 
         var histBox = document.createElement("div");
         histBox.className = "order-history";
@@ -4311,6 +4385,37 @@
         });
         return card;
       }
+
+      /* ---------- Xoá mềm đơn hàng ---------- */
+      function askDeleteOrder(o) {
+        pendingOrderDelete = o;
+        showMsg($("orderDeleteError"), "");
+        $("orderDeleteText").textContent = "Bạn có chắc chắn muốn xoá đơn " + oCode(o) + " không? Đơn sẽ ẩn khỏi danh sách thường và có thể khôi phục lại trong mục Đã xoá.";
+        $("orderDeleteOverlay").hidden = false;
+        $("orderDeleteCancel").focus();
+      }
+      function closeOrderDelete() { pendingOrderDelete = null; $("orderDeleteOverlay").hidden = true; }
+      $("orderDeleteCancel").addEventListener("click", closeOrderDelete);
+      $("orderDeleteOverlay").addEventListener("click", function (e) { if (e.target === this) closeOrderDelete(); });
+      $("orderDeleteOk").addEventListener("click", function () {
+        if (!pendingOrderDelete) return;
+        var btn = this;
+        var target = pendingOrderDelete;
+        btn.disabled = true; btn.textContent = "Đang xoá...";
+        var patch = { is_deleted: true, deleted_at: new Date().toISOString(), deleted_by_email: adminEmailValue() || null };
+        restUpdateOrder(target.id, patch).then(function () {
+          for (var i = 0; i < orders.length; i++) {
+            if (orders[i].id === target.id) { orders[i].is_deleted = true; orders[i].deleted_at = patch.deleted_at; orders[i].deleted_by_email = patch.deleted_by_email; }
+          }
+          closeOrderDelete();
+          renderOrders();
+          toast("Đã xoá đơn " + oCode(target) + ".");
+        }).catch(function (err) {
+          showMsg($("orderDeleteError"), friendlyError(err, "Xoá đơn chưa thành công."));
+        }).finally(function () {
+          btn.disabled = false; btn.textContent = "Xoá đơn";
+        });
+      });
 
       buildOrderFilters();
       initAuth();

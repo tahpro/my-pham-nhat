@@ -5618,9 +5618,9 @@
         loading.className = "orders-empty";
         loading.textContent = "Đang tải đơn hàng của nàng...";
         box.appendChild(loading);
-        sb.from("orders").select("*, order_items(*)").eq("user_id", currentUser.id).order("created_at", { ascending: false }).then(function (res) {
+        sb.from("orders").select("*, order_items(*)").eq("user_id", currentUser.id).neq("is_deleted", true).order("created_at", { ascending: false }).then(function (res) {
           if (res.error) throw res.error;
-          var orders = res.data || [];
+          var orders = (res.data || []).filter(function (o) { return !(o && (o.is_deleted === true || o.is_deleted === "true")); });
           var byOrder = {};
           orders.forEach(function (o) { byOrder[o.id] = o.order_items || []; });
           renderOrders(orders, byOrder);
@@ -5628,7 +5628,7 @@
           // Fallback: doc rieng bang orders roi order_items neu quan he nhung khong doc duoc
           sb.from("orders").select("*").eq("user_id", currentUser.id).order("created_at", { ascending: false }).then(function (res2) {
             if (res2.error) throw res2.error;
-            var orders = res2.data || [];
+            var orders = (res2.data || []).filter(function (o) { return !(o && (o.is_deleted === true || o.is_deleted === "true")); });
             if (!orders.length) { renderOrders([], {}); return; }
             var ids = orders.map(function (o) { return o.id; });
             sb.from("order_items").select("*").in("order_id", ids).then(function (res3) {
