@@ -1499,6 +1499,7 @@
       var editingId = null;        // id sản phẩm đang sửa, null = đang thêm mới
       var editingProduct = null;   // sản phẩm đang sửa (để giữ lại các khóa phụ trong details khi lưu)
       var currentUser = null;      // tài khoản admin đang đăng nhập (dùng cho created_by)
+      var myAdminRole = "cap1";    // cấp của admin đang đăng nhập: "cap1" | "cap2" (mặc định cap1 khi chưa rõ)
       var pendingDelete = null;    // sản phẩm chờ xác nhận xoá
       var pendingImageFile = null; // file ảnh đã chọn trong form
       var orderFilter = "all";
@@ -1701,6 +1702,26 @@
       }
       function rpcIsAdmin() {
         return sbFetch("/rest/v1/rpc/is_admin", { method: "POST", json: {} });
+      }
+      function rpcAdminMyRole() {
+        return sbFetch("/rest/v1/rpc/admin_my_role", { method: "POST", json: {} });
+      }
+      /* Đọc cấp của admin đang đăng nhập ('cap1' | 'cap2') và lưu lại
+         dùng cho cả phiên. Hàm chưa có trên máy chủ (Bao chưa chạy file
+         SQL mới, máy chủ trả 404 / PGRST202) hoặc lỗi mạng thì mặc định
+         'cap1' để không khoá nhầm quyền cũ. */
+      function loadMyAdminRole() {
+        return rpcAdminMyRole().then(function (data) {
+          var raw = data;
+          if (Array.isArray(raw)) raw = raw.length ? raw[0] : null;
+          if (raw && typeof raw === "object") raw = raw.admin_my_role || raw.admin_role || raw.role || "";
+          var v = String(raw == null ? "" : raw).trim().toLowerCase();
+          myAdminRole = v === "cap2" ? "cap2" : "cap1";
+          return myAdminRole;
+        }).catch(function () {
+          myAdminRole = "cap1";
+          return myAdminRole;
+        });
       }
       function rpcAdminCustomerList() {
         return sbFetch("/rest/v1/rpc/admin_customer_list", { method: "POST", json: {} });
@@ -1921,11 +1942,15 @@
         return rpcIsAdmin().then(function (isAdmin) {
           if (isAdmin === true) {
             currentUser = user || null;
-            showAdmin(user && user.email);
-            loadProducts();
-            loadOrders();
-            loadCombos();
-            return true;
+            // Biết cấp của admin đang dùng (cap1/cap2) trước khi hiện
+            // trang, để tab Khách hàng ẩn đúng nút xoá ngay từ đầu.
+            return loadMyAdminRole().then(function () {
+              showAdmin(user && user.email);
+              loadProducts();
+              loadOrders();
+              loadCombos();
+              return true;
+            });
           }
           showMsg($("loginError"), "Tài khoản này không có quyền quản trị.");
           return authSignOut().then(function () { showLogin(); return false; });
@@ -1988,7 +2013,7 @@
 
       $("logoutBtn").addEventListener("click", function () {
         authSignOut().then(function () {
-          products = []; orders = []; customers = []; currentUser = null;
+          products = []; orders = []; customers = []; currentUser = null; myAdminRole = "cap1";
           showLogin();
           toast("Đã đăng xuất.");
         });
@@ -4587,6 +4612,40 @@
         var theirs = String(custEmail(c) || "").trim().toLowerCase();
         return !!mine && !!theirs && mine === theirs;
       }
+      /* Phân cấp quản trị: khách này có phải tài khoản admin cấp 1 không.
+         Ưu tiên cột admin_role trong kết quả RPC admin_customer_list;
+         nếu hàng chưa có cột đó (SQL cũ chưa chạy) thì dự phòng: cột
+         is_admin đúng và email trùng email admin đang đăng nhập thì
+         coi là cấp 1. */
+      function custIsCap1(c) {
+        if (!c) return false;
+        if ("admin_role" in c) {
+          return String(c.admin_role == null ? "" : c.admin_role).trim().toLowerCase() === "cap1";
+        }
+        var flag = c.is_admin;
+        var isAdmin = flag === true || flag === 1 || (typeof flag === "string" && /^(true|t|yes|1)$/i.test(flag.trim()));
+        if (!isAdmin) return false;
+        var mine = String(adminEmailValue() || "").trim().toLowerCase();
+        var theirs = String(custEmail(c) || "").trim().toLowerCase();
+        return !!mine && !!theirs && mine === theirs;
+      }
+      // Khách này có phải chính tài khoản admin đang đăng nhập không.
+      function custIsSelf(c) {
+        if (!c) return false;
+        if (currentUser && currentUser.id && custId(c) && String(custId(c)) === String(currentUser.id)) return true;
+        var mine = String(adminEmailValue() || "").trim().toLowerCase();
+        var theirs = String(custEmail(c) || "").trim().toLowerCase();
+        return !!mine && !!theirs && mine === theirs;
+      }
+      /* Lý do chặn xoá tài khoản này: "" = được xoá; "self" = chính
+         mình (không ai xoá được chính mình); "cap1" = người đang dùng
+         là cấp 2 còn tài khoản này là cấp 1. */
+      function custDeleteBlockReason(c) {
+        if (custIsSelf(c)) return "self";
+        if (myAdminRole === "cap2" && custIsCap1(c)) return "cap1";
+        return "";
+      }
+      function custCanDelete(c) { return custDeleteBlockReason(c) === ""; }
       function custAddr(c) { return c.address || c.shipping_address || c.delivery_address || c.customer_address || c.full_address || c.dia_chi || c.dia_chi_giao_hang || ""; }
       function custCreated(c) { return c.created_at || c.registered_at || c.created || c.ngay_dang_ky || ""; }
       function custVerified(c) {
@@ -4930,12 +4989,14 @@
           restoreBtn.textContent = "Khôi phục";
           restoreBtn.addEventListener("click", function () { restoreCustomer(c, restoreBtn); });
           actions.appendChild(restoreBtn);
-          var hardBtn = document.createElement("button");
-          hardBtn.className = "btn btn-danger btn-sm";
-          hardBtn.type = "button";
-          hardBtn.textContent = "Xoá vĩnh viễn";
-          hardBtn.addEventListener("click", function () { askHardDeleteCustomer(c); });
-          actions.appendChild(hardBtn);
+          if (custCanDelete(c)) {
+            var hardBtn = document.createElement("button");
+            hardBtn.className = "btn btn-danger btn-sm";
+            hardBtn.type = "button";
+            hardBtn.textContent = "Xoá vĩnh viễn";
+            hardBtn.addEventListener("click", function () { askHardDeleteCustomer(c); });
+            actions.appendChild(hardBtn);
+          }
         } else if (ban) {
           var unbanBtn = document.createElement("button");
           unbanBtn.className = "btn btn-pink btn-sm";
@@ -4943,7 +5004,7 @@
           unbanBtn.textContent = "Gỡ cấm";
           unbanBtn.addEventListener("click", function () { unbanCustomer(c, unbanBtn); });
           actions.appendChild(unbanBtn);
-          if (!custIsAdmin(c)) {
+          if (custCanDelete(c)) {
             var delBtn2 = document.createElement("button");
             delBtn2.className = "btn btn-danger btn-sm";
             delBtn2.type = "button";
@@ -4958,7 +5019,7 @@
           banBtn.textContent = "Cấm tài khoản";
           banBtn.addEventListener("click", function () { askBanCustomer(c); });
           actions.appendChild(banBtn);
-          if (!custIsAdmin(c)) {
+          if (custCanDelete(c)) {
             var delBtn = document.createElement("button");
             delBtn.className = "btn btn-danger btn-sm";
             delBtn.type = "button";
@@ -5001,8 +5062,11 @@
         });
       }
       function askDeleteCustomer(c) {
-        // Tài khoản quản trị không được xoá: chặn ngay từ lúc mở hộp xác nhận
-        if (custIsAdmin(c)) { toast("Không thể xoá tài khoản quản trị."); return; }
+        // Chặn ngay từ lúc mở hộp xác nhận: không ai xoá được chính
+        // mình; admin cấp 2 không xoá được tài khoản admin cấp 1.
+        var blockReason = custDeleteBlockReason(c);
+        if (blockReason === "self") { toast("Không thể xoá tài khoản của chính mình."); return; }
+        if (blockReason === "cap1") { toast("Admin cấp 2 không được xoá tài khoản admin cấp 1."); return; }
         pendingCustDelete = c;
         showMsg($("custDeleteError"), "");
         $("custDeleteText").textContent = "Bạn có chắc chắn muốn xoá tài khoản " + (custName(c) || custEmail(c) || custPhone(c) || "") + " không? Tài khoản sẽ ẩn khỏi danh sách thường và có thể khôi phục lại trong mục Đã xoá.";
@@ -5187,6 +5251,12 @@
         }
       }
       function askHardDeleteCustomer(c) {
+        // Chặn ngay từ lúc mở hộp xác nhận, giống xoá mềm ở trên:
+        // không ai xoá được chính mình; admin cấp 2 không xoá được
+        // tài khoản admin cấp 1.
+        var blockReason = custDeleteBlockReason(c);
+        if (blockReason === "self") { toast("Không thể xoá tài khoản của chính mình."); return; }
+        if (blockReason === "cap1") { toast("Admin cấp 2 không được xoá tài khoản admin cấp 1."); return; }
         pendingCustHardDelete = c;
         showMsg($("custHardError"), "");
         $("custHardInput").value = "";
