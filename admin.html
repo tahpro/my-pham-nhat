@@ -370,6 +370,17 @@
       .cust-history .oh-title { font-size: .86rem; font-weight: 800; margin-bottom: 7px; }
       .ban-form .field { display: block; margin-bottom: 12px; }
 
+      /* Hộp xác nhận xoá vĩnh viễn (đơn hàng và tài khoản khách) */
+      .hard-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+      .hard-head h3 { font-size: 1.15rem; font-weight: 900; flex: 1; color: var(--danger); }
+      .hard-warn { background: var(--danger-bg); color: var(--danger); border-radius: 12px; padding: 12px 14px; font-size: .92rem; font-weight: 600; line-height: 1.55; }
+      .hard-target { font-size: .88rem; color: var(--ink-soft); margin: -6px 0 2px; overflow-wrap: anywhere; }
+      .hard-target b { color: var(--ink); }
+      .hard-hint { font-size: .84rem; font-weight: 600; color: var(--ink-soft); margin: 0 0 14px; min-height: 1.2em; }
+      .hard-hint.bad { color: var(--danger); }
+      .hard-hint.ok { color: var(--ok); }
+      .btn-hard-confirm:disabled { cursor: not-allowed; }
+
       .empty-box { background: var(--pink-bg); border: 1.5px dashed var(--pink-mid); border-radius: var(--radius); padding: 26px 18px; text-align: center; color: var(--ink-soft); font-weight: 600; }
       .loading-box { text-align: center; padding: 30px 10px; color: var(--ink-soft); font-weight: 600; }
 
@@ -1037,6 +1048,30 @@
       </div>
     </div>
 
+    <!-- ============ ORDER HARD DELETE CONFIRM (xoá vĩnh viễn đơn) ============ -->
+    <div class="overlay" id="orderHardOverlay" hidden>
+      <div class="confirm-box" role="dialog" aria-modal="true" aria-labelledby="orderHardTitle">
+        <div class="hard-head">
+          <h3 id="orderHardTitle">Xoá vĩnh viễn đơn hàng</h3>
+          <button class="icon-btn" type="button" id="orderHardClose" aria-label="Đóng hộp xoá vĩnh viễn đơn">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <p class="hard-warn">Cảnh báo: xoá vĩnh viễn sẽ xoá hẳn đơn hàng này cùng các món trong đơn và lịch sử trạng thái của đơn. Thao tác này không thể khôi phục.</p>
+        <label class="field">
+          <span>Nhập mã đơn để xác nhận</span>
+          <input type="text" id="orderHardInput" autocomplete="off" placeholder="Ví dụ: 6170edbe (không cần dấu #)" />
+        </label>
+        <div class="hard-target">Mã đơn cần nhập: <b id="orderHardTarget"></b></div>
+        <div class="hard-hint" id="orderHardHint"></div>
+        <div class="msg msg-error" id="orderHardError" role="alert" hidden></div>
+        <div class="confirm-actions">
+          <button class="btn btn-ghost" type="button" id="orderHardCancel">Huỷ</button>
+          <button class="btn btn-danger btn-hard-confirm" type="button" id="orderHardOk" disabled>Xoá vĩnh viễn</button>
+        </div>
+      </div>
+    </div>
+
     <!-- ============ CUSTOMER BAN FORM (cấm tài khoản) ============ -->
     <div class="overlay" id="custBanOverlay" hidden>
       <div class="confirm-box ban-form" role="dialog" aria-modal="true" aria-labelledby="custBanTitle">
@@ -1071,6 +1106,30 @@
         <div class="confirm-actions">
           <button class="btn btn-ghost" type="button" id="custDeleteCancel">Giữ lại</button>
           <button class="btn btn-danger" type="button" id="custDeleteOk">Xoá tài khoản</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ CUSTOMER HARD DELETE CONFIRM (xoá vĩnh viễn tài khoản) ============ -->
+    <div class="overlay" id="custHardOverlay" hidden>
+      <div class="confirm-box" role="dialog" aria-modal="true" aria-labelledby="custHardTitle">
+        <div class="hard-head">
+          <h3 id="custHardTitle">Xoá vĩnh viễn tài khoản</h3>
+          <button class="icon-btn" type="button" id="custHardClose" aria-label="Đóng hộp xoá vĩnh viễn tài khoản">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <p class="hard-warn">Cảnh báo: xoá vĩnh viễn sẽ xoá hẳn tài khoản đăng nhập và hồ sơ của khách này. Đơn hàng và lịch sử của khách đó cũng mất theo. Thao tác này không thể khôi phục.</p>
+        <label class="field">
+          <span>Nhập email của tài khoản để xác nhận</span>
+          <input type="email" id="custHardInput" autocomplete="off" placeholder="Nhập đúng email của tài khoản" />
+        </label>
+        <div class="hard-target">Email cần nhập: <b id="custHardTarget"></b></div>
+        <div class="hard-hint" id="custHardHint"></div>
+        <div class="msg msg-error" id="custHardError" role="alert" hidden></div>
+        <div class="confirm-actions">
+          <button class="btn btn-ghost" type="button" id="custHardCancel">Huỷ</button>
+          <button class="btn btn-danger btn-hard-confirm" type="button" id="custHardOk" disabled>Xoá vĩnh viễn</button>
         </div>
       </div>
     </div>
@@ -1447,6 +1506,8 @@
       var customerFilter = "all";    // lọc tab Khách hàng: "all" | "deleted"
       var pendingCustBan = null;     // khách chờ cấm tài khoản
       var pendingCustDelete = null;  // khách chờ xác nhận xoá mềm tài khoản
+      var pendingCustHardDelete = null;  // khách chờ xác nhận xoá vĩnh viễn
+      var pendingOrderHardDelete = null; // đơn chờ xác nhận xoá vĩnh viễn
       var videos = [];
       var videoFolders = [];
       var pendingFolderDelete = null; // thư mục chờ xác nhận xoá
@@ -1643,6 +1704,22 @@
       }
       function rpcAdminCustomerList() {
         return sbFetch("/rest/v1/rpc/admin_customer_list", { method: "POST", json: {} });
+      }
+      /* Xoá vĩnh viễn: hàm RPC trên máy chủ tự kiểm tra quyền admin rồi
+         mới xoá hẳn. Nếu Bao chưa chạy file SQL tạo 2 hàm này, máy chủ
+         trả lỗi 404 / PGRST202 nên trang báo thân thiện bên dưới. */
+      function rpcHardDeleteCustomer(profileId) {
+        return sbFetch("/rest/v1/rpc/admin_hard_delete_customer", { method: "POST", json: { p_profile_id: profileId } });
+      }
+      function rpcHardDeleteOrder(orderId) {
+        return sbFetch("/rest/v1/rpc/admin_hard_delete_order", { method: "POST", json: { p_order_id: orderId } });
+      }
+      function hardDeleteError(err, fallback) {
+        var m = (err && err.message) ? String(err.message) : "";
+        if ((err && err.status === 404) || /PGRST202|could not find the function/i.test(m)) {
+          return "Chức năng xoá vĩnh viễn chưa sẵn sàng trên máy chủ. Cần chạy file SQL xoá vĩnh viễn trước rồi thử lại.";
+        }
+        return friendlyError(err, fallback);
       }
       function restGetProfileTags() {
         return sbFetch("/rest/v1/profiles?select=id,tags");
@@ -4839,6 +4916,12 @@
           restoreBtn.textContent = "Khôi phục";
           restoreBtn.addEventListener("click", function () { restoreCustomer(c, restoreBtn); });
           actions.appendChild(restoreBtn);
+          var hardBtn = document.createElement("button");
+          hardBtn.className = "btn btn-danger btn-sm";
+          hardBtn.type = "button";
+          hardBtn.textContent = "Xoá vĩnh viễn";
+          hardBtn.addEventListener("click", function () { askHardDeleteCustomer(c); });
+          actions.appendChild(hardBtn);
         } else if (ban) {
           var unbanBtn = document.createElement("button");
           unbanBtn.className = "btn btn-pink btn-sm";
@@ -5062,6 +5145,59 @@
         });
       });
 
+      /* ---------- Xoá vĩnh viễn tài khoản khách (chỉ trong mục Đã xoá) ---------- */
+      function refreshCustHardState() {
+        var expected = pendingCustHardDelete ? String(custEmail(pendingCustHardDelete) || "").trim().toLowerCase() : "";
+        var val = $("custHardInput").value.trim().toLowerCase();
+        var ok = !!expected && val === expected;
+        $("custHardOk").disabled = !ok;
+        var hint = $("custHardHint");
+        if (!expected) {
+          hint.textContent = "Tài khoản này chưa có email nên chưa xoá vĩnh viễn được.";
+          hint.className = "hard-hint bad";
+        } else if (!val) {
+          hint.textContent = "Nhập đúng email của tài khoản này để bật nút Xoá vĩnh viễn.";
+          hint.className = "hard-hint";
+        } else if (!ok) {
+          hint.textContent = "Email chưa khớp. Nhập đúng email của tài khoản này để tiếp tục.";
+          hint.className = "hard-hint bad";
+        } else {
+          hint.textContent = "Email đã khớp, có thể xoá vĩnh viễn.";
+          hint.className = "hard-hint ok";
+        }
+      }
+      function askHardDeleteCustomer(c) {
+        pendingCustHardDelete = c;
+        showMsg($("custHardError"), "");
+        $("custHardInput").value = "";
+        $("custHardTarget").textContent = custEmail(c) || "(chưa có email)";
+        refreshCustHardState();
+        $("custHardOverlay").hidden = false;
+        $("custHardInput").focus();
+      }
+      function closeCustHardDelete() { pendingCustHardDelete = null; $("custHardOverlay").hidden = true; }
+      if ($("custHardCancel")) $("custHardCancel").addEventListener("click", closeCustHardDelete);
+      if ($("custHardClose")) $("custHardClose").addEventListener("click", closeCustHardDelete);
+      if ($("custHardOverlay")) $("custHardOverlay").addEventListener("click", function (e) { if (e.target === this) closeCustHardDelete(); });
+      if ($("custHardInput")) $("custHardInput").addEventListener("input", refreshCustHardState);
+      if ($("custHardOk")) $("custHardOk").addEventListener("click", function () {
+        if (!pendingCustHardDelete) return;
+        var btn = this;
+        var target = pendingCustHardDelete;
+        var id = custId(target);
+        if (!id) { showMsg($("custHardError"), "Không xác định được tài khoản để xoá."); return; }
+        btn.disabled = true; btn.textContent = "Đang xoá...";
+        rpcHardDeleteCustomer(id).then(function () {
+          closeCustHardDelete();
+          loadCustomers();
+          toast("Đã xoá vĩnh viễn tài khoản.");
+        }).catch(function (err) {
+          showMsg($("custHardError"), hardDeleteError(err, "Xoá vĩnh viễn chưa thành công."));
+          btn.textContent = "Xoá vĩnh viễn";
+          refreshCustHardState();
+        });
+      });
+
       function renderOrders() {
         var list = orders.filter(function (o) {
           if (orderFilter === "deleted") return isOrderDeleted(o);
@@ -5227,6 +5363,12 @@
             });
           });
           actions.appendChild(restoreBtn);
+          var hardBtn = document.createElement("button");
+          hardBtn.className = "btn btn-danger btn-sm";
+          hardBtn.type = "button";
+          hardBtn.textContent = "Xoá vĩnh viễn";
+          hardBtn.addEventListener("click", function () { askHardDeleteOrder(o); });
+          actions.appendChild(hardBtn);
         }
         card.appendChild(actions);
 
@@ -5312,6 +5454,36 @@
         return card;
       }
 
+      /* ---------- Xoá vĩnh viễn đơn hàng (chỉ trong mục Đã xoá) ---------- */
+      function orderHardCode(o) { return String(oCode(o) || "").replace(/^#+/, "").trim().toLowerCase(); }
+      function refreshOrderHardState() {
+        var expected = pendingOrderHardDelete ? orderHardCode(pendingOrderHardDelete) : "";
+        var val = $("orderHardInput").value.replace(/^#+/, "").trim().toLowerCase();
+        var ok = !!expected && val === expected;
+        $("orderHardOk").disabled = !ok;
+        var hint = $("orderHardHint");
+        if (!val) {
+          hint.textContent = "Nhập đúng mã đơn đang hiển thị trên thẻ (không cần dấu #) để bật nút Xoá vĩnh viễn.";
+          hint.className = "hard-hint";
+        } else if (!ok) {
+          hint.textContent = "Mã đơn chưa khớp. Nhập đúng mã đơn để tiếp tục.";
+          hint.className = "hard-hint bad";
+        } else {
+          hint.textContent = "Mã đơn đã khớp, có thể xoá vĩnh viễn.";
+          hint.className = "hard-hint ok";
+        }
+      }
+      function askHardDeleteOrder(o) {
+        pendingOrderHardDelete = o;
+        showMsg($("orderHardError"), "");
+        $("orderHardInput").value = "";
+        $("orderHardTarget").textContent = oCode(o);
+        refreshOrderHardState();
+        $("orderHardOverlay").hidden = false;
+        $("orderHardInput").focus();
+      }
+      function closeOrderHardDelete() { pendingOrderHardDelete = null; $("orderHardOverlay").hidden = true; }
+
       /* ---------- Xoá mềm đơn hàng ---------- */
       function askDeleteOrder(o) {
         pendingOrderDelete = o;
@@ -5340,6 +5512,27 @@
           showMsg($("orderDeleteError"), friendlyError(err, "Xoá đơn chưa thành công."));
         }).finally(function () {
           btn.disabled = false; btn.textContent = "Xoá đơn";
+        });
+      });
+
+      /* ---------- Sự kiện hộp xoá vĩnh viễn đơn hàng ---------- */
+      $("orderHardCancel").addEventListener("click", closeOrderHardDelete);
+      $("orderHardClose").addEventListener("click", closeOrderHardDelete);
+      $("orderHardOverlay").addEventListener("click", function (e) { if (e.target === this) closeOrderHardDelete(); });
+      $("orderHardInput").addEventListener("input", refreshOrderHardState);
+      $("orderHardOk").addEventListener("click", function () {
+        if (!pendingOrderHardDelete) return;
+        var btn = this;
+        var target = pendingOrderHardDelete;
+        btn.disabled = true; btn.textContent = "Đang xoá...";
+        rpcHardDeleteOrder(target.id).then(function () {
+          closeOrderHardDelete();
+          loadOrders();
+          toast("Đã xoá vĩnh viễn đơn " + oCode(target) + ".");
+        }).catch(function (err) {
+          showMsg($("orderHardError"), hardDeleteError(err, "Xoá vĩnh viễn đơn chưa thành công."));
+          btn.textContent = "Xoá vĩnh viễn";
+          refreshOrderHardState();
         });
       });
 
