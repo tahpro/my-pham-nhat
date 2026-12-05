@@ -31,6 +31,31 @@
         --warn-bg: #FFF3D6;
         --danger: #C92A2A;
         --danger-bg: #FDECEC;
+        --st-pending-bg: #FFF3D6;
+        --st-pending-ink: #856404;
+        --st-pending-border: #E3B93E;
+        --st-pending-solid: #F5C518;
+        --st-pending-solid-ink: #3A2A00;
+        --st-confirmed-bg: #DCEEFF;
+        --st-confirmed-ink: #0B4F8A;
+        --st-confirmed-border: #7FB3E8;
+        --st-confirmed-solid: #2470C2;
+        --st-confirmed-solid-ink: #FFFFFF;
+        --st-shipping-bg: #FFE8CC;
+        --st-shipping-ink: #8A3D00;
+        --st-shipping-border: #F0A04B;
+        --st-shipping-solid: #E86A00;
+        --st-shipping-solid-ink: #FFFFFF;
+        --st-delivered-bg: #DCF2E3;
+        --st-delivered-ink: #146C43;
+        --st-delivered-border: #6FCF97;
+        --st-delivered-solid: #1E8E4F;
+        --st-delivered-solid-ink: #FFFFFF;
+        --st-cancelled-bg: #E9ECEF;
+        --st-cancelled-ink: #495057;
+        --st-cancelled-border: #ADB5BD;
+        --st-cancelled-solid: #6C757D;
+        --st-cancelled-solid-ink: #FFFFFF;
         --shadow: 0 16px 34px -18px rgba(150, 50, 90, .30);
         --radius: 18px;
       }
@@ -56,6 +81,31 @@
           --warn-bg: #2C2413;
           --danger: #FF8787;
           --danger-bg: #3A1D1D;
+          --st-pending-bg: #3A2E0F;
+          --st-pending-ink: #FFD666;
+          --st-pending-border: #8A6D1B;
+          --st-pending-solid: #EAB308;
+          --st-pending-solid-ink: #2B2100;
+          --st-confirmed-bg: #162E4D;
+          --st-confirmed-ink: #93C5FD;
+          --st-confirmed-border: #2F5A8A;
+          --st-confirmed-solid: #2563EB;
+          --st-confirmed-solid-ink: #FFFFFF;
+          --st-shipping-bg: #3D240E;
+          --st-shipping-ink: #FFB86B;
+          --st-shipping-border: #8A5316;
+          --st-shipping-solid: #EA580C;
+          --st-shipping-solid-ink: #FFFFFF;
+          --st-delivered-bg: #142E1F;
+          --st-delivered-ink: #86D99B;
+          --st-delivered-border: #2F6B45;
+          --st-delivered-solid: #1F9D57;
+          --st-delivered-solid-ink: #FFFFFF;
+          --st-cancelled-bg: #2B2F33;
+          --st-cancelled-ink: #CED4DA;
+          --st-cancelled-border: #5A6268;
+          --st-cancelled-solid: #6C757D;
+          --st-cancelled-solid-ink: #FFFFFF;
           --shadow: 0 16px 34px -18px rgba(0, 0, 0, .65);
         }
       }
@@ -141,6 +191,11 @@
       .badge-out { background: var(--danger-bg); color: var(--danger); }
       .badge-vis { background: var(--pink-soft); color: var(--pink-deep); }
       .badge-hid { background: var(--pink-bg); color: var(--ink-soft); border: 1px dashed var(--pink-mid); }
+      .badge-st-pending { background: var(--st-pending-bg); color: var(--st-pending-ink); border: 1px solid var(--st-pending-border); }
+      .badge-st-confirmed { background: var(--st-confirmed-bg); color: var(--st-confirmed-ink); border: 1px solid var(--st-confirmed-border); }
+      .badge-st-shipping { background: var(--st-shipping-bg); color: var(--st-shipping-ink); border: 1px solid var(--st-shipping-border); }
+      .badge-st-delivered { background: var(--st-delivered-bg); color: var(--st-delivered-ink); border: 1px solid var(--st-delivered-border); }
+      .badge-st-cancelled { background: var(--st-cancelled-bg); color: var(--st-cancelled-ink); border: 1px solid var(--st-cancelled-border); }
 
       /* Product rows */
       .prod-list { display: flex; flex-direction: column; gap: 10px; }
@@ -221,9 +276,28 @@
       .order-total .lbl { font-size: .8rem; color: var(--ink-soft); font-weight: 700; }
       .order-total .val { font-size: 1.2rem; font-weight: 900; color: var(--pink-deep); white-space: nowrap; }
       .order-saved { font-size: .83rem; color: var(--ok); font-weight: 700; width: 100%; }
+      .order-history { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 11px; }
+      .order-history .oh-title { font-size: .86rem; font-weight: 800; margin-bottom: 7px; }
+      .oh-list { display: flex; flex-direction: column; }
+      .oh-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: .88rem; }
+      .oh-row:last-child { border-bottom: 0; padding-bottom: 0; }
+      .oh-change { font-weight: 700; }
+      .oh-change .oh-arrow { color: var(--pink-deep); font-weight: 900; }
+      .oh-meta { color: var(--ink-soft); font-size: .84rem; }
+      .oh-empty { font-size: .88rem; color: var(--ink-soft); }
       .filter-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
       .chip { border: 2px solid var(--line); background: var(--surface); color: var(--ink-soft); font-weight: 700; font-size: .86rem; padding: 7px 15px; border-radius: 999px; cursor: pointer; min-height: 40px; }
       .chip.active { background: var(--pink-soft); border-color: var(--pink-mid); color: var(--pink-deep); }
+      .chip-st-pending { background: var(--st-pending-bg); border-color: var(--st-pending-border); color: var(--st-pending-ink); }
+      .chip-st-pending.active { background: var(--st-pending-solid); border-color: var(--st-pending-solid); color: var(--st-pending-solid-ink); }
+      .chip-st-confirmed { background: var(--st-confirmed-bg); border-color: var(--st-confirmed-border); color: var(--st-confirmed-ink); }
+      .chip-st-confirmed.active { background: var(--st-confirmed-solid); border-color: var(--st-confirmed-solid); color: var(--st-confirmed-solid-ink); }
+      .chip-st-shipping { background: var(--st-shipping-bg); border-color: var(--st-shipping-border); color: var(--st-shipping-ink); }
+      .chip-st-shipping.active { background: var(--st-shipping-solid); border-color: var(--st-shipping-solid); color: var(--st-shipping-solid-ink); }
+      .chip-st-delivered { background: var(--st-delivered-bg); border-color: var(--st-delivered-border); color: var(--st-delivered-ink); }
+      .chip-st-delivered.active { background: var(--st-delivered-solid); border-color: var(--st-delivered-solid); color: var(--st-delivered-solid-ink); }
+      .chip-st-cancelled { background: var(--st-cancelled-bg); border-color: var(--st-cancelled-border); color: var(--st-cancelled-ink); }
+      .chip-st-cancelled.active { background: var(--st-cancelled-solid); border-color: var(--st-cancelled-solid); color: var(--st-cancelled-solid-ink); }
 
       .empty-box { background: var(--pink-bg); border: 1.5px dashed var(--pink-mid); border-radius: var(--radius); padding: 26px 18px; text-align: center; color: var(--ink-soft); font-weight: 600; }
       .loading-box { text-align: center; padding: 30px 10px; color: var(--ink-soft); font-weight: 600; }
@@ -1143,6 +1217,8 @@
       var SUPABASE_ANON_KEY = "sb_publishable_u3hdG_Ek_zru8iuGxJt3YQ_s5NxnM5G";
 
       var ORDER_STATUSES = ["Chờ xác nhận", "Đã xác nhận", "Đang giao", "Đã giao", "Đã huỷ"];
+      var ORDER_STATUS_KEYS = { "Chờ xác nhận": "pending", "Đã xác nhận": "confirmed", "Đang giao": "shipping", "Đã giao": "delivered", "Đã huỷ": "cancelled" };
+      function orderStatusKey(status) { return ORDER_STATUS_KEYS[status] || ""; }
 
       var session = null;          // Phiên đăng nhập: { access_token, refresh_token, expires_at, user }
       var configured = SUPABASE_ANON_KEY !== "__SUPABASE_ANON_KEY__" && SUPABASE_ANON_KEY.length > 20;
@@ -1364,6 +1440,9 @@
       }
       function restUpdateOrder(id, patch) {
         return sbFetch("/rest/v1/orders?id=eq." + encodeURIComponent(id), { method: "PATCH", json: patch, headers: { "Prefer": "return=representation" } });
+      }
+      function restGetOrderHistory(orderId) {
+        return sbFetch("/rest/v1/order_status_history?select=*&order_id=eq." + encodeURIComponent(orderId) + "&order=changed_at.desc");
       }
       function restGetEffectsSettings() {
         return sbFetch("/rest/v1/shop_settings?key=eq.effects&select=key,value");
@@ -3516,6 +3595,18 @@
       function oPhone(o) { return o.customer_phone || o.phone || ""; }
       function oAddr(o) { return o.customer_address || o.address || ""; }
       function oItems(o) { return o.order_items || o.items || []; }
+      function hFrom(h) { return h.from_status || h.old_status || h.previous_status || ""; }
+      function hTo(h) { return h.to_status || h.new_status || h.status || ""; }
+      function hEmail(h) { return h.changed_by_email || h.actor_email || h.email || h.changed_by || ""; }
+      function hRoleLabel(h) {
+        var raw = h.changed_by_role || h.actor_role || h.changed_by_type || h.actor_type || h.source || "";
+        var r = String(raw).toLowerCase();
+        if (r.indexOf("admin") !== -1 || r.indexOf("quản trị") !== -1 || r.indexOf("quan tri") !== -1) return "Quản trị";
+        if (r.indexOf("customer") !== -1 || r.indexOf("guest") !== -1 || r.indexOf("khách") !== -1 || r.indexOf("khach") !== -1) return "Khách";
+        if (h.is_admin === true) return "Quản trị";
+        if (h.is_admin === false) return "Khách";
+        return "";
+      }
       function iName(it) { return it.product_name || it.name || "(Sản phẩm)"; }
       function iShade(it) { return it.shade || it.color || it.selected_shade || ""; }
       function iQty(it) { return it.quantity != null ? it.quantity : (it.qty != null ? it.qty : 1); }
@@ -3528,7 +3619,8 @@
         defs.forEach(function (d) {
           var b = document.createElement("button");
           b.type = "button";
-          b.className = "chip" + (orderFilter === d.v ? " active" : "");
+          var key = d.v === "all" ? "" : orderStatusKey(d.v);
+          b.className = "chip" + (key ? " chip-st-" + key : "") + (orderFilter === d.v ? " active" : "");
           b.textContent = d.t;
           b.addEventListener("click", function () { orderFilter = d.v; buildOrderFilters(); renderOrders(); });
           box.appendChild(b);
@@ -3565,7 +3657,8 @@
         var status = o.status || "Chờ xác nhận";
         var top = document.createElement("div");
         top.className = "order-top";
-        top.innerHTML = '<span class="order-code"></span><span class="order-date"></span><span class="badge badge-vis"></span>';
+        var statusKey = orderStatusKey(status);
+        top.innerHTML = '<span class="order-code"></span><span class="order-date"></span><span class="badge ' + (statusKey ? "badge-st-" + statusKey : "badge-vis") + '"></span>';
         top.querySelector(".order-code").textContent = "Đơn " + oCode(o);
         top.querySelector(".order-date").textContent = fmtDate(o.created_at);
         top.querySelector(".badge").textContent = status;
@@ -3670,6 +3763,61 @@
         saved.hidden = true;
         foot.appendChild(saved);
         card.appendChild(foot);
+
+        var histBox = document.createElement("div");
+        histBox.className = "order-history";
+        var histTitle = document.createElement("div");
+        histTitle.className = "oh-title";
+        histTitle.textContent = "Lịch sử trạng thái";
+        histBox.appendChild(histTitle);
+        var histBody = document.createElement("div");
+        histBody.className = "oh-empty";
+        histBody.textContent = "Đang tải lịch sử...";
+        histBox.appendChild(histBody);
+        card.appendChild(histBox);
+        restGetOrderHistory(o.id).then(function (rows) {
+          var list = Array.isArray(rows) ? rows : [];
+          histBody.className = "";
+          histBody.innerHTML = "";
+          if (!list.length) {
+            histBody.className = "oh-empty";
+            histBody.textContent = "Chưa có lịch sử đổi trạng thái";
+            return;
+          }
+          var ul = document.createElement("div");
+          ul.className = "oh-list";
+          list.forEach(function (h) {
+            var row = document.createElement("div");
+            row.className = "oh-row";
+            var change = document.createElement("span");
+            change.className = "oh-change";
+            var from = hFrom(h), to = hTo(h);
+            if (from && to) {
+              change.innerHTML = '<span class="oh-from"></span> <span class="oh-arrow" aria-hidden="true">&rarr;</span> <span class="oh-to"></span>';
+              change.querySelector(".oh-from").textContent = from;
+              change.querySelector(".oh-to").textContent = to;
+            } else {
+              change.textContent = to || from || "Đổi trạng thái";
+            }
+            row.appendChild(change);
+            var metaParts = [];
+            if (h.changed_at) metaParts.push(fmtDate(h.changed_at));
+            var email = hEmail(h), role = hRoleLabel(h);
+            var actor = email + (role ? (email ? " (" + role + ")" : role) : "");
+            if (actor) metaParts.push("bởi " + actor);
+            if (metaParts.length) {
+              var meta = document.createElement("span");
+              meta.className = "oh-meta";
+              meta.textContent = metaParts.join(" · ");
+              row.appendChild(meta);
+            }
+            ul.appendChild(row);
+          });
+          histBody.appendChild(ul);
+        }).catch(function () {
+          histBody.className = "oh-empty";
+          histBody.textContent = "Chưa tải được lịch sử trạng thái.";
+        });
 
         saveBtn.addEventListener("click", function () {
           var ship = parseInt(shipInput.value, 10);
