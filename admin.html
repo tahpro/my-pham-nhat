@@ -963,6 +963,11 @@
             <textarea id="fDesc" placeholder="Mô tả ngắn về sản phẩm, hiển thị ở trang chi tiết."></textarea>
           </label>
           <label class="field">
+            <span>Mô tả ngắn</span>
+            <textarea id="fShortDesc" rows="2" placeholder="Dòng mô tả ngắn hiện trên thẻ sản phẩm."></textarea>
+            <span class="hint">Hiện trên thẻ sản phẩm trong kho, để trống thì giữ dòng mô tả hiện tại</span>
+          </label>
+          <label class="field">
             <span>Bảng màu</span>
             <textarea id="fShades" placeholder="01 - Đỏ hồng dâu tươi&#10;02 - Hồng đào sữa | Best-seller"></textarea>
             <span class="hint">Mỗi dòng một màu theo dạng Mã - Tên màu. Thêm nhãn nổi bật sau dấu | nếu có, ví dụ: 02 - Hồng đào sữa | Best-seller.</span>
@@ -3591,6 +3596,7 @@
         else if (p && p.original_price != null && p.original_price !== "") origVal = p.original_price;
         else if (p && p.original_price_vnd != null && p.original_price_vnd !== "") origVal = p.original_price_vnd;
         $("fOriginalPrice").value = origVal != null ? origVal : "";
+        $("fShortDesc").value = det.short_desc || "";
         setProductImagesFromProduct(p, det);
         var autoplaySec = 10;
         if (det && det.gallery_autoplay_sec != null && det.gallery_autoplay_sec !== "") {
@@ -3693,6 +3699,8 @@
           if (isNaN(autoplaySecSave) || autoplaySecSave < 0) autoplaySecSave = 10;
           details.gallery_autoplay_sec = autoplaySecSave;
           details.original_price = origPrice;
+          var shortDescVal = $("fShortDesc").value.trim();
+          if (shortDescVal) details.short_desc = shortDescVal; else delete details.short_desc;
           details.refill = $("fRefill").value.trim();
           details.full_name = $("fFullName").value.trim();
           details.badge = $("fBadge").value.trim();

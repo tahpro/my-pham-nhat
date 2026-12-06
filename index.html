@@ -6113,7 +6113,7 @@
           el.parentNode.removeChild(el);
         }
       }
-      function createSupabaseProductCard(slug, p, d, imageUrl, catInfo, badgeText) {
+      function createSupabaseProductCard(slug, p, d, imageUrl, catInfo, badgeText, shortDesc) {
         var grid = document.getElementById("productGrid");
         if (!grid) return null;
         var card = document.createElement("article");
@@ -6148,7 +6148,10 @@
         body.appendChild(h);
         var desc = document.createElement("p");
         desc.className = "desc";
-        desc.textContent = d.desc || "";
+        // Mo ta ngan rieng cua the (short_desc trong details) uu tien
+        // hon; khong co thi giu dong mo ta hien tai (mo ta dai) nhu cu,
+        // khong de trong. Trang chi tiet van dung mo ta dai rieng.
+        desc.textContent = shortDesc ? String(shortDesc) : (d.desc || "");
         body.appendChild(desc);
         var foot = document.createElement("div");
         foot.className = "pfoot";
@@ -6355,7 +6358,8 @@
           var badgeText = sbField(details, row, ["badge", "badge_text"]);
           var card = grid ? grid.querySelector('.card[data-key="' + slug + '"]') : null;
           if (!card && isNew) {
-            card = createSupabaseProductCard(slug, p, d, imageUrl, catInfo, badgeText ? String(badgeText) : "");
+            var newShortDesc = sbField(details, row, ["short_desc", "short_description", "card_desc"]);
+            card = createSupabaseProductCard(slug, p, d, imageUrl, catInfo, badgeText ? String(badgeText) : "", newShortDesc);
             if (card) newKeys.push(slug);
           } else if (card) {
             if (imageUrl) {
