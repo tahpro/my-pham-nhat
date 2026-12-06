@@ -861,7 +861,7 @@
       .auth-step-title { font-size: 1.08rem; font-weight: 900; margin: 0 0 8px; }
       .auth-step-text { font-size: .92rem; color: var(--ink-soft); margin: 0 0 14px; }
       .auth-step-text b { color: var(--ink); }
-      #authEmailStep[hidden], #authLockedStep[hidden] { display: none !important; }
+      #authEmailStep[hidden], #authLockedStep[hidden], #authResetStep[hidden] { display: none !important; }
       #authLockedStep .btn-block { margin-top: 4px; }
 
       /* Profile page */
@@ -2713,10 +2713,24 @@
         </div>
         <div id="authLockedStep" hidden>
           <p class="auth-notice">Nàng thêm email và bấm link xác minh trong email rồi mới dùng tiếp nhé</p>
-          <p class="auth-step-text">Shop đã gửi email xác minh tới <b id="authLockedEmail"></b>. Nàng mở hộp thư, bấm link xác minh trong thư (nhớ xem cả mục thư rác), rồi quay lại đăng nhập bằng số điện thoại hoặc email nhé.</p>
+          <p class="auth-step-text">Shop đã gửi email xác minh tới <b id="authLockedEmail"></b>. Nàng mở hộp thư, bấm link xác minh trong thư (nhớ xem cả mục thư rác), link sẽ đưa nàng về lại trang này và tự đăng nhập giúp nàng luôn nhé.</p>
           <p class="auth-msg" id="authLockedMsg" role="status"></p>
           <button class="btn btn-pink btn-block" type="button" id="authResendBtn">Gửi lại email xác minh</button>
           <button class="auth-link" type="button" id="authLockedLogin">Đã xác minh xong, đăng nhập</button>
+        </div>
+        <div id="authResetStep" hidden>
+          <h4 class="auth-step-title">Đặt mật khẩu mới</h4>
+          <p class="auth-step-text">Link đặt lại mật khẩu đã được xác nhận. Nàng đặt mật khẩu mới cho tài khoản <b id="authResetEmail"></b> nhé, đặt xong là dùng mật khẩu mới để đăng nhập.</p>
+          <form id="authResetForm" novalidate>
+            <label>Mật khẩu mới
+              <input type="password" id="authResetPass" autocomplete="new-password" placeholder="Ít nhất 6 ký tự" />
+            </label>
+            <label>Nhập lại mật khẩu mới
+              <input type="password" id="authResetPass2" autocomplete="new-password" placeholder="Nhập lại mật khẩu mới" />
+            </label>
+            <p class="auth-msg" id="authResetMsg" role="status"></p>
+            <button class="btn btn-pink btn-block" type="submit" id="authResetSubmit">Lưu mật khẩu mới</button>
+          </form>
         </div>
       </div>
     </div>
@@ -4643,6 +4657,15 @@
       ============================================================ */
       var SUPABASE_URL = "https://xhbvgwicoocbdtdeynmq.supabase.co";
       var SUPABASE_ANON_KEY = "sb_publishable_u3hdG_Ek_zru8iuGxJt3YQ_s5NxnM5G";
+      /* Dia chi trang chinh thuc: moi link Supabase gui qua email
+         (xac minh dang ky, dat lai mat khau, xac nhan doi email) deu
+         phai quay ve dung dia chi nay. Truoc day cac ham auth khong
+         truyen redirect_to nen Supabase dung dia chi mac dinh cua du
+         an (localhost:3000), khach bam link xac minh thi roi vao trang
+         localhost khong mo duoc. Dia chi nay cung can nam trong muc
+         Authentication > URL Configuration (Site URL + Redirect URLs)
+         tren Supabase thi may chu moi chap nhan. */
+      var AUTH_REDIRECT_URL = "https://tahpro.github.io/my-pham-nhat/";
       var sb = null;
       var sbReady = false;
 
@@ -4778,7 +4801,8 @@
         signUp: function (creds) {
           var payload = { email: creds.email, password: creds.password };
           if (creds.options && creds.options.data) payload.data = creds.options.data;
-          return sbFetch(SUPABASE_URL + "/auth/v1/signup", {
+          var redirectTo = (creds.options && creds.options.emailRedirectTo) || AUTH_REDIRECT_URL;
+          return sbFetch(SUPABASE_URL + "/auth/v1/signup?redirect_to=" + encodeURIComponent(redirectTo), {
             method: "POST",
             headers: { "apikey": SUPABASE_ANON_KEY, "Content-Type": "application/json" },
             body: JSON.stringify(payload)
@@ -4792,8 +4816,9 @@
             });
           });
         },
-        resetPasswordForEmail: function (email) {
-          return sbFetch(SUPABASE_URL + "/auth/v1/recover", {
+        resetPasswordForEmail: function (email, options) {
+          var redirectTo = (options && options.redirectTo) || AUTH_REDIRECT_URL;
+          return sbFetch(SUPABASE_URL + "/auth/v1/recover?redirect_to=" + encodeURIComponent(redirectTo), {
             method: "POST",
             headers: { "apikey": SUPABASE_ANON_KEY, "Content-Type": "application/json" },
             body: JSON.stringify({ email: email })
@@ -4836,10 +4861,11 @@
             });
           });
         },
-        updateUser: function (attrs) {
+        updateUser: function (attrs, options) {
           return sbEnsureSession().then(function (session) {
             if (!session || !session.access_token) return { data: { user: null }, error: { message: "Not logged in" } };
-            return sbFetch(SUPABASE_URL + "/auth/v1/user", {
+            var redirectTo = (options && options.emailRedirectTo) || AUTH_REDIRECT_URL;
+            return sbFetch(SUPABASE_URL + "/auth/v1/user?redirect_to=" + encodeURIComponent(redirectTo), {
               method: "PUT",
               headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" },
               body: JSON.stringify(attrs || {})
@@ -4853,7 +4879,8 @@
         },
         resend: function (params) {
           var payload = { type: (params && params.type) || "signup", email: params ? params.email : "" };
-          return sbFetch(SUPABASE_URL + "/auth/v1/resend", {
+          var redirectTo = (params && params.options && params.options.emailRedirectTo) || AUTH_REDIRECT_URL;
+          return sbFetch(SUPABASE_URL + "/auth/v1/resend?redirect_to=" + encodeURIComponent(redirectTo), {
             method: "POST",
             headers: { "apikey": SUPABASE_ANON_KEY, "Content-Type": "application/json" },
             body: JSON.stringify(payload)
@@ -5054,6 +5081,86 @@
           sbReady = !!sb;
         }
       } catch (e) { sb = null; sbReady = false; }
+
+      /* ---------- Xu ly link email quay ve trang ----------
+         Sau khi bam link xac minh (hoac link dat lai mat khau) trong
+         email, Supabase tra khach ve AUTH_REDIRECT_URL kem token tren
+         hash cua URL (#access_token=...&type=signup), hoac kem loi
+         (#error=...&error_code=otp_expired khi link het han / da dung).
+         Ham nay doc hash ngay khi trang vua mo: co token thi lay thong
+         tin tai khoan, luu phien dang nhap ngay tai trang va bao ket
+         qua cho khach; co loi thi ghi lai de muc Init hien thong bao
+         kem nut gui lai email. Hash duoc xoa khoi thanh dia chi ngay
+         khi doc xong de token khong nam lai tren URL va nut Back /
+         tai lai trang khong xu ly lai link cu. */
+      var authCallbackNotice = null;
+      function sbHandleAuthCallback() {
+        var rawHash = "";
+        try { rawHash = window.location.hash ? window.location.hash.slice(1) : ""; } catch (e) { rawHash = ""; }
+        if (!rawHash || (rawHash.indexOf("access_token=") === -1 && rawHash.indexOf("error") === -1)) {
+          return Promise.resolve(null);
+        }
+        var params = {};
+        rawHash.split("&").forEach(function (pair) {
+          var i = pair.indexOf("=");
+          if (i <= 0) return;
+          var v = pair.slice(i + 1);
+          try { v = decodeURIComponent(v.replace(/\+/g, " ")); } catch (e) {}
+          params[pair.slice(0, i)] = v;
+        });
+        try { window.history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {}
+        if (params.error || params.error_code) {
+          authCallbackNotice = { kind: "error", code: params.error_code || params.error || "" };
+          return Promise.resolve(null);
+        }
+        if (!params.access_token || !sbReady) return Promise.resolve(null);
+        var session = sbMakeSession({
+          access_token: params.access_token,
+          refresh_token: params.refresh_token || null,
+          token_type: params.token_type || "bearer",
+          expires_in: params.expires_in ? parseInt(params.expires_in, 10) : 3600
+        });
+        if (!session) return Promise.resolve(null);
+        sbSaveSession(session);
+        return sb.auth.getUser().then(function (res) {
+          var user = (res && res.data) ? res.data.user : null;
+          if (!user) {
+            sbSaveSession(null);
+            authCallbackNotice = { kind: "error", code: "invalid_token" };
+            return null;
+          }
+          session.user = user;
+          sbSaveSession(session);
+          sbNotifyAuth("SIGNED_IN", session);
+          if (params.type === "recovery") {
+            /* Link dat lai mat khau: phien tam da dang nhap san, mo
+               khung tai khoan o buoc dat mat khau moi de khach dat
+               ngay, khong can dang nhap lai. */
+            currentUser = user;
+            updateAccountUI();
+            openAuthModal("Link đặt lại mật khẩu đã được xác nhận. Nàng đặt mật khẩu mới ngay bên dưới nhé.");
+            showAuthStep("reset");
+            var rp = elById("authResetPass");
+            if (rp) rp.focus();
+            return user;
+          }
+          if (params.type === "signup") {
+            verifyPendingSave("");
+            regPendingClear();
+            currentUser = user;
+            updateAccountUI();
+            loadProfile();
+            showCartToast("Xác minh email thành công! Tài khoản của nàng đã dùng được, shop đã đăng nhập giúp nàng luôn rồi nhé.");
+            return user;
+          }
+          currentUser = user;
+          afterAuthSuccess();
+          return user;
+        }).catch(function () {
+          authCallbackNotice = { kind: "error", code: "network" };
+          return null;
+        });
+      }
 
       var currentUser = null;
       var currentProfile = null;
@@ -5261,6 +5368,12 @@
         msg.textContent = text || "";
         msg.classList.toggle("ok", !!ok);
       }
+      function setResetMsg(text, ok) {
+        var msg = elById("authResetMsg");
+        if (!msg) return;
+        msg.textContent = text || "";
+        msg.classList.toggle("ok", !!ok);
+      }
       /* Khung tai khoan co 3 trang thai: main (dang nhap / dang ky),
          email (buoc them email de xac minh), locked (da gui email xac
          minh, tai khoan dang khoa cho xac minh). */
@@ -5274,6 +5387,13 @@
         if (emailStep) emailStep.hidden = step !== "email";
         var lockedStep = elById("authLockedStep");
         if (lockedStep) lockedStep.hidden = step !== "locked";
+        var resetStep = elById("authResetStep");
+        if (resetStep) resetStep.hidden = step !== "reset";
+        if (step === "reset") {
+          var rem = elById("authResetEmail");
+          if (rem) rem.textContent = currentUser ? (currentUser.email || "") : "";
+          setResetMsg("");
+        }
         if (step === "email") {
           var pend = regPendingLoad();
           var ph = elById("authVerifyPhone");
@@ -5539,6 +5659,32 @@
           } else {
             elById("authEmail").focus();
           }
+        });
+
+        /* Buoc dat mat khau moi: chi hien khi khach quay ve tu link
+           dat lai mat khau trong email (phien tam tu link da dang
+           nhap san), gui mat khau moi thang len may chu. */
+        var resetForm = elById("authResetForm");
+        if (resetForm) resetForm.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var p1 = elById("authResetPass").value;
+          var p2 = elById("authResetPass2").value;
+          if (!p1 || p1.length < 6) { setResetMsg("Mật khẩu mới cần ít nhất 6 ký tự, nàng đặt lại nhé."); elById("authResetPass").focus(); return; }
+          if (p1 !== p2) { setResetMsg("Hai ô mật khẩu chưa khớp nhau, nàng nhập lại nhé."); elById("authResetPass2").focus(); return; }
+          if (!sbReady) { setResetMsg("Không kết nối được máy chủ, nàng thử lại sau nhé."); return; }
+          var btn = elById("authResetSubmit");
+          btn.disabled = true;
+          var oldText = btn.textContent;
+          btn.textContent = "Đang lưu...";
+          function done() { btn.disabled = false; btn.textContent = oldText; }
+          sb.auth.updateUser({ password: p1 }).then(function (res) {
+            done();
+            if (res.error) { setResetMsg(translateAuthError(res.error)); return; }
+            elById("authResetPass").value = "";
+            elById("authResetPass2").value = "";
+            window.closeAuthModal();
+            showCartToast("Đã đặt mật khẩu mới xong. Từ giờ nàng đăng nhập bằng mật khẩu mới nhé.");
+          }).catch(function () { done(); setResetMsg("Không kết nối được máy chủ, nàng thử lại sau nhé."); });
         });
       })();
 
@@ -9653,20 +9799,34 @@
       updateAccountUI();
       if (sbReady) {
         try {
-          sb.auth.getSession().then(function (res) {
-            var session = (res && res.data) ? res.data.session : null;
-            var u0 = session ? session.user : null;
-            if (u0 && !u0.email_confirmed_at) {
-              /* Phien ton tai nhung email chua xac minh: khong tinh la
-                 dang nhap, chi nho email dang cho xac minh de hien khoa */
-              verifyPendingSave(u0.email || "");
-              currentUser = null;
-            } else {
-              currentUser = u0;
+          /* Link xac minh / dat lai mat khau trong email quay ve trang
+             kem token (hoac loi) tren hash URL: xu ly truoc de tao
+             phien dang nhap ngay tai trang, roi moi khoi phuc phien
+             nhu cu. Link het han thi mo khung tai khoan kem thong
+             bao ro rang va nut gui lai email o buoc khoa. */
+          sbHandleAuthCallback().then(function () {
+            sb.auth.getSession().then(function (res) {
+              var session = (res && res.data) ? res.data.session : null;
+              var u0 = session ? session.user : null;
+              if (u0 && !u0.email_confirmed_at) {
+                /* Phien ton tai nhung email chua xac minh: khong tinh la
+                   dang nhap, chi nho email dang cho xac minh de hien khoa */
+                verifyPendingSave(u0.email || "");
+                currentUser = null;
+              } else {
+                currentUser = u0;
+              }
+              updateAccountUI();
+              if (currentUser) loadProfile();
+            }).catch(function () {});
+            if (authCallbackNotice && authCallbackNotice.kind === "error") {
+              var cbMsg = authCallbackNotice.code === "otp_expired"
+                ? "Link trong email đã hết hạn hoặc đã được dùng rồi. Nàng bấm nút Gửi lại email xác minh để nhận link mới nhé."
+                : "Link trong email không còn dùng được nữa. Nàng đăng nhập lại, hoặc bấm Gửi lại email xác minh để nhận link mới nhé.";
+              openAuthModal(cbMsg);
+              authCallbackNotice = null;
             }
-            updateAccountUI();
-            if (currentUser) loadProfile();
-          }).catch(function () {});
+          });
           sb.auth.onAuthStateChange(function (event, session) {
             var u1 = session ? session.user : null;
             if (u1 && !u1.email_confirmed_at) {
