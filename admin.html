@@ -1591,7 +1591,7 @@
       var editingId = null;        // id sản phẩm đang sửa, null = đang thêm mới
       var editingProduct = null;   // sản phẩm đang sửa (để giữ lại các khóa phụ trong details khi lưu)
       var currentUser = null;      // tài khoản admin đang đăng nhập (dùng cho created_by)
-      var myAdminRole = "cap1";    // cấp của admin đang đăng nhập: "cap1" | "cap2" (mặc định cap1 khi chưa rõ)
+      var myAdminRole = "cap2";    // cấp của admin đang đăng nhập: "cap1" | "cap2" (mặc định mức hạn chế cap2 khi chưa rõ, để không mở nhầm quyền cao)
       var pendingDelete = null;    // sản phẩm chờ xác nhận xoá
       var pendingImageFile = null; // file ảnh đã chọn trong form
       var orderFilter = "all";
@@ -1800,19 +1800,21 @@
         return sbFetch("/rest/v1/rpc/admin_my_role", { method: "POST", json: {} });
       }
       /* Đọc cấp của admin đang đăng nhập ('cap1' | 'cap2') và lưu lại
-         dùng cho cả phiên. Hàm chưa có trên máy chủ (Bao chưa chạy file
-         SQL mới, máy chủ trả 404 / PGRST202) hoặc lỗi mạng thì mặc định
-         'cap1' để không khoá nhầm quyền cũ. */
+         dùng cho cả phiên. Đóng khi lỗi: chỉ đúng chuỗi 'cap1' trả về
+         từ máy chủ mới được cấp 'cap1'; hàm chưa có trên máy chủ (máy
+         chủ trả 404 / PGRST202), lỗi mạng, hay giá trị trả về rỗng/lạ
+         đều mặc định mức hạn chế 'cap2' để không mở nhầm quyền cao.
+         Máy chủ vẫn là chốt chặn cuối cho mọi thao tác bị giới hạn. */
       function loadMyAdminRole() {
         return rpcAdminMyRole().then(function (data) {
           var raw = data;
           if (Array.isArray(raw)) raw = raw.length ? raw[0] : null;
           if (raw && typeof raw === "object") raw = raw.admin_my_role || raw.admin_role || raw.role || "";
           var v = String(raw == null ? "" : raw).trim().toLowerCase();
-          myAdminRole = v === "cap2" ? "cap2" : "cap1";
+          myAdminRole = v === "cap1" ? "cap1" : "cap2";
           return myAdminRole;
         }).catch(function () {
-          myAdminRole = "cap1";
+          myAdminRole = "cap2";
           return myAdminRole;
         });
       }
@@ -1868,7 +1870,8 @@
           return restInsertProfileHistory(p2);
         });
       }
-      var PRODUCT_COLS = "id,slug,name,brand,category,price_vnd,description,shades,details,image_url,stock_status,is_active,sort_order,created_by";
+      // created_by chỉ ghi lúc tạo sản phẩm mới, không cần đọc về khi tải danh sách.
+      var PRODUCT_COLS = "id,slug,name,brand,category,price_vnd,description,shades,details,image_url,stock_status,is_active,sort_order";
       function restGetProducts() {
         return sbFetch("/rest/v1/products?select=" + PRODUCT_COLS + "&order=sort_order.asc");
       }
@@ -1954,6 +1957,25 @@
         return sbFetch("/rest/v1/shop_videos?folder_id=eq." + encodeURIComponent(folderId), { method: "PATCH", json: { folder_id: null }, headers: { "Prefer": "return=representation" } });
       }
       function storageUploadImage(path, file) {
+        // Kiểm tra file ngay từ đầu, áp cho mọi đường tải ảnh (ảnh sản
+        // phẩm, logo, ảnh bìa video, ảnh combo, banner/popup khuyến
+        // mãi): từ chối file SVG (loại image/svg+xml hoặc đuôi .svg)
+        // và mọi file không phải ảnh - chỉ nhận jpg, jpeg, png, webp,
+        // gif; từ chối file trên 5MB. Trả về Promise bị từ chối kèm
+        // thông báo thân thiện để các form hiện có bắt lỗi bằng đường
+        // .catch sẵn có và hiển thị cho admin.
+        var checkName = ((file && file.name) || "").toLowerCase();
+        var checkPath = String(path || "").toLowerCase();
+        var checkType = ((file && file.type) || "").toLowerCase();
+        var isSvgFile = checkType === "image/svg+xml" || /\.svg$/.test(checkName) || /\.svg$/.test(checkPath);
+        var hasImageExt = /\.(jpe?g|png|webp|gif)$/.test(checkName);
+        var hasImageType = checkType === "image/jpeg" || checkType === "image/png" || checkType === "image/webp" || checkType === "image/gif";
+        if (isSvgFile || (!hasImageExt && !hasImageType)) {
+          return Promise.reject(new Error("Chỉ tải lên được file ảnh JPG, JPEG, PNG, WEBP hoặc GIF. File SVG và các định dạng khác không được hỗ trợ."));
+        }
+        if (file && file.size && file.size > 5 * 1024 * 1024) {
+          return Promise.reject(new Error("Ảnh quá lớn, tối đa 5MB. Hãy chọn ảnh nhỏ hơn rồi thử lại."));
+        }
         // Gửi nguyên file gốc lên bucket, không vẽ lại qua canvas và
         // không đổi định dạng: GIF động giữ nguyên .gif và chuyển động.
         // Content-Type lấy từ file.type; nếu trình duyệt không báo
@@ -2106,7 +2128,7 @@
 
       $("logoutBtn").addEventListener("click", function () {
         authSignOut().then(function () {
-          products = []; orders = []; customers = []; currentUser = null; myAdminRole = "cap1";
+          products = []; orders = []; customers = []; currentUser = null; myAdminRole = "cap2";
           showLogin();
           toast("Đã đăng xuất.");
         });
@@ -2210,12 +2232,23 @@
         $("socialTiktok").value = s.tiktok || "";
         $("socialZalo").value = s.zalo || "";
       }
+      // Chuẩn hoá link trước khi lưu: link thiếu scheme thì thêm
+      // https:// vào đầu để trang khách mở được; link rỗng giữ rỗng.
+      function ensureSocialScheme(v) {
+        var s = String(v == null ? "" : v).trim();
+        if (!s) return "";
+        if (!/^https?:\/\//i.test(s)) s = "https://" + s;
+        return s;
+      }
       function collectSocialFromForm() {
+        var zaloRaw = $("socialZalo").value.trim();
+        // Ô Zalo chỉ nhập toàn chữ số là số điện thoại: đổi thành link zalo.me.
+        var zaloVal = /^\d+$/.test(zaloRaw) ? "https://zalo.me/" + zaloRaw : ensureSocialScheme(zaloRaw);
         return {
-          facebook: $("socialFacebook").value.trim(),
-          instagram: $("socialInstagram").value.trim(),
-          tiktok: $("socialTiktok").value.trim(),
-          zalo: $("socialZalo").value.trim()
+          facebook: ensureSocialScheme($("socialFacebook").value),
+          instagram: ensureSocialScheme($("socialInstagram").value),
+          tiktok: ensureSocialScheme($("socialTiktok").value),
+          zalo: zaloVal
         };
       }
       // Upsert 1 dòng shop_settings: PATCH trước, nếu chưa có dòng nào
@@ -4311,7 +4344,7 @@
           var payload = {
             title: title,
             tiktok_url: tiktokUrl,
-            video_id: videoId,
+            video_id: String(videoId),
             product_slug: $("vProductSlug").value || null,
             folder_id: (function () { var fv = $("vFolderId").value; if (!fv) return null; return /^\d+$/.test(fv) ? parseInt(fv, 10) : fv; })(),
             play_mode: $("vPlayMode").value === "priority" ? "priority" : "random",

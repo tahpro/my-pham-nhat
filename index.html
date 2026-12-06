@@ -796,14 +796,13 @@
       .cart-total-row .lbl { font-size: .95rem; font-weight: 700; color: var(--ink-soft); }
       .cart-total-row .val { font-size: 1.5rem; font-weight: 900; color: var(--pink-deep); }
       .cart-summary .note { font-size: .84rem; color: var(--ink-soft); margin: 6px 0 0; }
-      /* Man hinh hep: nut Chat ho tro noi co dinh o goc duoi (cao
-         52px, lai phai nam tren thanh tac vu duoi cung khi thanh
-         dang bat) de che mat khu vuc tong tien o cuoi trang gio.
-         Them khoang dem duoi lon cho trang gio de khi cuon toi
-         cuoi, tong tien luon nam tren nut noi. */
-      @media (max-width: 767px) {
-        .cart-view { padding-bottom: 170px; }
-      }
+      /* Nut Chat ho tro noi co dinh o goc duoi (cao 52px, lai phai
+         nam tren thanh tac vu duoi cung khi thanh dang bat) che mat
+         khu vuc tong tien o cuoi trang gio o ca may tinh lan dien
+         thoai. Them khoang dem duoi lon cho trang gio de khi cuon
+         toi cuoi, tong tien luon nam tren nut noi, ap cho moi
+         chieu rong man hinh. */
+      .cart-view { padding-bottom: 170px; }
       .cart-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
       .cart-actions .btn { flex: 1 1 210px; min-height: 52px; }
       @media (max-width: 560px) {
@@ -1025,6 +1024,37 @@
       .buy-choice-success p b { color: var(--ink); }
       .buy-choice-success .bc-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
       .buy-choice-main[hidden] { display: none !important; }
+
+      /* Hop xac nhan dat hang: dung chung cho ca 2 duong dat don
+         he thong (hop chat "Dat hang ngay" va hop lua chon mua
+         "Dat hang ngay"). Hien danh sach mon + tong tien, thong
+         tin giao hang tu ho so va o ghi chu khong bat buoc truoc
+         khi goi create_order that. */
+      .order-confirm-overlay { position: fixed; inset: 0; z-index: 160; display: grid; place-items: center; background: rgba(35,12,22,.55); padding: 16px; overflow-y: auto; }
+      .order-confirm-overlay[hidden] { display: none !important; }
+      .order-confirm-box {
+        width: 100%; max-width: 440px; background: var(--surface); border: 1px solid var(--line);
+        border-radius: 22px; padding: 24px 22px 22px; box-shadow: var(--shadow); position: relative;
+        max-height: calc(100vh - 32px); overflow-y: auto;
+      }
+      .order-confirm-box h3 { font-size: 1.25rem; font-weight: 900; margin: 0 34px 14px 0; line-height: 1.3; }
+      .order-confirm-items { display: grid; gap: 8px; margin: 0 0 12px; }
+      .order-confirm-item { display: flex; justify-content: space-between; gap: 14px; font-size: .92rem; }
+      .order-confirm-item .oci-name { min-width: 0; }
+      .order-confirm-item .oci-name span { display: block; font-size: .83rem; color: var(--ink-soft); }
+      .order-confirm-item .oci-total { font-weight: 800; white-space: nowrap; }
+      .order-confirm-total-row { display: flex; justify-content: space-between; gap: 14px; border-top: 1px dashed var(--line); padding-top: 10px; margin-bottom: 14px; font-weight: 800; }
+      .order-confirm-total-row b { color: var(--pink-deep); font-size: 1.08rem; }
+      .order-confirm-info { background: var(--pink-bg); border-radius: 14px; padding: 12px 14px; display: grid; gap: 3px; margin-bottom: 14px; }
+      .order-confirm-info p { margin: 0; font-size: .9rem; color: var(--ink-soft); }
+      .order-confirm-info p b { color: var(--ink); }
+      .order-confirm-note-label { font-size: .88rem; font-weight: 700; display: grid; gap: 6px; margin-bottom: 6px; }
+      .order-confirm-note-label textarea { min-height: 64px; }
+      .order-confirm-msg { font-size: .88rem; font-weight: 700; margin: 10px 0 0; color: var(--coral); }
+      .order-confirm-msg:empty { display: none; }
+      .order-confirm-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+      .order-confirm-actions .btn { flex: 1 1 160px; min-height: 50px; }
+      .order-confirm-actions .btn:disabled { opacity: .65; cursor: wait; }
 
       /* Combo banner */
       .combo {
@@ -2851,6 +2881,33 @@
       </div>
     </div>
 
+    <!-- HOP XAC NHAN DAT HANG: dung chung cho ca 2 duong dat don he
+         thong (hop chat va hop lua chon mua). Bam "Dat hang ngay"
+         chi mo hop nay de xem lai mon + tong tien + thong tin giao
+         hang va nhap ghi chu (khong bat buoc); bam "Xac nhan dat
+         hang" moi goi create_order that. Bam "Quay lai" thi dong
+         hop va mo lai nut dat hang de bam lai duoc. -->
+    <div class="order-confirm-overlay" id="orderConfirmOverlay" hidden>
+      <div class="order-confirm-box" role="dialog" aria-modal="true" aria-labelledby="orderConfirmTitle">
+        <h3 id="orderConfirmTitle">Xác nhận đặt hàng</h3>
+        <div class="order-confirm-items" id="orderConfirmItems"></div>
+        <div class="order-confirm-total-row"><span>Tổng tiền</span><b id="orderConfirmTotal"></b></div>
+        <div class="order-confirm-info">
+          <p>Họ tên: <b id="orderConfirmName"></b></p>
+          <p>Số điện thoại: <b id="orderConfirmPhone"></b></p>
+          <p>Địa chỉ giao hàng: <b id="orderConfirmAddress"></b></p>
+        </div>
+        <label class="order-confirm-note-label">Ghi chú cho shop (không bắt buộc)
+          <textarea id="orderConfirmNote" maxlength="1000" placeholder="Ví dụ: giao giờ hành chính, gọi trước khi giao..."></textarea>
+        </label>
+        <p class="order-confirm-msg" id="orderConfirmMsg" role="status"></p>
+        <div class="order-confirm-actions">
+          <button class="btn btn-ghost" type="button" id="orderConfirmBack">Quay lại</button>
+          <button class="btn btn-pink" type="button" id="orderConfirmSubmit">Xác nhận đặt hàng</button>
+        </div>
+      </div>
+    </div>
+
     <!-- KHUNG THONG BAO (mo tu nut chuong o header) -->
     <div class="notif-panel" id="notifPanel" role="dialog" aria-label="Thông báo của shop">
       <div class="notif-head">
@@ -3452,9 +3509,9 @@
           lines.push("- " + p.full + ", màu " + cartItems[key] + ", số lượng " + q + " - " + fmtPrice((p.price || 0) * q));
         });
         lines.push("Tổng tham khảo: " + fmtPrice(total) + ". Shop xác nhận lại giá và lịch hàng về giúp mình nhé.");
-        lines.push("Tên:");
-        lines.push("SĐT:");
-        lines.push("Địa chỉ:");
+        lines.push("Tên người nhận:");
+        lines.push("Số điện thoại:");
+        lines.push("Địa chỉ nhận hàng:");
         return lines.join("\n");
       }
       // Compose the cart checkout message silently. It is NEVER
@@ -5850,12 +5907,41 @@
          khach da go van nam nguyen trong o sau khi dang xuat (chi
          mat khi tai lai trang), mo lai khung la thay san ca email
          lan mat khau che. Moi duong dang xuat deu goi ham nay de
-         may dung chung khong con thay thong tin dang nhap cu. */
+         may dung chung khong con thay thong tin dang nhap cu.
+         Trinh duyet con tu dien lai mat khau ngay sau khi khung
+         mo (dac biet khi o email duoc focus) nen chi xoa 1 lan
+         chua du: xoa ngay roi hen gio xoa lai sau 350ms. Lan xoa
+         hen gio chi chay khi khach chua go gi vao 2 o ke tu luc
+         xoa (theo doi bang co loginClearTouched, dat co khi co
+         su kien input tren o email hoac o mat khau) de khong xoa
+         mat chu khach dang go. */
+      var loginClearTouched = false;
+      var loginClearTimer = null;
+      var loginClearListenersAttached = false;
+      function ensureLoginClearListeners() {
+        if (loginClearListenersAttached) return;
+        var e = elById("authEmail");
+        var p = elById("authPass");
+        if (e) e.addEventListener("input", function () { loginClearTouched = true; });
+        if (p) p.addEventListener("input", function () { loginClearTouched = true; });
+        loginClearListenersAttached = true;
+      }
       function clearLoginFormFields() {
+        ensureLoginClearListeners();
         var e = elById("authEmail");
         if (e) e.value = "";
         var p = elById("authPass");
         if (p) p.value = "";
+        loginClearTouched = false;
+        if (loginClearTimer) clearTimeout(loginClearTimer);
+        loginClearTimer = setTimeout(function () {
+          loginClearTimer = null;
+          if (loginClearTouched) return;
+          var e2 = elById("authEmail");
+          if (e2) e2.value = "";
+          var p2 = elById("authPass");
+          if (p2) p2.value = "";
+        }, 350);
       }
       function handleBlockedAccount(block) {
         var message = accountBlockMessage(block);
@@ -6902,7 +6988,7 @@
         if (!sbReady) return;
         try {
           // Khong loc is_active o truy van de nhan ca hang bi tat va an no o applySupabaseProducts
-          sb.from("products").select("*").order("sort_order", { ascending: true }).then(function (res) {
+          sb.from("products").select("id,slug,name,brand,category,price_vnd,description,shades,details,image_url,stock_status,is_active,sort_order").order("sort_order", { ascending: true }).then(function (res) {
             if (res.error || !res.data || !res.data.length) return;
             applySupabaseProducts(res.data);
           }).catch(function () {});
@@ -7054,6 +7140,153 @@
         if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
         return "idem-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10);
       }
+      /* Khoa chong trung don DUNG LAI khi bam lai: luu khoa cua
+         lan dat dang do kem chu ky (mon hang + ten + SDT + dia
+         chi). Bam lai sau loi mang voi cung noi dung thi tra lai
+         khoa cu nen may chu tra ve cung 1 don thay vi tao 2 don;
+         noi dung khac thi sinh khoa moi. Dat don thanh cong thi
+         xoa khoa da luu ngay, de dat lai dung mon do lan sau van
+         tao don moi. */
+      var savedOrderIdem = null;
+      function orderIdemSignature(items, name, phone, address) {
+        try { return JSON.stringify({ i: items, n: name, p: phone, a: address }); }
+        catch (e) { return String(name) + "|" + String(phone) + "|" + String(address) + "|" + (items ? items.length : 0); }
+      }
+      function getOrderIdemKey(items, name, phone, address) {
+        var sig = orderIdemSignature(items, name, phone, address);
+        if (savedOrderIdem && savedOrderIdem.sig === sig && savedOrderIdem.key) return savedOrderIdem.key;
+        var k = newOrderIdemKey();
+        savedOrderIdem = { key: k, sig: sig };
+        return k;
+      }
+      function clearSavedOrderIdemKey() { savedOrderIdem = null; }
+      /* ---------- HOP XAC NHAN DAT HANG (dung chung 2 duong dat don) ----------
+         Sau khi ho so da du thong tin, ca 2 duong dat don he thong
+         (hop chat va hop lua chon mua) deu mo hop nay thay vi goi
+         create_order ngay: hien danh sach mon + tong tien, ho ten /
+         so dien thoai / dia chi giao hang tu ho so va o ghi chu
+         khong bat buoc (toi da 1000 ky tu). Bam "Xac nhan dat
+         hang" moi goi create_order voi ghi chu vua nhap qua
+         onConfirm(note, ctl); loi thi ctl.fail(msg) hien loi ngay
+         trong hop de bam xac nhan lai (khoa chong trung duoc dung
+         lai nen khong tao 2 don). Bam "Quay lai" (hoac bam ra
+         ngoai nen mo / phim Esc) thi dong hop, goi onBack de mo
+         lai nut dat hang bam lai duoc. */
+      var pendingOrderConfirm = null;
+      var orderConfirmPlacing = false;
+      function orderConfirmDisplayLines(items) {
+        var keys = Object.keys(sbProductIds);
+        return (items || []).map(function (it) {
+          var pkey = "";
+          for (var i = 0; i < keys.length; i++) {
+            if (String(sbProductIds[keys[i]]) === String(it.product_id) && SHOP_CONFIG.products[keys[i]]) { pkey = keys[i]; break; }
+          }
+          var p = pkey ? SHOP_CONFIG.products[pkey] : null;
+          var qty = it.quantity || 1;
+          return {
+            name: p ? (p.full || p.name || pkey) : "Sản phẩm",
+            shade: it.shade || "",
+            qty: qty,
+            lineTotal: p ? (p.price || 0) * qty : 0
+          };
+        });
+      }
+      function setOrderConfirmMsg(text) {
+        var m = elById("orderConfirmMsg");
+        if (m) m.textContent = text || "";
+      }
+      function openOrderConfirm(opts) {
+        pendingOrderConfirm = opts;
+        orderConfirmPlacing = false;
+        var host = elById("orderConfirmItems");
+        if (host) {
+          host.textContent = "";
+          orderConfirmDisplayLines(opts.items).forEach(function (ln) {
+            var row = document.createElement("div");
+            row.className = "order-confirm-item";
+            var left = document.createElement("div");
+            left.className = "oci-name";
+            var nm = document.createElement("span");
+            nm.style.display = "inline";
+            nm.textContent = ln.name + " × " + ln.qty;
+            left.appendChild(nm);
+            if (ln.shade) {
+              var sh = document.createElement("span");
+              sh.textContent = "Màu: " + ln.shade;
+              left.appendChild(sh);
+            }
+            var right = document.createElement("div");
+            right.className = "oci-total";
+            right.textContent = fmtPrice(ln.lineTotal);
+            row.appendChild(left);
+            row.appendChild(right);
+            host.appendChild(row);
+          });
+        }
+        var tot = elById("orderConfirmTotal");
+        if (tot) tot.textContent = fmtPrice(Number(opts.localTotal) || 0);
+        var nmEl = elById("orderConfirmName");
+        if (nmEl) nmEl.textContent = opts.name || "";
+        var phEl = elById("orderConfirmPhone");
+        if (phEl) phEl.textContent = opts.phone || "";
+        var adEl = elById("orderConfirmAddress");
+        if (adEl) adEl.textContent = opts.address || "";
+        var noteEl = elById("orderConfirmNote");
+        if (noteEl) noteEl.value = "";
+        setOrderConfirmMsg("");
+        var sub = elById("orderConfirmSubmit");
+        if (sub) { sub.disabled = false; sub.textContent = "Xác nhận đặt hàng"; }
+        var ov = elById("orderConfirmOverlay");
+        if (ov) ov.hidden = false;
+        if (sub) sub.focus();
+      }
+      function closeOrderConfirm() {
+        var ov = elById("orderConfirmOverlay");
+        if (ov) ov.hidden = true;
+      }
+      function backOrderConfirm() {
+        if (orderConfirmPlacing) return;
+        var cb = pendingOrderConfirm;
+        pendingOrderConfirm = null;
+        closeOrderConfirm();
+        if (cb && typeof cb.onBack === "function") cb.onBack();
+      }
+      (function initOrderConfirm() {
+        var ov = elById("orderConfirmOverlay");
+        if (!ov) return;
+        var backBtn = elById("orderConfirmBack");
+        if (backBtn) backBtn.addEventListener("click", backOrderConfirm);
+        ov.addEventListener("click", function (ev) { if (ev.target === ov) backOrderConfirm(); });
+        document.addEventListener("keydown", function (ev) {
+          if (ev.key === "Escape" && !ov.hidden) backOrderConfirm();
+        });
+        var sub = elById("orderConfirmSubmit");
+        if (sub) sub.addEventListener("click", function () {
+          if (orderConfirmPlacing || !pendingOrderConfirm) return;
+          var noteEl = elById("orderConfirmNote");
+          var note = noteEl ? String(noteEl.value || "").slice(0, 1000) : "";
+          var cb = pendingOrderConfirm;
+          orderConfirmPlacing = true;
+          sub.disabled = true;
+          sub.textContent = "Đang đặt hàng...";
+          setOrderConfirmMsg("");
+          var ctl = {
+            close: function () {
+              pendingOrderConfirm = null;
+              orderConfirmPlacing = false;
+              closeOrderConfirm();
+            },
+            fail: function (msg) {
+              orderConfirmPlacing = false;
+              sub.disabled = false;
+              sub.textContent = "Xác nhận đặt hàng";
+              setOrderConfirmMsg(msg || "Chưa đặt được hàng, nàng thử lại nhé.");
+            }
+          };
+          try { cb.onConfirm(note, ctl); }
+          catch (e) { ctl.fail("Không kết nối được máy chủ, nàng thử lại sau nhé."); }
+        });
+      })();
       function orderCodeFromRes(res) {
         var d = res && res.data;
         if (Object.prototype.toString.call(d) === "[object Array]") d = d[0] || {};
@@ -7145,32 +7378,49 @@
           if (profBtn) profBtn.hidden = true;
           var succ0 = elById("chatOrderSuccess");
           if (succ0) succ0.hidden = true;
-          chatOrderPlacing = true;
-          var btn = elById("chatCreateOrder");
-          if (btn) { btn.disabled = true; btn.textContent = "Đang tạo đơn..."; }
           setChatOrderMsg("");
-          var idemKey = newOrderIdemKey();
-          rpcCreateOrder(items, name, phone, address, "", idemKey).then(function (res) {
-            chatOrderPlacing = false;
-            if (btn) { btn.disabled = false; btn.textContent = "Đặt hàng ngay"; }
-            if (!res || res.error || res.data == null) {
-              setChatOrderMsg("Chưa tạo được đơn, nàng thử lại sau hoặc gửi tin nhắn qua Facebook / Zalo nhé.");
-              return;
+          /* Ho so da du: mo hop xac nhan (mon + tong tien + thong
+             tin giao hang + ghi chu) thay vi tao don ngay. Bam xac
+             nhan trong hop moi goi create_order voi ghi chu vua
+             nhap; bam quay lai thi mo lai nut dat hang. */
+          openOrderConfirm({
+            items: items, name: name, phone: phone, address: address, localTotal: localTotal,
+            onBack: function () {
+              var b0 = elById("chatCreateOrder");
+              if (b0) { b0.disabled = false; b0.textContent = "Đặt hàng ngay"; }
+            },
+            onConfirm: function (note, ctl) {
+              chatOrderPlacing = true;
+              var btn = elById("chatCreateOrder");
+              if (btn) { btn.disabled = true; btn.textContent = "Đang tạo đơn..."; }
+              var idemKey = getOrderIdemKey(items, name, phone, address);
+              rpcCreateOrder(items, name, phone, address, note, idemKey).then(function (res) {
+                chatOrderPlacing = false;
+                if (btn) { btn.disabled = false; btn.textContent = "Đặt hàng ngay"; }
+                if (!res || res.error || res.data == null) {
+                  setChatOrderMsg("Chưa tạo được đơn, nàng thử lại sau hoặc gửi tin nhắn qua Facebook / Zalo nhé.");
+                  ctl.fail("Chưa tạo được đơn, nàng thử lại sau hoặc gửi tin nhắn qua Facebook / Zalo nhé.");
+                  return;
+                }
+                clearSavedOrderIdemKey();
+                ctl.close();
+                var d = res.data;
+                if (Object.prototype.toString.call(d) === "[object Array]") d = d[0] || {};
+                var code = orderCodeFromRes(res);
+                var total = (d && typeof d === "object" && d.total_vnd != null) ? d.total_vnd : ((d && typeof d === "object" && d.total != null) ? d.total : localTotal);
+                if (context !== "detail") {
+                  Object.keys(cartItems).forEach(function (k) { removeCartLine(k); });
+                  updateBag();
+                  renderCart();
+                }
+                showChatOrderSuccess(code, total);
+              }).catch(function () {
+                chatOrderPlacing = false;
+                if (btn) { btn.disabled = false; btn.textContent = "Đặt hàng ngay"; }
+                setChatOrderMsg("Không kết nối được máy chủ, nàng thử lại sau nhé.");
+                ctl.fail("Không kết nối được máy chủ, nàng thử lại sau nhé.");
+              });
             }
-            var d = res.data;
-            if (Object.prototype.toString.call(d) === "[object Array]") d = d[0] || {};
-            var code = orderCodeFromRes(res);
-            var total = (d && typeof d === "object" && d.total_vnd != null) ? d.total_vnd : ((d && typeof d === "object" && d.total != null) ? d.total : localTotal);
-            if (context !== "detail") {
-              Object.keys(cartItems).forEach(function (k) { removeCartLine(k); });
-              updateBag();
-              renderCart();
-            }
-            showChatOrderSuccess(code, total);
-          }).catch(function () {
-            chatOrderPlacing = false;
-            if (btn) { btn.disabled = false; btn.textContent = "Đặt hàng ngay"; }
-            setChatOrderMsg("Không kết nối được máy chủ, nàng thử lại sau nhé.");
           });
         }
         var prof0 = currentProfile || {};
@@ -7375,32 +7625,49 @@
           }
           var profBtn = elById("buyChoiceProfile");
           if (profBtn) profBtn.hidden = true;
-          buyChoicePlacing = true;
-          var btn = elById("buyChoiceOrder");
-          if (btn) { btn.disabled = true; btn.textContent = "Đang đặt hàng..."; }
           setMsg("");
-          var idemKey = newOrderIdemKey();
-          rpcCreateOrder(items, name, phone, address, "", idemKey).then(function (res) {
-            buyChoicePlacing = false;
-            if (btn) { btn.disabled = false; btn.textContent = "Đặt hàng ngay"; }
-            if (!res || res.error || res.data == null) {
-              setMsg("Chưa đặt được hàng, nàng thử lại sau hoặc chọn Mua bằng Facebook / Zalo nhé.");
-              return;
+          /* Ho so da du: mo hop xac nhan (mon + tong tien + thong
+             tin giao hang + ghi chu) thay vi dat hang ngay. Bam xac
+             nhan trong hop moi goi create_order voi ghi chu vua
+             nhap; bam quay lai thi mo lai nut dat hang. */
+          openOrderConfirm({
+            items: items, name: name, phone: phone, address: address, localTotal: localTotal,
+            onBack: function () {
+              var b0 = elById("buyChoiceOrder");
+              if (b0) { b0.disabled = false; b0.textContent = "Đặt hàng ngay"; }
+            },
+            onConfirm: function (note, ctl) {
+              buyChoicePlacing = true;
+              var btn = elById("buyChoiceOrder");
+              if (btn) { btn.disabled = true; btn.textContent = "Đang đặt hàng..."; }
+              var idemKey = getOrderIdemKey(items, name, phone, address);
+              rpcCreateOrder(items, name, phone, address, note, idemKey).then(function (res) {
+                buyChoicePlacing = false;
+                if (btn) { btn.disabled = false; btn.textContent = "Đặt hàng ngay"; }
+                if (!res || res.error || res.data == null) {
+                  setMsg("Chưa đặt được hàng, nàng thử lại sau hoặc chọn Mua bằng Facebook / Zalo nhé.");
+                  ctl.fail("Chưa đặt được hàng, nàng thử lại sau hoặc chọn Mua bằng Facebook / Zalo nhé.");
+                  return;
+                }
+                clearSavedOrderIdemKey();
+                ctl.close();
+                var d = res.data;
+                if (Object.prototype.toString.call(d) === "[object Array]") d = d[0] || {};
+                var code = orderCodeFromRes(res);
+                var total = (d && typeof d === "object" && d.total_vnd != null) ? d.total_vnd : ((d && typeof d === "object" && d.total != null) ? d.total : localTotal);
+                if (context !== "detail") {
+                  Object.keys(cartItems).forEach(function (k) { removeCartLine(k); });
+                  updateBag();
+                  renderCart();
+                }
+                showBuyChoiceSuccess(code, total);
+              }).catch(function () {
+                buyChoicePlacing = false;
+                if (btn) { btn.disabled = false; btn.textContent = "Đặt hàng ngay"; }
+                setMsg("Không kết nối được máy chủ, nàng thử lại sau nhé.");
+                ctl.fail("Không kết nối được máy chủ, nàng thử lại sau nhé.");
+              });
             }
-            var d = res.data;
-            if (Object.prototype.toString.call(d) === "[object Array]") d = d[0] || {};
-            var code = orderCodeFromRes(res);
-            var total = (d && typeof d === "object" && d.total_vnd != null) ? d.total_vnd : ((d && typeof d === "object" && d.total != null) ? d.total : localTotal);
-            if (context !== "detail") {
-              Object.keys(cartItems).forEach(function (k) { removeCartLine(k); });
-              updateBag();
-              renderCart();
-            }
-            showBuyChoiceSuccess(code, total);
-          }).catch(function () {
-            buyChoicePlacing = false;
-            if (btn) { btn.disabled = false; btn.textContent = "Đặt hàng ngay"; }
-            setMsg("Không kết nối được máy chủ, nàng thử lại sau nhé.");
           });
         }
         var prof0 = currentProfile || {};
@@ -10191,22 +10458,27 @@
           return (n && n.time) ? String(n.time) : "";
         }
         /* Danh sach thong bao THUC TE hien cho nguoi dang xem:
-           - Khach CHUA dang nhap: loc bo cac muc noi ve don hang
-             (tieu de hoac noi dung chua "don hang") va khong dem
-             chung vao so chua doc; cac muc trung lap hoan toan
-             (cung tieu de + cung noi dung + cung icon) chi giu 1
-             lan. Loc xong khong con muc nao thi huy hieu chua doc
-             an di (nhanh danh sach rong o render lo).
-           - Khach DA dang nhap: giu nguyen day du nhu cu. */
+           - Moi nguoi dung: cac muc trung lap hoan toan (cung tieu
+             de + cung noi dung + cung icon) chi giu 1 lan, tranh
+             chuong hien nhieu muc trung noi dung khuyen mai / tin
+             kho ca khi da dang nhap lan chua dang nhap.
+           - Khach CHUA dang nhap: loc bo them cac muc noi ve don
+             hang (tieu de hoac noi dung chua "don hang") va khong
+             dem chung vao so chua doc. Loc xong khong con muc nao
+             thi huy hieu chua doc an di (nhanh danh sach rong o
+             render lo). So chua doc dem theo danh sach da loc. */
         function visibleNotifs() {
           var loggedIn = false;
           try { loggedIn = (typeof currentUser !== "undefined") && !!currentUser; } catch (e) { loggedIn = false; }
-          if (loggedIn) return NOTIFS.slice();
           var seen = {};
-          return NOTIFS.filter(function (n) {
+          var deduped = NOTIFS.filter(function (n) {
             var key = String(n.title || "") + "\n" + String(n.text || "") + "\n" + String(n.icon || "");
             if (seen[key]) return false;
             seen[key] = true;
+            return true;
+          });
+          if (loggedIn) return deduped;
+          return deduped.filter(function (n) {
             var hay = (String(n.title || "") + " " + String(n.text || "")).toLowerCase();
             return hay.indexOf("đơn hàng") === -1;
           });
