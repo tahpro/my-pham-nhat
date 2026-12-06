@@ -566,6 +566,9 @@
       .pfoot { margin-top: auto; padding-top: 10px; display: grid; gap: 10px; }
       .pricebox { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
       .price-now { font-size: 1.3rem; font-weight: 900; color: var(--pink-deep); line-height: 1.2; }
+      /* Gia goc gach ngang canh gia ban: chi hien khi san pham co gia
+         goc luu san va gia goc cao hon gia ban (JS quyet dinh). */
+      .price-old { font-size: .98rem; font-weight: 700; color: var(--ink-soft); text-decoration: line-through; line-height: 1.2; }
       .card.hidden { display: none; }
       .no-result { display: none; text-align: center; color: var(--ink-soft); padding: 26px 10px; font-weight: 600; }
       .no-result.show { display: block; }
@@ -619,6 +622,7 @@
       .detail-info .crumb { font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--pink-deep); }
       .detail-info h2 { font-size: clamp(1.55rem, 3.4vw, 2.15rem); font-weight: 900; margin: 10px 0 12px; }
       .detail-price { font-size: 1.55rem; font-weight: 900; color: var(--pink-deep); line-height: 1.2; }
+      .detail-price .price-old { font-size: 1.05rem; margin-left: 12px; }
       .detail-spec { font-size: .88rem; font-weight: 600; color: var(--ink-soft); margin: 6px 0 0; }
       .detail-desc { color: var(--ink-soft); margin: 16px 0 0; }
       .detail-rule { border: 0; border-top: 1px solid var(--line); margin: 22px 0; }
@@ -898,6 +902,13 @@
       .order-cancel-btn:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
       .order-cancel-btn:disabled { opacity: .55; cursor: default; }
       .orders-empty { color: var(--ink-soft); font-size: .94rem; margin: 0; }
+      .orders-pending-note { color: var(--ink-soft); font-size: .9rem; margin: 0 0 12px; }
+
+      /* Pending orders block inside the cart page */
+      .cart-orders { margin-top: 30px; }
+      .cart-orders[hidden] { display: none !important; }
+      .cart-orders-head h3 { font-size: 1.12rem; font-weight: 800; margin: 0 0 6px; }
+      .cart-orders-head p { color: var(--ink-soft); font-size: .9rem; margin: 0 0 14px; max-width: 620px; }
 
       /* Checkout panel inside the cart page */
       .checkout-panel {
@@ -1000,6 +1011,61 @@
       .combo-list { display: grid; gap: 22px; }
       .combo-txt .combo-note { font-size: .92rem; color: var(--ink-soft); margin: 0; }
       .combo-txt .combo-old { text-decoration: line-through; color: var(--ink-soft); font-weight: 700; font-size: 1rem; margin-left: 10px; }
+      /* Bo suu tap anh rieng cua combo (khi combo co danh sach anh
+         rieng): track truot ngang giong gallery trang chi tiet san
+         pham, mui ten 2 ben + cham chuyen anh; JS tu luot theo so
+         giay cua tung combo. Combo khong co anh rieng thi khong dung
+         den cac lop nay, van hien 1 anh nhu cu. */
+      .combo-gal { position: relative; height: 100%; min-height: 260px; background: var(--pink-bg); }
+      .combo-gal-track {
+        display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+        scrollbar-width: none; -webkit-overflow-scrolling: touch; height: 100%;
+      }
+      .combo-gal-track::-webkit-scrollbar { display: none; }
+      .combo-gal-slide { flex: 0 0 100%; scroll-snap-align: start; height: 100%; }
+      .combo-gal-slide img { width: 100%; height: 100%; min-height: 260px; object-fit: contain; background: var(--pink-bg); display: block; }
+      .combo-gal-nav {
+        position: absolute; top: 50%; transform: translateY(-50%); z-index: 7;
+        width: 44px; height: 44px; min-height: 44px; border-radius: 50%;
+        display: grid; place-items: center; padding: 0; cursor: pointer;
+        background: var(--surface); color: var(--pink-deep);
+        border: 1.5px solid var(--line);
+        box-shadow: 0 10px 22px -10px rgba(150, 50, 90, .45);
+        transition: background .15s ease, border-color .15s ease, color .15s ease, transform .15s ease;
+      }
+      .combo-gal-nav:hover { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-ink); }
+      .combo-gal-nav:active { transform: translateY(-50%) scale(.94); }
+      .combo-gal-nav:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+      .combo-gal-nav svg { flex: none; }
+      .combo-gal-prev { left: 12px; }
+      .combo-gal-next { right: 12px; }
+      @media (max-width: 560px) {
+        .combo-gal-nav { width: 40px; height: 40px; min-height: 40px; }
+        .combo-gal-prev { left: 8px; }
+        .combo-gal-next { right: 8px; }
+      }
+      .combo-gal-dots {
+        position: absolute; bottom: 12px; left: 0; right: 0; z-index: 6;
+        display: flex; justify-content: center; gap: 6px;
+      }
+      .combo-gal-dot {
+        width: 8px; height: 8px; min-height: 8px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+        background: rgba(255, 255, 255, .65); box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+      }
+      .combo-gal-dot.on { background: var(--pink); }
+      .combo-gal-dot:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+      /* Combo dich cua link khuyen mai: chừa khoảng cho thanh header
+         dính khi cuộn tới đúng khung combo đó, và nhấp nháy viền hồng
+         vài nhịp để khách thấy rõ mình vừa được đưa tới combo nào. */
+      .combo { scroll-margin-top: 92px; }
+      @keyframes comboFlash {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(214, 51, 108, 0); }
+        25%, 65% { box-shadow: 0 0 0 4px var(--pink), var(--shadow); }
+      }
+      .combo.combo-flash { animation: comboFlash 1.5s ease both; }
+      @media (prefers-reduced-motion: reduce) {
+        .combo.combo-flash { animation: none; outline: 3px solid var(--pink); outline-offset: 3px; }
+      }
 
       /* Banner ngang tren dau trang + popup khuyen mai kieu Shopee (key "promo"):
          ca hai HIEN TRUC TIEP anh PNG nen trong suot (truong banner_image /
@@ -1315,6 +1381,18 @@
         border: 2px solid var(--surface); display: none; pointer-events: none;
       }
       .notif-dot.show { display: block; }
+      /* Huy hieu so dem thong bao chua doc: vong do nho, so trang, o goc
+         tren ben phai cua nut chuong (giong huy hieu so tren nut gio hang).
+         Co thong bao chua doc thi hien so va an cham do; het chua doc thi
+         an ca hai. */
+      .notif-count {
+        position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px;
+        border-radius: 999px; background: var(--sale); color: #fff;
+        border: 2px solid var(--surface);
+        font-size: .7rem; font-weight: 800; line-height: 1;
+        display: none; place-items: center; padding: 0 5px; pointer-events: none;
+      }
+      .notif-count.show { display: grid; }
       .notif-panel {
         position: fixed; top: 68px; right: 18px; z-index: 96;
         width: min(360px, calc(100vw - 24px));
@@ -1491,54 +1569,33 @@
       .ttv-swipe-hint { font-size: .8rem; font-weight: 600; color: rgba(255, 245, 248, .75); text-align: center; }
       @media (max-width: 480px) { .ttv-swipe-hint { display: none; } }
       @media print { .tt-viewer { display: none !important; } }
-      /* Ten danh sach phat dang xem trong trang xem video (chi hien
-         khi mo tu 1 danh sach phat theo thu muc, mo Review nhu cu
+      /* Ten thu muc dang xem trong trang xem video (mo Review nhu cu
          thi de trong). margin-right auto day nut dong sang phai nhu cu. */
       .ttv-folder {
         margin-right: auto; font-size: .95rem; font-weight: 800; color: #fff;
         overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
       }
-
-      /* Danh sach phat video theo thu muc KOC / KOL: moi thu muc 1 the,
-         anh bia la anh bia video dau tien cua thu muc, bam vao the thi
-         mo trang xem rieng chi phat video cua thu muc do. */
-      .video-playlists[hidden] { display: none !important; }
-      .pl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; }
-      @media (max-width: 560px) { .pl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } }
-      .pl-card {
-        display: flex; flex-direction: column; text-align: left; padding: 0;
-        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-        overflow: hidden; cursor: pointer; font-family: inherit; color: var(--ink);
-        transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+      /* Dong tieu de danh sach phat nho ngay duoi video dang phat
+         trong trang xem video: chi la 1 dong chu nho kieu
+         "Danh sach phat - <ten thu muc>", khong lam khung lon.
+         Chi hien khi video dang phat thuoc 1 thu muc KOC / KOL;
+         bam vao dong nay thi trinh xem chuyen sang phat rieng
+         cac video cua thu muc do. Khi dong nay hien, o video thu
+         nho lai 1 chut de khong tran man hinh. */
+      .ttv-plrow { flex: none; display: flex; justify-content: center; padding: 8px 14px 0; }
+      .ttv-plrow[hidden] { display: none !important; }
+      .tt-viewer.has-plline .ttv-stagebox { width: min(100vw, calc((100dvh - 206px) * 9 / 16), 480px); }
+      @media (max-width: 560px) { .tt-viewer.has-plline .ttv-stagebox { width: min(100vw, calc((100dvh - 196px) * 9 / 16)); } }
+      .ttv-plline {
+        display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+        font-family: inherit; font-size: .8rem; font-weight: 700; color: rgba(255, 245, 248, .92);
+        background: rgba(255, 255, 255, .10); border: 1px solid rgba(255, 255, 255, .20);
+        border-radius: 999px; padding: 6px 13px; min-height: 32px; max-width: 100%;
       }
-      .pl-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: var(--pink-mid); }
-      .pl-card:focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
-      .pl-cover { position: relative; aspect-ratio: 9 / 16; background: var(--pink-soft); flex: none; }
-      .pl-cover img { width: 100%; height: 100%; object-fit: cover; }
-      .pl-ph {
-        position: absolute; inset: 0; display: grid; place-items: center; padding: 20px;
-        text-align: center; font-weight: 800; font-size: .95rem; line-height: 1.45;
-        color: var(--pink-deep); background: var(--pink-bg);
-      }
-      .pl-ph > span {
-        display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
-        overflow: hidden; overflow-wrap: anywhere; max-width: 100%;
-      }
-      .pl-play {
-        position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-        width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
-        background: var(--btn-bg); color: var(--btn-ink);
-        box-shadow: 0 12px 26px -10px rgba(150, 40, 90, .6); pointer-events: none;
-      }
-      .pl-badge {
-        position: absolute; top: 10px; left: 10px; z-index: 2;
-        background: rgba(20, 5, 12, .55); color: #fff;
-        font-size: .7rem; font-weight: 800; letter-spacing: .03em;
-        padding: 4px 10px; border-radius: 999px; pointer-events: none;
-      }
-      .pl-meta { padding: 13px 15px 15px; display: flex; flex-direction: column; gap: 2px; }
-      .pl-name { font-size: 1rem; font-weight: 800; line-height: 1.35; }
-      .pl-count { font-size: .84rem; font-weight: 600; color: var(--ink-soft); }
+      .ttv-plline:hover { background: var(--btn-bg); border-color: var(--btn-bg); color: #fff; }
+      .ttv-plline:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+      .ttv-plline svg { flex: none; }
+      .ttv-plline span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
       /* Gallery chi tiet: slide anh + slide video tron lan (phong cach Shopee) */
       .gal-track {
@@ -1842,6 +1899,7 @@
           <button class="icon-btn" type="button" id="notifBtn" aria-label="Thông báo" aria-haspopup="true" aria-expanded="false" aria-controls="notifPanel">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg>
             <span class="notif-dot show" id="notifDot" aria-hidden="true"></span>
+            <span class="notif-count" id="notifCount" aria-hidden="true"></span>
           </button>
           <button class="icon-btn" type="button" id="searchToggle" aria-label="Tìm kiếm sản phẩm">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
@@ -1997,20 +2055,6 @@
             </div>
           </div>
           </div>
-        </div>
-      </section>
-
-      <!-- DANH SACH PHAT VIDEO THEO THU MUC KOC / KOL: JS do du lieu tu
-           bang shop_video_folders + shop_videos roi dien vao #plGrid;
-           an han khi chua co thu muc nao duoc bat hien danh sach phat -->
-      <section class="block video-playlists" id="video-playlists" hidden aria-label="Danh sách phát video theo thư mục">
-        <div class="wrap">
-          <div class="sec-head">
-            <span class="kicker">Video review</span>
-            <h2>Danh sách phát theo KOC / KOL</h2>
-            <p>Mỗi KOC / KOL có một danh sách phát riêng. Nàng bấm vào danh sách phát để xem riêng các video của KOC / KOL đó nhé.</p>
-          </div>
-          <div class="pl-grid" id="plGrid"></div>
         </div>
       </section>
 
@@ -2264,6 +2308,13 @@
               <button class="btn btn-pink" type="button" id="cartCheckout">Mua hàng</button>
             </div>
           </div>
+          <div class="cart-orders" id="cartOrders" hidden>
+            <div class="cart-orders-head">
+              <h3>Đơn hàng đang chờ</h3>
+              <p>Những đơn nàng đã đặt mà shop chưa giao xong. Khi đơn đã giao xong, đơn sẽ chuyển vào Lịch sử đơn hàng trong hồ sơ của nàng.</p>
+            </div>
+            <div id="cartOrdersList"></div>
+          </div>
 
         </div>
       </section>
@@ -2321,7 +2372,7 @@
       <section class="block" id="khuyen-mai">
         <div class="wrap">
           <div class="combo-list" id="comboList">
-          <div class="combo">
+          <div class="combo" id="combo-mac-dinh-1" data-combo-id="combo-mac-dinh-1" data-combo-name="Khám phá combo makeup chuẩn Nhật cho nàng">
             <div class="combo-txt">
               <span class="kicker">Khuyến mãi - Combo gợi ý</span>
               <h2>Khám phá combo makeup chuẩn Nhật cho nàng</h2>
@@ -2567,6 +2618,12 @@
       <div class="ttv-main" id="ttvMain">
         <div class="ttv-stagebox" id="ttvStageHost"></div>
       </div>
+      <div class="ttv-plrow" id="ttvPlRow" hidden>
+        <button class="ttv-plline" type="button" id="ttvPlLine" aria-label="Phát riêng các video của thư mục này">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 5.5h12"/><path d="M3 9.5h12"/><path d="M3 13.5h7.5"/><path d="M14.8 12.6v7l6-3.5-6-3.5Z" fill="currentColor" stroke="none"/></svg>
+          <span id="ttvPlText"></span>
+        </button>
+      </div>
       <div class="ttv-bottom" id="ttvNav" hidden>
         <button class="ttv-nav" type="button" id="ttvPrev" aria-label="Xem video trước">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
@@ -2674,9 +2731,11 @@
         <p class="hint">Chọn nhanh một chủ đề:</p>
         <div class="topics">
           <button class="topic" type="button" data-msg="Shop ơi, tư vấn giúp mình chọn màu hợp tông da nhé. Mình đang phân vân giữa các màu: ">Tư vấn chọn màu</button>
-          <button class="topic" type="button" data-msg="Shop ơi, cho mình hỏi giá và lịch hàng về chuyến gần nhất nhé.">Hỏi giá và lịch về</button>
-          <button class="topic" type="button" data-msg="Shop ơi, mình muốn tìm mua món này ở Nhật: . Shop kiểm tra và báo giá giúp mình nhé.">Tìm hàng ngoài danh sách</button>
+          <button class="topic" type="button" data-msg="Shop ơi, mình muốn tìm mua món này ở Nhật: . Shop kiểm tra giúp mình nhé.">Tìm hàng ngoài danh sách</button>
           <button class="topic" type="button" data-msg="Shop ơi, kiểm tra giúp mình tình trạng đơn đã đặt nhé. Tên của mình là: ">Kiểm tra đơn đã đặt</button>
+          <button class="topic" type="button" data-msg="Shop ơi, cho mình hỏi cách dùng sản phẩm này nhé: ">Hỏi cách dùng sản phẩm</button>
+          <button class="topic" type="button" data-msg="Shop ơi, cho mình hỏi về thời gian và cách giao hàng nhé.">Hỏi về giao hàng</button>
+          <button class="topic" type="button" data-msg="Shop ơi, cho mình hỏi về chính sách đổi trả của shop nhé.">Hỏi về đổi trả</button>
         </div>
         <button class="use-cart-msg" type="button" id="useCartMsg" hidden>Dùng tin nhắn từ giỏ hàng</button>
         <label>Nội dung tin nhắn
@@ -3560,6 +3619,7 @@
       })();
       function openCart() {
         renderCart();
+        if (typeof window.loadCartPendingOrders === "function") window.loadCartPendingOrders();
         if (typeof stopGalleryAutoplay === "function") stopGalleryAutoplay();
         if (typeof teardownGalleryVideo === "function") teardownGalleryVideo();
         detailEl.classList.remove("open");
@@ -4110,7 +4170,17 @@
         var cat = card.querySelector(".cat");
         document.getElementById("dCat").textContent = cat ? cat.textContent : "";
         document.getElementById("dName").textContent = p.name;
-        document.getElementById("dPrice").textContent = fmtPrice(p.price);
+        var dPriceEl = document.getElementById("dPrice");
+        dPriceEl.textContent = fmtPrice(p.price);
+        // Gia goc gach ngang ngay canh gia ban khi san pham co gia goc
+        // luu san va cao hon gia ban; khong co thi chi hien gia ban.
+        var dOldPrice = (typeof productOldPrice === "function") ? productOldPrice(p) : 0;
+        if (dOldPrice > 0) {
+          var dOldEl = document.createElement("span");
+          dOldEl.className = "price-old";
+          dOldEl.textContent = fmtPrice(dOldPrice);
+          dPriceEl.appendChild(dOldEl);
+        }
         document.getElementById("dSpec").textContent = d.spec;
         document.getElementById("dDesc").textContent = d.desc;
         document.getElementById("dFit").textContent = d.fit;
@@ -4803,6 +4873,8 @@
       }
       SbQuery.prototype.select = function (cols) { this.selectCols = cols || "*"; return this; };
       SbQuery.prototype.eq = function (col, val) { this.filters.push([col, "eq." + val]); return this; };
+      SbQuery.prototype.neq = function (col, val) { this.filters.push([col, "neq." + val]); return this; };
+      SbQuery.prototype.update = function (payload) { this.mode = "update"; this.payload = payload; return this; };
       SbQuery.prototype.in = function (col, vals) {
         var list = (vals || []).map(function (v) { return '"' + String(v).replace(/"/g, "") + '"'; }).join(",");
         this.filters.push([col, "in.(" + list + ")"]);
@@ -4846,6 +4918,27 @@
         return sbEnsureSession().then(function () {
           var params = new URLSearchParams();
           var url, options;
+          if (self.mode === "update") {
+            // PATCH kem cac bo loc da khai bao (eq, neq...) giong
+            // cach PostgREST nhan lenh cap nhat theo dieu kien.
+            self.filters.forEach(function (f) { params.append(f[0], f[1]); });
+            var updUrl = SUPABASE_URL + "/rest/v1/" + self.table + (params.toString() ? "?" + params.toString() : "");
+            return sbFetch(updUrl, {
+              method: "PATCH",
+              headers: sbAuthHeaders({
+                "Content-Type": "application/json",
+                "Prefer": "return=representation"
+              }),
+              body: JSON.stringify(self.payload)
+            }).then(function (res) {
+              return sbParseBody(res).then(function (body) {
+                if (!res.ok) return { data: null, error: sbErrorFrom(body, res.status) };
+                return { data: body, error: null };
+              });
+            }).catch(function (err) {
+              return { data: null, error: { message: (err && err.message) ? err.message : "Failed to fetch" } };
+            });
+          }
           if (self.mode === "upsert") {
             // May chu chi cap quyen UPDATE (khong cap INSERT) cho bang nay
             // va moi tai khoan da co san 1 dong ho so tu luc dang ky, nen
@@ -5548,16 +5641,46 @@
         if (!s) return "Chờ xác nhận";
         return STATUS_LABELS[String(s).toLowerCase()] || String(s);
       }
+      /* Phan loai trang thai don: don CHUA hoan thanh (Cho xac nhan,
+         Da xac nhan, Dang giao) hien o muc "Don dang cho" trong trang
+         gio hang; don DA xong (Da giao / Hoan thanh, Da huy) nam o
+         Lich su don hang trong ho so. Trang thai admin dat la chuoi
+         tieng Viet, van phong truong hop ma tieng Anh cu nen chuan
+         hoa ca hai. Trang thai la la coi nhu chua hoan thanh de don
+         moi luon co cho theo doi. */
+      function orderStatusKey(o) {
+        if (!o || !o.status) return "pending";
+        return String(o.status).trim().toLowerCase();
+      }
+      function isFinishedOrder(o) {
+        var k = orderStatusKey(o);
+        return k === "done" || k === "completed" || k === "cancelled" || k === "canceled" ||
+          k === "đã giao" || k === "hoàn thành" || k === "đã huỷ";
+      }
+      function isPendingOrder(o) { return !isFinishedOrder(o); }
       function renderOrders(orders, itemsByOrder) {
         var box = elById("ordersList");
         box.innerHTML = "";
-        if (!orders.length) {
+        var pending = orders.filter(isPendingOrder);
+        var finished = orders.filter(isFinishedOrder);
+        if (pending.length) {
+          var note = document.createElement("p");
+          note.className = "orders-pending-note";
+          note.textContent = "Nàng có " + pending.length + " đơn đang chờ shop xử lý, xem chi tiết trong mục Giỏ hàng nhé. Đơn giao xong sẽ chuyển về lịch sử này.";
+          box.appendChild(note);
+        }
+        if (!finished.length) {
           var empty = document.createElement("p");
           empty.className = "orders-empty";
-          empty.textContent = "Nàng chưa có đơn hàng nào. Khi đặt hàng xong, đơn sẽ hiện ở đây để nàng theo dõi nhé.";
+          empty.textContent = pending.length
+            ? "Chưa có đơn hàng nào đã hoàn thành."
+            : "Nàng chưa có đơn hàng nào. Khi đặt hàng xong, đơn sẽ hiện ở đây để nàng theo dõi nhé.";
           box.appendChild(empty);
           return;
         }
+        renderOrderCards(box, finished, itemsByOrder);
+      }
+      function renderOrderCards(box, orders, itemsByOrder) {
         orders.forEach(function (o) {
           var card = document.createElement("div");
           card.className = "order-card";
@@ -5659,6 +5782,7 @@
             if (res.error) { showCartToast("Chưa huỷ được đơn, nàng thử lại sau nhé."); return; }
             showCartToast("Đã huỷ đơn. Đơn vẫn nằm trong lịch sử để nàng xem lại nhé.");
             loadOrders();
+            loadCartPendingOrders();
           }).catch(function () {
             ok.disabled = false;
             hideOrderCancelConfirm();
@@ -5720,6 +5844,59 @@
           });
         });
       }
+
+      /* Tai toan bo don cua khach dang dang nhap (kem cac dong hang)
+         va tra ve Promise { orders, byOrder }. Dung cung cach truy
+         van + du phong nhu loadOrders de muc Don dang cho trong gio
+         hang doc chung 1 nguon du lieu voi Lich su don o ho so. */
+      function fetchMyOrders() {
+        return sb.from("orders").select("*, order_items(*)").eq("user_id", currentUser.id).neq("is_deleted", true).order("created_at", { ascending: false }).then(function (res) {
+          if (res.error) throw res.error;
+          var orders = (res.data || []).filter(function (o) { return !(o && (o.is_deleted === true || o.is_deleted === "true")); });
+          var byOrder = {};
+          orders.forEach(function (o) { byOrder[o.id] = o.order_items || []; });
+          return { orders: orders, byOrder: byOrder };
+        }).catch(function () {
+          return sb.from("orders").select("*").eq("user_id", currentUser.id).order("created_at", { ascending: false }).then(function (res2) {
+            if (res2.error) throw res2.error;
+            var orders = (res2.data || []).filter(function (o) { return !(o && (o.is_deleted === true || o.is_deleted === "true")); });
+            if (!orders.length) return { orders: [], byOrder: {} };
+            var ids = orders.map(function (o) { return o.id; });
+            return sb.from("order_items").select("*").in("order_id", ids).then(function (res3) {
+              var byOrder = {};
+              (res3.data || []).forEach(function (it) {
+                if (!byOrder[it.order_id]) byOrder[it.order_id] = [];
+                byOrder[it.order_id].push(it);
+              });
+              return { orders: orders, byOrder: byOrder };
+            }).catch(function () { return { orders: orders, byOrder: {} }; });
+          });
+        });
+      }
+
+      /* ---------- Don dang cho trong trang gio hang ----------
+         Hien cac don khach da dat ma CHUA hoan thanh (Cho xac nhan,
+         Da xac nhan, Dang giao) ngay trong trang gio hang: ma don,
+         mon hang, tong tien va trang thai. Don Cho xac nhan huy duoc
+         tai day nhu trong lich su don (dung chung hop xac nhan huy
+         va nut Huy don cua the don). Don da giao xong hoac da huy
+         thi khong con o day, chi nam trong Lich su don hang o ho so.
+         Khach chua dang nhap / chua xac minh, hoac khong co don dang
+         cho, thi an ca muc. Goi moi lan mo trang gio hang. */
+      function loadCartPendingOrders() {
+        var wrap = elById("cartOrders");
+        var box = elById("cartOrdersList");
+        if (!wrap || !box) return;
+        if (!currentUser || !isVerifiedUser() || !sbReady) { wrap.hidden = true; return; }
+        fetchMyOrders().then(function (r) {
+          var pending = r.orders.filter(isPendingOrder);
+          box.innerHTML = "";
+          if (!pending.length) { wrap.hidden = true; return; }
+          wrap.hidden = false;
+          renderOrderCards(box, pending, r.byOrder);
+        }).catch(function () { wrap.hidden = true; });
+      }
+      window.loadCartPendingOrders = loadCartPendingOrders;
 
       /* ---------- Products from Supabase ---------- */
       function normalizeShades(raw) {
@@ -5906,6 +6083,36 @@
           if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); if (typeof openDetail === "function") openDetail(slug); }
         });
       }
+      /* Gia goc cua san pham (de gach gia): chi tra ve khi san pham co
+         gia goc luu san (p.originalPrice, doc tu dong san pham o
+         applySupabaseProducts) va gia goc cao hon gia ban; con lai
+         tra 0 de trang chi hien gia ban nhu cu. */
+      function productOldPrice(p) {
+        if (!p) return 0;
+        var o = (typeof p.originalPrice === "number" && isFinite(p.originalPrice)) ? p.originalPrice : 0;
+        var now = (typeof p.price === "number" && isFinite(p.price)) ? p.price : 0;
+        return (o > 0 && o > now) ? o : 0;
+      }
+      /* Dong bo o gia goc gach ngang tren the san pham trong kho: co
+         gia goc hop le thi them / cap nhat span .price-old ngay sau
+         gia ban trong .pricebox, khong thi go bo neu dang co. */
+      function syncCardOldPrice(card, p) {
+        if (!card) return;
+        var box = card.querySelector(".pricebox");
+        if (!box) return;
+        var old = productOldPrice(p);
+        var el = box.querySelector(".price-old");
+        if (old > 0) {
+          if (!el) {
+            el = document.createElement("span");
+            el.className = "price-old";
+            box.appendChild(el);
+          }
+          el.textContent = fmtPrice(old);
+        } else if (el && el.parentNode) {
+          el.parentNode.removeChild(el);
+        }
+      }
       function createSupabaseProductCard(slug, p, d, imageUrl, catInfo, badgeText) {
         var grid = document.getElementById("productGrid");
         if (!grid) return null;
@@ -5960,6 +6167,7 @@
         body.appendChild(foot);
         card.appendChild(body);
         grid.appendChild(card);
+        syncCardOldPrice(card, p);
         bindSupabaseProductCard(card, slug);
         return card;
       }
@@ -6092,6 +6300,18 @@
             var price = (row.price_vnd != null) ? row.price_vnd : row.price;
             if (price != null && !isNaN(Number(price))) p.price = Number(price);
           }
+          // Gia goc (de gach gia giong combo): admin luu o cot rieng
+          // cua dong san pham hoac trong details; nhan ca dang so lan
+          // dang chuoi co dau cham nghin. Thieu / rong / khong phai so
+          // thi coi nhu khong co gia goc. Hien gach ngang hay khong
+          // do productOldPrice quyet dinh (chi khi cao hon gia ban).
+          var origRaw = sbField(details, row, ["original_price_vnd", "original_price", "old_price_vnd", "old_price", "compare_at_price", "compare_price", "list_price"]);
+          var origNum = 0;
+          if (origRaw != null && origRaw !== "") {
+            if (typeof origRaw === "number") origNum = isNaN(origRaw) ? 0 : origRaw;
+            else { var origDigits = String(origRaw).replace(/[^\d]/g, ""); origNum = origDigits ? Number(origDigits) : 0; }
+          }
+          p.originalPrice = origNum > 0 ? origNum : 0;
           if (typeof DETAIL_DATA === "undefined") window.DETAIL_DATA = {};
           var d = DETAIL_DATA[slug];
           if (!d) {
@@ -6159,6 +6379,7 @@
             // Mo ta ngan tren the: chi cap nhat khi admin co truong mo ta ngan rieng
             var shortDesc = sbField(details, row, ["short_desc", "short_description", "card_desc"]);
             if (shortDesc) { var descEl = card.querySelector(".desc"); if (descEl) descEl.textContent = String(shortDesc); }
+            syncCardOldPrice(card, p);
           }
         });
         // Sap xep lai luoi: san pham co san theo sort_order, san pham moi
@@ -7265,6 +7486,13 @@
            old_price / total_price, neu co va lon hon gia combo thi
            hien gach ngang), note (hoac ghi_chu), desc, image,
            visible / is_active / enabled (tat thi khong hien) }.
+           - Combo co danh sach anh rieng (truong images, xem
+           comboImageList) thi hien thanh bo suu tap anh nhu gallery
+           san pham: mui ten 2 ben, cham chuyen anh, tu dong luot
+           theo so giay cua combo (truong gallery_autoplay_sec va
+           cac ten du phong, xem comboSlideSec; mac dinh 10 giay, 0
+           la tat); luot tay hoac bam mui ten / cham thi dat lai hen
+           gio. Combo khong co anh rieng thi hien 1 anh nhu cu.
          - Ten va gia tung mon LUON lay theo san pham trong kho
            (SHOP_CONFIG.products) tai thoi diem hien, khong dung gia
            luu cung trong combo.
@@ -7294,6 +7522,40 @@
           if (typeof v === "number" && isFinite(v)) return String(v);
         }
         return "";
+      }
+      /* Danh sach anh rieng cua combo: nhan mang o truong images
+         (hoac image_list / gallery / photos), moi muc la chuoi URL
+         hoac object { url / image / image_url / src }; cung nhan
+         chuoi nhieu URL ngan cach bang dau phay hoac xuong dong.
+         Rong thi tra mang rong: combo hien 1 anh nhu cu. */
+      function comboImageList(raw) {
+        if (!raw || typeof raw !== "object") return [];
+        var src = raw.images != null ? raw.images : (raw.image_list != null ? raw.image_list : (raw.gallery != null ? raw.gallery : raw.photos));
+        if (typeof src === "string") src = src.split(/[\r\n,]+/);
+        var out = [];
+        if (Array.isArray(src)) {
+          src.forEach(function (e) {
+            var u = "";
+            if (typeof e === "string") u = e.trim();
+            else if (e && typeof e === "object") u = comboPick(e, ["url", "image", "image_url", "src", "href"]);
+            if (u) out.push(u);
+          });
+        }
+        return out;
+      }
+      /* So giay tu dong luot anh cua combo: lay tu truong
+         gallery_autoplay_sec (giong san pham) hoac autoplay_sec /
+         slide_seconds / slideshow_sec / image_slide_sec cua chinh
+         combo do; thieu, rong hoac khong phai so thi mac dinh 10
+         giay; 0 nghia la tat tu dong luot. */
+      function comboSlideSec(raw) {
+        if (!raw || typeof raw !== "object") return 10;
+        var v = raw.gallery_autoplay_sec != null ? raw.gallery_autoplay_sec : (raw.autoplay_sec != null ? raw.autoplay_sec : (raw.slide_seconds != null ? raw.slide_seconds : (raw.slideshow_sec != null ? raw.slideshow_sec : raw.image_slide_sec)));
+        if (v == null || v === "") return 10;
+        var n = Number(v);
+        if (isNaN(n) || !isFinite(n)) return 10;
+        n = Math.floor(n);
+        return n < 0 ? 0 : n;
       }
       function comboIsVisible(c) {
         if (!c || typeof c !== "object") return false;
@@ -7353,11 +7615,144 @@
           items: items,
           price: price,
           original: original,
-          image: comboPick(raw, ["image", "image_url", "cover_url", "thumbnail", "img"])
+          image: comboPick(raw, ["image", "image_url", "cover_url", "thumbnail", "img"]),
+          images: comboImageList(raw),
+          slideSec: comboSlideSec(raw),
+          /* Ma combo admin da luu (id dang "combo-..."): PHAI giu lai,
+             vi link dich cua khuyen mai trong admin la "#<id combo>"
+             va luc bam trang khach tim dung combo theo ma nay. Truoc
+             day truong nay bi bo mat khi chuan hoa nen moi link combo
+             deu tim khong thay va roi ve combo dau tien (mac dinh). */
+          id: comboPick(raw, ["id", "combo_id", "comboId", "key", "slug"])
         };
+      }
+      /* Danh sach ham don dep (dung hen gio) cua cac gallery combo
+         dang hien; renderCombos chay lai thi don het gallery cu
+         truoc khi ve lai de khong con dong ho thua chay ngam. */
+      var comboGalCleanups = [];
+      var COMBO_GAL_PREV_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';
+      var COMBO_GAL_NEXT_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>';
+      /* Dung bo suu tap anh cho 1 combo co anh rieng: track truot
+         ngang + mui ten 2 ben + cham chuyen anh giong gallery trang
+         chi tiet san pham. Tu dong luot sau moi so giay cua combo
+         (c.slideSec; 0 = tat, chi co 1 anh thi khong luot va khong
+         hien mui ten / cham). Luot tay (su kien scroll cua track)
+         hoac bam mui ten / cham thi dat lai hen gio tu dau. */
+      function buildComboGallery(c) {
+        var total = c.images.length;
+        var gal = document.createElement("div");
+        gal.className = "combo-gal";
+        var track = document.createElement("div");
+        track.className = "combo-gal-track";
+        c.images.forEach(function (src, i) {
+          var sl = document.createElement("div");
+          sl.className = "combo-gal-slide";
+          var im = document.createElement("img");
+          im.src = src;
+          im.alt = c.name + " - ảnh " + (i + 1);
+          im.setAttribute("loading", "lazy");
+          sl.appendChild(im);
+          track.appendChild(sl);
+        });
+        gal.appendChild(track);
+        var prevBtn = null;
+        var nextBtn = null;
+        var dotsWrap = null;
+        if (total > 1) {
+          prevBtn = document.createElement("button");
+          prevBtn.className = "combo-gal-nav combo-gal-prev";
+          prevBtn.type = "button";
+          prevBtn.setAttribute("aria-label", "Xem ảnh combo trước");
+          prevBtn.innerHTML = COMBO_GAL_PREV_SVG;
+          gal.appendChild(prevBtn);
+          nextBtn = document.createElement("button");
+          nextBtn.className = "combo-gal-nav combo-gal-next";
+          nextBtn.type = "button";
+          nextBtn.setAttribute("aria-label", "Xem ảnh combo tiếp theo");
+          nextBtn.innerHTML = COMBO_GAL_NEXT_SVG;
+          gal.appendChild(nextBtn);
+          dotsWrap = document.createElement("div");
+          dotsWrap.className = "combo-gal-dots";
+          c.images.forEach(function (src, i) {
+            var d = document.createElement("button");
+            d.className = "combo-gal-dot" + (i === 0 ? " on" : "");
+            d.type = "button";
+            d.setAttribute("aria-label", "Xem ảnh combo " + (i + 1));
+            dotsWrap.appendChild(d);
+          });
+          gal.appendChild(dotsWrap);
+        }
+        var state = { active: 0, timer: null, suppress: false, suppressTimer: null, scrollTimer: null, destroyed: false };
+        function setActive(i) {
+          state.active = i;
+          if (dotsWrap) {
+            var dots = dotsWrap.children;
+            for (var k = 0; k < dots.length; k++) dots[k].classList.toggle("on", k === i);
+          }
+        }
+        function stopTimer() {
+          if (state.timer) { clearTimeout(state.timer); state.timer = null; }
+        }
+        function schedule() {
+          stopTimer();
+          if (state.destroyed || total < 2) return;
+          var sec = c.slideSec;
+          if (!sec || sec <= 0) return;
+          state.timer = setTimeout(function () {
+            state.timer = null;
+            if (state.destroyed) return;
+            // Tab dang bi an thi chua luot, dem lai tu dau.
+            if (document.hidden) { schedule(); return; }
+            goTo(state.active + 1);
+          }, sec * 1000);
+        }
+        function goTo(idx) {
+          idx = ((idx % total) + total) % total;
+          setActive(idx);
+          // Danh dau dang cuon bang code de su kien scroll phat sinh
+          // trong luc cuon muot khong dat lai hen gio 2 lan.
+          state.suppress = true;
+          if (state.suppressTimer) clearTimeout(state.suppressTimer);
+          try { track.scrollTo({ left: idx * track.clientWidth, behavior: "smooth" }); }
+          catch (e) { track.scrollLeft = idx * track.clientWidth; }
+          state.suppressTimer = setTimeout(function () {
+            state.suppressTimer = null;
+            state.suppress = false;
+          }, 650);
+          schedule();
+        }
+        if (prevBtn) prevBtn.addEventListener("click", function () { goTo(state.active - 1); });
+        if (nextBtn) nextBtn.addEventListener("click", function () { goTo(state.active + 1); });
+        if (dotsWrap) {
+          Array.prototype.forEach.call(dotsWrap.children, function (d, i) {
+            d.addEventListener("click", function () { goTo(i); });
+          });
+        }
+        track.addEventListener("scroll", function () {
+          if (state.suppress || !track.clientWidth) return;
+          if (state.scrollTimer) clearTimeout(state.scrollTimer);
+          state.scrollTimer = setTimeout(function () {
+            state.scrollTimer = null;
+            if (state.destroyed || !track.clientWidth) return;
+            var idx = Math.round(track.scrollLeft / track.clientWidth);
+            if (idx !== state.active) setActive(idx);
+            // Khach vua luot tay: dat lai hen gio tu dong luot.
+            schedule();
+          }, 120);
+        }, { passive: true });
+        comboGalCleanups.push(function () {
+          state.destroyed = true;
+          stopTimer();
+          if (state.suppressTimer) clearTimeout(state.suppressTimer);
+          if (state.scrollTimer) clearTimeout(state.scrollTimer);
+        });
+        schedule();
+        return gal;
       }
       function renderCombos() {
         if (shopCombos === null) return;
+        comboGalCleanups.forEach(function (fn) { try { fn(); } catch (e) {} });
+        comboGalCleanups = [];
         var host = document.getElementById("comboList");
         var sec = document.getElementById("khuyen-mai");
         if (!host) return;
@@ -7376,6 +7771,10 @@
           if (original <= comboPrice) original = 0;
           var box = document.createElement("div");
           box.className = "combo";
+          /* Gan ma + ten combo len khung de link dich cua khuyen mai
+             ("#<id combo>") cuon dung toi khung nay thay vi dau muc. */
+          if (c.id) { box.id = c.id; box.setAttribute("data-combo-id", c.id); }
+          if (c.name) box.setAttribute("data-combo-name", c.name);
           var txt = document.createElement("div");
           txt.className = "combo-txt";
           var kick = document.createElement("span");
@@ -7438,6 +7837,14 @@
           box.appendChild(txt);
           var imgWrap = document.createElement("div");
           imgWrap.className = "combo-img";
+          if (c.images && c.images.length) {
+            // Combo co danh sach anh rieng: hien bo suu tap anh nhu
+            // gallery san pham (mui ten, cham, tu dong luot).
+            imgWrap.appendChild(buildComboGallery(c));
+            box.appendChild(imgWrap);
+            host.appendChild(box);
+            return;
+          }
           var imgSrc = c.image || "";
           if (!imgSrc) {
             for (var ii = 0; ii < c.items.length; ii++) { if (c.items[ii].image) { imgSrc = c.items[ii].image; break; } }
@@ -7552,7 +7959,12 @@
            nen banner xoay sang khuyen mai nao thi bam vao di theo
            link cua khuyen mai do):
            + De trong: giu hanh vi cu, cuon toi muc Combo goi y.
-           + Dang "#...": cuon toi dung vi tri do tren trang. Cac
+           + Dang "#...": cuon toi dung vi tri do tren trang. Dang
+             tro toi 1 combo cu the: "#<id combo>" (admin luu dung
+             dang nay, id bat dau "combo-"), "#combo/<x>",
+             "#combo-<x>", "#khuyen-mai/<x>" hoac "#<ten combo>" thi
+             cuon dung toi khung combo do trong muc Combo goi y va
+             nhap nhay lam noi bat (xem promoGotoCombo ben duoi). Cac
              dang mo trang chi tiet san pham: "#chi-tiet/<slug>",
              "#chi-tiet-<slug>", "#san-pham/<slug>", "#product-<slug>"
              hoac thang "#<slug>" (slug la khoa san pham trong kho,
@@ -8164,6 +8576,67 @@
         openDetail(resolved);
         return true;
       }
+      /* Tim khung combo dich theo ma hoac ten combo: admin luu link
+         dich dang "#<id combo>" (id dang "combo-..."), ngoai ra con
+         chap nhan dang "#combo/<x>", "#combo-<x>", "#khuyen-mai/<x>"
+         va khop theo TEN combo (chuan hoa chu thuong, khoang trang /
+         gach duoi thanh gach ngang, bo tien to "combo-" thua o ca 2
+         phia) de link go tay theo ten van dung. Khung combo mang
+         id + data-combo-id / data-combo-name do renderCombos gan
+         (combo mac dinh viet san trong HTML cung da gan san). */
+      function promoComboNorm(s) {
+        return String(s || "").trim().toLowerCase().replace(/[\s_]+/g, "-");
+      }
+      function promoFindComboEl(target) {
+        var nt = promoComboNorm(target);
+        if (!nt) return null;
+        var cands = [nt];
+        if (nt.indexOf("combo-") === 0) cands.push(nt.slice(6));
+        else cands.push("combo-" + nt);
+        var boxes = document.querySelectorAll("#comboList .combo");
+        for (var i = 0; i < boxes.length; i++) {
+          var idN = promoComboNorm(boxes[i].getAttribute("data-combo-id") || boxes[i].id || "");
+          var nameN = promoComboNorm(boxes[i].getAttribute("data-combo-name") || "");
+          for (var j = 0; j < cands.length; j++) {
+            if (cands[j] && (cands[j] === idN || cands[j] === nameN)) return boxes[i];
+          }
+        }
+        return null;
+      }
+      /* Cuon dung toi khung combo dich + nhap nhay lam noi bat.
+         Tim thay thi tra true. */
+      function promoOpenCombo(target) {
+        var el = promoFindComboEl(target);
+        if (!el) return false;
+        promoRestoreMainPage();
+        try { if (window.history && window.history.replaceState && el.id) window.history.replaceState(null, "", "#" + el.id); } catch (e) {}
+        var doScroll = function () {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+          el.classList.remove("combo-flash");
+          void el.offsetWidth;
+          el.classList.add("combo-flash");
+          window.setTimeout(function () { el.classList.remove("combo-flash"); }, 2400);
+        };
+        if (window.requestAnimationFrame) window.requestAnimationFrame(doScroll);
+        else setTimeout(doScroll, 0);
+        return true;
+      }
+      /* Di toi combo dich cua link khuyen mai: neu danh sach combo
+         chua tai xong (shopCombos con null va khung dich chua co
+         trong DOM) thi thu lai vai lan ngan; van khong thay thi moi
+         roi ve dau muc Combo goi y nhu hanh vi cu. */
+      function promoGotoCombo(target) {
+        if (promoOpenCombo(target)) return;
+        if (shopCombos !== null) { promoScrollToId("khuyen-mai"); return; }
+        var tries = 0;
+        var iv = window.setInterval(function () {
+          tries++;
+          if (promoOpenCombo(target) || tries >= 6 || shopCombos !== null) {
+            window.clearInterval(iv);
+            if (!promoFindComboEl(target)) promoScrollToId("khuyen-mai");
+          }
+        }, 350);
+      }
       function promoFollowLink(cfg) {
         var link = (cfg && cfg.link) ? String(cfg.link).trim() : "";
         if (!link) { scrollToCombo(); return; }
@@ -8190,6 +8663,19 @@
             return;
           }
           if (anchor === "gio-hang" && typeof openCart === "function") { openCart(); return; }
+          /* Dang tro toi 1 combo cu the: "#combo/<x>", "#combo-<x>",
+             "#khuyen-mai/<x>", hoac "#<id combo>" thang (admin luu
+             link dich combo dung dang "#<id combo>", id bat dau bang
+             "combo-"). PHAI xu ly o day: truoc day trang chi coi day
+             la neo thong thuong, khong co phan tu nao mang id do nen
+             roi ve dau muc Khuyen mai = combo dau tien / mac dinh,
+             du admin da chon combo khac. */
+          var cm = anchor.match(/^(?:combo|khuyen-mai)[\/-](.+)$/);
+          if (cm) { promoGotoCombo(cm[1]); return; }
+          if (anchor.indexOf("combo-") === 0) { promoGotoCombo(anchor); return; }
+          /* "#<ten combo>" go theo ten: khop ten combo thi di toi
+             combo do truoc khi thu mo chi tiet san pham. */
+          if (promoOpenCombo(anchor)) return;
           /* "#<slug>" thang: slug trung khoa san pham thi mo chi tiet */
           if (promoOpenDetailBySlug(anchor)) return;
           promoScrollToId(anchor);
@@ -8404,24 +8890,28 @@
       var ttActive = -1;
       var ttTimer = null;
       var ttViewerOpen = false;
-      /* ----- Danh sach phat theo thu muc KOC / KOL -----
-         ttFolders: cac dong doc tu bang shop_video_folders.
-         ttPlaylists: cac nhom danh sach phat se hien tren trang khach
-         (moi nhom gom ten thu muc, anh bia video dau tien, danh sach
-         video cua thu muc). Khi khach mo 1 danh sach phat, trinh xem
-         chuyen sang che do thu muc: ttFolderMode = true, ttList la
-         thu tu phat cua vong hien tai gom vung A (video play_mode
-         Uu tien, xao tron trong vung) noi tiep vung B (video play_mode
-         Ngau nhien, xao tron trong vung); phat het vung B thi tao vong
-         moi xao tron lai tu vung A, cu the lap lai. Mo Review nhu cu
-         thi ttFolderMode = false va phat tuan tu nhu truoc. */
-      var ttFolders = [];
-      var ttPlaylists = [];
+      /* ----- Vong phat video trong trinh xem -----
+         ttList la thu tu phat cua vong hien tai gom vung A (video
+         play_mode Uu tien, xao tron trong vung) noi tiep vung B
+         (video play_mode Ngau nhien, xao tron trong vung); phat het
+         vung B thi tao vong moi xao tron lai tu vung A, cu the lap
+         lai. Trinh xem chung (mo tu menu Review, thanh tac vu hoac
+         o video o trang chinh) phat theo vong Uu tien truoc nhu vay
+         khi co video nao duoc dat play_mode Uu tien (ttRoundMode =
+         true); chi khi khong co video Uu tien nao thi trinh xem
+         chung moi phat tuan tu nhu cu. */
       var ttList = [];
       var ttFolderMode = false;
+      var ttRoundMode = false;
       var ttFolderA = [];
       var ttFolderB = [];
-      function activeList() { return ttFolderMode ? ttList : ttVideos; }
+      /* ttFolders: cac dong doc tu bang shop_video_folders, chi de
+         tra ten thu muc cua video dang phat (dong tieu de danh sach
+         phat nho duoi video). ttCurrentFolderId: thu muc cua video
+         dang phat, dung khi khach bam vao dong tieu de do. */
+      var ttFolders = [];
+      var ttCurrentFolderId = null;
+      function activeList() { return (ttFolderMode || ttRoundMode) ? ttList : ttVideos; }
       function shuffleArr(arr) {
         var a = arr.slice();
         for (var i = a.length - 1; i > 0; i--) {
@@ -8446,6 +8936,39 @@
         if (!el) return;
         el.textContent = name || "";
         el.hidden = !name;
+      }
+      /* ----- Dong tieu de danh sach phat nho duoi video dang phat -----
+         Chi hien khi video dang phat co folder_id tro toi 1 thu muc
+         that trong bang shop_video_folders; video chua chon thu muc
+         (folder_id trong hoac tro toi thu muc khong ton tai) thi
+         khong hien dong nay. Ten thu muc lay dung ten cua thu muc do. */
+      function ttFolderById(id) {
+        if (id == null || id === "") return null;
+        for (var i = 0; i < ttFolders.length; i++) {
+          var f = ttFolders[i];
+          if (f && f.id != null && String(f.id) === String(id)) return f;
+        }
+        return null;
+      }
+      function ttFolderName(f) {
+        return (f && (f.name || f.title)) ? String(f.name || f.title).trim() : "";
+      }
+      function videoFolderOf(v) {
+        if (!v || v.folder_id == null || v.folder_id === "") return null;
+        return ttFolderById(v.folder_id);
+      }
+      function updateTtPlLine() {
+        var row = elById("ttvPlRow");
+        var txt = elById("ttvPlText");
+        var viewer = elById("ttViewer");
+        var v = ttViewerOpen ? activeList()[ttIndex] : null;
+        var f = v ? videoFolderOf(v) : null;
+        var name = f ? ttFolderName(f) : "";
+        var show = !!(f && name);
+        ttCurrentFolderId = show ? f.id : null;
+        if (row) row.hidden = !show;
+        if (txt && show) txt.textContent = "Danh sách phát - " + name;
+        if (viewer) viewer.classList.toggle("has-plline", show);
       }
       function clearTtTimer() {
         if (ttTimer) { clearTimeout(ttTimer); ttTimer = null; }
@@ -8586,15 +9109,17 @@
         host.innerHTML = "";
         host.appendChild(buildTtCell(activeList()[ttIndex], function () { playTtvCurrent(); }));
         updateTtvControls();
+        updateTtPlLine();
         playTtvCurrent();
       }
       function ttvGo(delta) {
         if (!ttViewerOpen) return;
         var list = activeList();
         if (list.length < 2) return;
-        // Che do thu muc: dang o video cuoi cua vong (het vung B) ma
-        // khach chuyen tiep thi tao vong moi, xao tron lai tu vung A.
-        if (ttFolderMode && delta > 0 && ttIndex >= list.length - 1) {
+        // Che do vong (thu muc hoac trinh xem chung co video Uu tien):
+        // dang o video cuoi cua vong (het vung B) ma khach chuyen tiep
+        // thi tao vong moi, xao tron lai tu vung A.
+        if ((ttFolderMode || ttRoundMode) && delta > 0 && ttIndex >= list.length - 1) {
           ttList = buildFolderRound();
           ttIndex = 0;
           renderTtvCurrent();
@@ -8616,47 +9141,66 @@
       function openTtViewer(startIdx) {
         if (!ttVideos.length || ttViewerOpen) return;
         if (!elById("ttViewer")) return;
-        // Mo kieu cu (o video o trang chinh, menu Review, thanh tac vu):
-        // phat tuan tu toan bo video nhu truoc, khong theo thu muc.
+        // Trinh xem chung (o video o trang chinh, menu Review, thanh
+        // tac vu): neu co video nao duoc dat play_mode Uu tien thi
+        // phat theo vong Uu tien truoc (vung A xao tron) roi moi sang
+        // vung Ngau nhien (vung B xao tron), giong che do thu muc;
+        // truoc day trinh xem chung bo qua play_mode nen luc nao cung
+        // mo video dau tien theo thu tu cu. Mo tu o video duoc bam
+        // tren trang chinh thi van bat dau tu dung video do, cac
+        // video Uu tien con lai phat ngay sau do. Khong co video Uu
+        // tien nao thi phat tuan tu toan bo video nhu truoc.
         ttFolderMode = false;
+        ttRoundMode = false;
         ttList = [];
         ttFolderA = [];
         ttFolderB = [];
         setTtvFolderLabel("");
-        // Mo tu o video duoc bam tren trang chinh thi bat dau tu
-        // dung video do; cac loi goi khong truyen vi tri (menu
-        // Review, thanh tac vu) van mo tu video dau tien nhu cu.
-        ttIndex = (typeof startIdx === "number" && isFinite(startIdx) && startIdx >= 0 && startIdx < ttVideos.length) ? Math.floor(startIdx) : 0;
+        var hasStart = (typeof startIdx === "number" && isFinite(startIdx) && startIdx >= 0 && startIdx < ttVideos.length);
+        ttVideos.forEach(function (v) {
+          if (isPriorityVideo(v)) ttFolderA.push(v); else ttFolderB.push(v);
+        });
+        if (ttFolderA.length) {
+          var first = hasStart ? ttVideos[Math.floor(startIdx)] : null;
+          var rest = buildFolderRound().filter(function (v) { return v !== first; });
+          ttList = first ? [first].concat(rest) : rest;
+          ttRoundMode = true;
+          ttIndex = 0;
+        } else {
+          ttFolderA = [];
+          ttFolderB = [];
+          ttIndex = hasStart ? Math.floor(startIdx) : 0;
+        }
         showTtViewer();
       }
-      /* Mo trinh xem chi phat video cua 1 thu muc (bam tu the danh
-         sach phat tren trang khach): chia video thanh vung A (play_mode
-         Uu tien) va vung B (play_mode Ngau nhien), phat het vung A theo
-         thu tu ngau nhien trong vung roi qua vung B phat ngau nhien,
-         het vung B thi quay lai vung A ngau nhien tiep, lap lai lien tuc. */
-      function openFolderViewer(key) {
-        if (ttViewerOpen) return;
-        if (!elById("ttViewer")) return;
-        var g = null;
-        ttPlaylists.forEach(function (p) { if (p.key === key) g = p; });
-        if (!g || !g.videos.length) return;
+      /* Bam vao dong tieu de danh sach phat duoi video: trinh xem
+         chuyen sang phat rieng cac video cua thu muc do, theo vong
+         Uu tien truoc roi Ngau nhien nhu che do thu muc da lam. */
+      function openFolderViewerById(folderId) {
+        var f = ttFolderById(folderId);
+        if (!f) return;
+        var vids = ttVideos.filter(function (v) {
+          return v.folder_id != null && String(v.folder_id) === String(folderId);
+        });
+        if (!vids.length) return;
         ttFolderA = [];
         ttFolderB = [];
-        g.videos.forEach(function (v) {
+        vids.forEach(function (v) {
           if (isPriorityVideo(v)) ttFolderA.push(v); else ttFolderB.push(v);
         });
         ttList = buildFolderRound();
         if (!ttList.length) return;
         ttFolderMode = true;
+        ttRoundMode = false;
         ttIndex = 0;
-        setTtvFolderLabel(g.name);
-        showTtViewer();
+        setTtvFolderLabel(ttFolderName(f));
+        renderTtvCurrent();
       }
-      window.openFolderViewer = openFolderViewer;
       function closeTtViewer() {
         if (!ttViewerOpen) return;
         ttViewerOpen = false;
         ttFolderMode = false;
+        ttRoundMode = false;
         ttList = [];
         setTtvFolderLabel("");
         clearTtTimer();
@@ -8666,6 +9210,7 @@
         var viewer = elById("ttViewer");
         if (viewer) viewer.hidden = true;
         document.body.classList.remove("tt-locked");
+        updateTtPlLine();
       }
       window.openTtViewer = openTtViewer;
       window.closeTtViewer = closeTtViewer;
@@ -8696,149 +9241,39 @@
           openDetail(currentDetailKey);
         }
       }
-      function loadShopVideos() {
+      /* Doc bang shop_video_folders chi de tra ten thu muc cho dong
+         tieu de danh sach phat nho duoi video dang phat; khong ve
+         muc danh sach phat nao tren trang khach. Tai loi thi dong
+         tieu de khong hien, trinh xem van chay nhu cu. Thu muc tai
+         xong ma trinh xem dang mo thi cap nhat ngay dong tieu de. */
+      function loadVideoFolders() {
+        var url = SUPABASE_URL + "/rest/v1/shop_video_folders?select=*";
+        sbFetch(url, { method: "GET", headers: sbAuthHeaders() }).then(function (res) {
+          if (!res.ok) return;
+          return sbParseBody(res).then(function (rows) {
+            ttFolders = Array.isArray(rows) ? rows.filter(function (f) { return !!f; }) : [];
+            if (ttViewerOpen) updateTtPlLine();
+          });
+        }).catch(function () {});
+      }
+      function loadShopVideos(isRetry) {
         var base = SUPABASE_URL + "/rest/v1/shop_videos?is_active=eq.true&order=sort_order";
-        // Lan 1 doc ca cot folder_id + play_mode (phuc vu danh sach phat
-        // theo thu muc). Neu bang chua co 2 cot nay thi lui ve danh sach
-        // cot cu de dai video va trinh xem van chay nhu truoc.
+        // Lan 1 doc ca cot folder_id + play_mode (phuc vu vong phat
+        // Uu tien trong trinh xem). Neu lan doc nay loi tam thoi thi
+        // thu lai 1 lan truoc khi lui ve danh sach cot cu, vi ban cot
+        // cu khong co play_mode nen video Uu tien khong phat truoc.
+        // Chi khi thu lai van loi moi dung danh sach cot cu de dai
+        // video va trinh xem van chay nhu truoc.
         fetchVideoRows(base + "&select=id,tiktok_url,video_id,title,cover_url,product_slug,folder_id,play_mode").then(function (rows) {
           if (rows) { applyVideoRows(rows); return; }
+          if (!isRetry) {
+            setTimeout(function () { loadShopVideos(true); }, 1200);
+            return;
+          }
           fetchVideoRows(base + "&select=id,tiktok_url,video_id,title,cover_url,product_slug").then(function (rows2) {
             if (rows2) applyVideoRows(rows2);
           });
         });
-      }
-      /* ----- Danh sach phat theo thu muc: doc bang shop_video_folders -----
-         Chi hien thu muc dang hoat dong (is_active) va co bat
-         show_playlist o admin. Video chua co thu muc (folder_id trong,
-         hoac tro toi thu muc khong ton tai) thuoc thu muc "Video chung";
-         neu admin co san thu muc ten "Video chung" thi gop vao thu muc
-         do. Tai loi bang thu muc thi van hien danh sach phat "Video
-         chung" gom toan bo video nhu 1 nhom du phong. */
-      function flagOn(v) {
-        if (v === true || v === 1) return true;
-        if (typeof v === "string") return /^(true|1|yes)$/i.test(v.trim());
-        return false;
-      }
-      function flagOff(v) {
-        if (v === false || v === 0) return true;
-        if (typeof v === "string") return /^(false|0|no)$/i.test(v.trim());
-        return false;
-      }
-      function folderDisplayName(f) {
-        var n = (f && (f.name || f.title)) ? String(f.name || f.title).trim() : "";
-        return n || "Danh sách phát";
-      }
-      function loadVideoFolders() {
-        var url = SUPABASE_URL + "/rest/v1/shop_video_folders?select=*";
-        sbFetch(url, { method: "GET", headers: sbAuthHeaders() }).then(function (res) {
-          if (!res.ok) { renderPlaylists(); return; }
-          return sbParseBody(res).then(function (rows) {
-            ttFolders = Array.isArray(rows) ? rows.filter(function (f) { return !!f; }) : [];
-            renderPlaylists();
-          });
-        }).catch(function () { renderPlaylists(); });
-      }
-      function buildPlaylistGroups() {
-        var byId = {};
-        (ttFolders || []).forEach(function (f) {
-          if (f && f.id != null) byId[String(f.id)] = f;
-        });
-        var ungrouped = ttVideos.filter(function (v) {
-          return !v.folder_id || !byId[String(v.folder_id)];
-        });
-        var visible = (ttFolders || []).filter(function (f) {
-          return f && !flagOff(f.is_active) && flagOn(f.show_playlist);
-        });
-        visible.sort(function (a, b) {
-          var sa = (typeof a.sort_order === "number") ? a.sort_order : null;
-          var sb = (typeof b.sort_order === "number") ? b.sort_order : null;
-          if (sa != null && sb != null) return sa - sb;
-          if (sa != null) return -1;
-          if (sb != null) return 1;
-          return 0;
-        });
-        var groups = [];
-        var chungUsed = false;
-        visible.forEach(function (f) {
-          var vids = ttVideos.filter(function (v) {
-            return v.folder_id != null && String(v.folder_id) === String(f.id);
-          });
-          if (folderDisplayName(f).toLowerCase() === "video chung") {
-            vids = vids.concat(ungrouped);
-            chungUsed = true;
-          }
-          if (!vids.length) return;
-          groups.push({
-            key: "f-" + String(f.id),
-            name: folderDisplayName(f),
-            cover: vids[0].cover_url || "",
-            videos: vids
-          });
-        });
-        if (!chungUsed && ungrouped.length) {
-          groups.push({
-            key: "video-chung",
-            name: "Video chung",
-            cover: ungrouped[0].cover_url || "",
-            videos: ungrouped
-          });
-        }
-        return groups;
-      }
-      function renderPlaylists() {
-        var sec = elById("video-playlists");
-        var grid = elById("plGrid");
-        if (!sec || !grid) return;
-        var groups = buildPlaylistGroups();
-        ttPlaylists = groups;
-        grid.innerHTML = "";
-        if (!groups.length) { sec.hidden = true; return; }
-        groups.forEach(function (g) {
-          var card = document.createElement("button");
-          card.type = "button";
-          card.className = "pl-card";
-          card.setAttribute("aria-label", "Xem danh sách phát " + g.name + " (" + g.videos.length + " video)");
-          var cover = document.createElement("span");
-          cover.className = "pl-cover";
-          if (g.cover) {
-            var im = document.createElement("img");
-            im.src = g.cover;
-            im.alt = "Ảnh bìa danh sách phát " + g.name;
-            im.setAttribute("loading", "lazy");
-            cover.appendChild(im);
-          } else {
-            var ph = document.createElement("span");
-            ph.className = "pl-ph";
-            var phTxt = document.createElement("span");
-            phTxt.textContent = g.name;
-            ph.appendChild(phTxt);
-            cover.appendChild(ph);
-          }
-          var badge = document.createElement("span");
-          badge.className = "pl-badge";
-          badge.textContent = "Danh sách phát";
-          cover.appendChild(badge);
-          var play = document.createElement("span");
-          play.className = "pl-play";
-          play.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></svg>';
-          cover.appendChild(play);
-          card.appendChild(cover);
-          var meta = document.createElement("span");
-          meta.className = "pl-meta";
-          var nm = document.createElement("span");
-          nm.className = "pl-name";
-          nm.textContent = g.name;
-          meta.appendChild(nm);
-          var ct = document.createElement("span");
-          ct.className = "pl-count";
-          ct.textContent = g.videos.length + " video - bấm để xem";
-          meta.appendChild(ct);
-          card.appendChild(meta);
-          card.addEventListener("click", function () { openFolderViewer(g.key); });
-          grid.appendChild(card);
-        });
-        sec.hidden = false;
       }
       (function initTtViewer() {
         var closeBtn = elById("ttvClose");
@@ -8847,6 +9282,10 @@
         if (prevBtn) prevBtn.addEventListener("click", function () { ttvGo(-1); });
         var nextBtn = elById("ttvNext");
         if (nextBtn) nextBtn.addEventListener("click", function () { ttvGo(1); });
+        var plLine = elById("ttvPlLine");
+        if (plLine) plLine.addEventListener("click", function () {
+          if (ttCurrentFolderId != null) openFolderViewerById(ttCurrentFolderId);
+        });
         var main = elById("ttvMain");
         if (!main) return;
         // Vuot len / xuong tren vung video de chuyen video (kieu TikTok).
@@ -9063,7 +9502,10 @@
          chuyen vao qua window.__setShopNotifs). NOTIFS duoi day la
          dung 3 muc hien tai, dung lam du phong: chua co key, key
          rong hoac tai loi thi giu nguyen, khong doi gi ca.
-         Cham do tren nut chuong chi tat khi bam "Danh dau da doc"
+         Tren nut chuong hien huy hieu so dem so thong bao chua doc
+         (so trang tren nen do, goc tren ben phai cua chuong, thay
+         cho cham do truoc day); so tu cap nhat moi lan danh sach
+         doi va chi ve 0 roi an di khi bam "Danh dau da doc"
          (trang thai chi giu trong phien xem trang nay). Khi danh
          sach rong thi hien dong "Chua co thong bao nao".
          Thoi gian: neu thong bao co moc thoi gian that dang ISO
@@ -9080,6 +9522,7 @@
         var list = document.getElementById("notifList");
         var foot = document.getElementById("notifFoot");
         var dot = document.getElementById("notifDot");
+        var countBadge = document.getElementById("notifCount");
         var closeBtn = document.getElementById("notifClose");
         var readAllBtn = document.getElementById("notifReadAll");
         if (!btn || !panel || !list) return;
@@ -9159,6 +9602,8 @@
             list.innerHTML = '<p class="notif-empty">Chưa có thông báo nào</p>';
             if (foot) foot.style.display = "none";
             if (dot) dot.classList.remove("show");
+            if (countBadge) { countBadge.textContent = ""; countBadge.classList.remove("show"); }
+            btn.setAttribute("aria-label", "Thông báo");
             return;
           }
           if (foot) foot.style.display = "";
@@ -9169,8 +9614,18 @@
               '<span class="notif-time">' + esc(displayTime(n)) + '</span></div>' +
               '<span class="notif-newdot" aria-hidden="true"></span></div>';
           }).join("");
-          var anyUnread = NOTIFS.some(function (n) { return n.unread; });
-          if (dot) dot.classList.toggle("show", anyUnread);
+          var unreadCount = 0;
+          NOTIFS.forEach(function (n) { if (n.unread) unreadCount++; });
+          /* Co thong bao chua doc: hien huy hieu so dem tren nut chuong
+             (tren 99 thi hien "99+") va an cham do vi so da bao gom y do.
+             Het chua doc (sau khi bam "Danh dau da doc" hoac danh sach
+             moi khong con muc chua doc) thi huy hieu ve 0 va an di. */
+          if (countBadge) {
+            countBadge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
+            countBadge.classList.toggle("show", unreadCount > 0);
+          }
+          if (dot) dot.classList.toggle("show", false);
+          btn.setAttribute("aria-label", unreadCount > 0 ? "Thông báo, " + unreadCount + " chưa đọc" : "Thông báo");
         }
         function setOpen(open) {
           panel.classList.toggle("open", open);

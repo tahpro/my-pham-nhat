@@ -951,6 +951,13 @@
               </select>
             </label>
           </div>
+          <div class="grid-3">
+            <label class="field">
+              <span>Giá gốc (VND)</span>
+              <input type="number" id="fOriginalPrice" step="1" min="0" placeholder="Ví dụ: 350000" />
+              <span class="hint">Không bắt buộc. Để trống thì không có giá gốc. Nếu nhập số cao hơn giá bán, trang khách sẽ hiện giá gốc gạch ngang bên cạnh giá bán.</span>
+            </label>
+          </div>
           <label class="field">
             <span>Mô tả</span>
             <textarea id="fDesc" placeholder="Mô tả ngắn về sản phẩm, hiển thị ở trang chi tiết."></textarea>
@@ -1284,6 +1291,28 @@
               <span class="hint">Nếu điền, trang khách sẽ hiện giá này gạch ngang bên cạnh giá combo.</span>
             </label>
           </div>
+          <p class="form-sec">Ảnh combo</p>
+          <p class="settings-desc" style="margin-bottom:10px">Tải lên nhiều ảnh cho 1 combo: chọn nhiều file cùng lúc, xem trước danh sách, xóa từng ảnh. Dùng nút mũi tên trái / phải dưới mỗi ảnh để đổi thứ tự, dùng nút &quot;Làm đại diện&quot; để đưa ảnh lên đầu. Ảnh đầu tiên là ảnh đại diện, toàn bộ danh sách lưu vào combo dạng danh sách ảnh.</p>
+          <label class="field">
+            <span>Chọn nhiều file ảnh để tải lên</span>
+            <input type="file" id="cbImageFile" accept="image/*" multiple />
+            <span class="hint">Có thể chọn nhiều file cùng lúc. Ảnh được tải lên bucket product-images khi bấm Lưu combo.</span>
+          </label>
+          <div class="image-grid" id="comboImagesList"></div>
+          <div class="empty-box" id="comboImagesEmpty" style="padding:14px">Chưa có ảnh nào. Chọn file ở trên hoặc dán đường dẫn ảnh ở dưới rồi bấm Thêm ảnh từ URL.</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin-bottom:6px">
+            <label class="field" style="flex:1 1 260px; margin-bottom:0">
+              <span>Đường dẫn ảnh - ảnh đại diện</span>
+              <input type="text" id="cbImageUrl" placeholder="Đường dẫn ảnh công khai của combo" />
+              <span class="hint">Ô này tự đồng bộ với ảnh đầu tiên trong danh sách. Dán 1 đường dẫn khác rồi bấm nút bên cạnh để thêm vào danh sách.</span>
+            </label>
+            <button class="btn btn-soft btn-sm" type="button" id="addComboImageUrlBtn">Thêm ảnh từ URL</button>
+          </div>
+          <label class="field" style="margin-top:14px">
+            <span>Tự động lướt ảnh sau (giây)</span>
+            <input type="number" id="cbGalleryAutoplay" step="1" min="0" value="10" placeholder="10" />
+            <span class="hint">Thời gian tự động chuyển ảnh trong gallery của combo ở trang khách. Mặc định 10 giây. Nhập 0 để tắt tự động lướt.</span>
+          </label>
           <label class="field">
             <span>Ghi chú ngắn</span>
             <textarea id="cbNote" placeholder="Ví dụ: Combo gợi ý được shop chọn sẵn, nhắn shop để tư vấn thêm."></textarea>
@@ -1529,6 +1558,7 @@
       var editingComboId = null;
       var pendingComboDelete = null;
       var productImages = []; // [{url, file, preview, shade}] - ảnh đầu tiên là đại diện, shade = mã màu ("" = ảnh chung)
+      var comboImages = []; // [{url, file, preview}] - ảnh đầu tiên là ảnh đại diện của combo
 
       function $(id) { return document.getElementById(id); }
       function esc(s) {
@@ -3555,6 +3585,12 @@
         $("fDesc").value = p ? (p.description || "") : "";
         $("fShades").value = p ? shadesToLines(p.shades) : "";
         var det = p ? pDetails(p) : {};
+        var origVal = null;
+        if (det && det.original_price != null && det.original_price !== "") origVal = det.original_price;
+        else if (det && det.original_price_vnd != null && det.original_price_vnd !== "") origVal = det.original_price_vnd;
+        else if (p && p.original_price != null && p.original_price !== "") origVal = p.original_price;
+        else if (p && p.original_price_vnd != null && p.original_price_vnd !== "") origVal = p.original_price_vnd;
+        $("fOriginalPrice").value = origVal != null ? origVal : "";
         setProductImagesFromProduct(p, det);
         var autoplaySec = 10;
         if (det && det.gallery_autoplay_sec != null && det.gallery_autoplay_sec !== "") {
@@ -3628,6 +3664,12 @@
         if (!slug) { showMsg($("formError"), "Chưa nhập slug."); return; }
         var price = parseInt(priceRaw, 10);
         if (priceRaw === "" || isNaN(price) || price < 0) { showMsg($("formError"), "Giá VND phải là số nguyên từ 0 trở lên."); return; }
+        var origPriceRaw = $("fOriginalPrice").value.trim();
+        var origPrice = null;
+        if (origPriceRaw !== "") {
+          origPrice = parseInt(origPriceRaw, 10);
+          if (isNaN(origPrice) || origPrice < 0) { showMsg($("formError"), "Giá gốc phải là số nguyên từ 0 trở lên hoặc để trống."); return; }
+        }
         var btn = $("saveProductBtn");
         btn.disabled = true; btn.textContent = "Đang lưu...";
         uploadAllProductImages(slug).then(function (imageObjs) {
@@ -3650,6 +3692,7 @@
           var autoplaySecSave = autoplayRaw === "" ? 10 : parseInt(autoplayRaw, 10);
           if (isNaN(autoplaySecSave) || autoplaySecSave < 0) autoplaySecSave = 10;
           details.gallery_autoplay_sec = autoplaySecSave;
+          details.original_price = origPrice;
           details.refill = $("fRefill").value.trim();
           details.full_name = $("fFullName").value.trim();
           details.badge = $("fBadge").value.trim();
@@ -4299,7 +4342,10 @@
 
       /* ============================================================
          COMBO (shop_settings key 'combos')
-         value: mảng [{ id, name, product_slugs, product_names, price, original_price, note, sort_order, is_active }]
+         value: mảng [{ id, name, product_slugs, product_names, price, original_price, note, sort_order, is_active, images, gallery_autoplay_sec }]
+         images là danh sách đường dẫn ảnh của combo (ảnh đầu tiên là
+         ảnh đại diện), gallery_autoplay_sec là số giây tự động lướt
+         ảnh của combo (mặc định 10, 0 là tắt), giống sản phẩm.
          Lưu bằng PATCH trước, POST nếu chưa có (upsertContentKey giống các key khác).
          Mặc định ban đầu: combo trang khách hiện tại 680.000đ gồm
          KATE Lip Monster 290k + CANMAKE Marshmallow 240k + CANMAKE Cream Cheek 150k.
@@ -4318,7 +4364,7 @@
         var p2=findProductByKeyword("marshmallow"); if(p2){slugs.push(p2.slug); names.push(p2.name);}
         var p3=findProductByKeyword("cream cheek"); if(p3){slugs.push(p3.slug); names.push(p3.name);}
         if (!names.length){ names=["Son KATE Lip Monster","Phấn phủ CANMAKE Marshmallow Finish Powder","Má hồng kem CANMAKE Cream Cheek"]; }
-        return [{ id:"combo-mac-dinh-1", name:"Combo gợi ý xinh mỗi ngày", product_slugs:slugs, product_names:names, price:680000, original_price:null, note:"Combo gợi ý hiện tại trên trang khách: son + phấn phủ + má hồng kem.", sort_order:0, is_active:true }];
+        return [{ id:"combo-mac-dinh-1", name:"Combo gợi ý xinh mỗi ngày", product_slugs:slugs, product_names:names, price:680000, original_price:null, note:"Combo gợi ý hiện tại trên trang khách: son + phấn phủ + má hồng kem.", sort_order:0, is_active:true, images:[], gallery_autoplay_sec:10 }];
       }
       function normalizeCombos(raw) {
         var v = parseSettingValue(raw);
@@ -4334,6 +4380,16 @@
           var names = Array.isArray(it.product_names)?it.product_names.slice():(Array.isArray(it.productNames)?it.productNames.slice():[]);
           // Nếu chưa có names, resolve từ products
           if(!names.length && slugs.length){ names=slugs.map(function(s){ var pr=null; for(var i=0;i<products.length;i++) if(products[i].slug===s) pr=products[i]; return pr?pr.name:s; }); }
+          var rawImgsC = Array.isArray(it.images)?it.images:(Array.isArray(it.image_urls)?it.image_urls:[]);
+          var imgsC=[];
+          rawImgsC.forEach(function(x){
+            if (typeof x === "string") { if (x) imgsC.push(x); return; }
+            if (x && typeof x === "object") { var ux = x.url || x.src || x.image_url || x.path || ""; if (ux) imgsC.push(ux); }
+          });
+          if (!imgsC.length && it.image_url) imgsC.push(it.image_url);
+          var autoplayRawC = it.gallery_autoplay_sec!=null?it.gallery_autoplay_sec:(it.galleryAutoplaySec!=null?it.galleryAutoplaySec:(it.autoplay_sec!=null?it.autoplay_sec:null));
+          var autoplayC = (autoplayRawC==null||autoplayRawC==="")?10:parseInt(autoplayRawC,10);
+          if (isNaN(autoplayC)||autoplayC<0) autoplayC=10;
           out.push({
             id: it.id || ("combo-"+Date.now()+"-"+idx),
             name: pickStr(it,["name","title"])||"Combo chưa đặt tên",
@@ -4343,7 +4399,9 @@
             original_price: (it.original_price!=null && it.original_price!=="")?Number(it.original_price):(it.originalPrice!=null?Number(it.originalPrice):null),
             note: pickStr(it,["note","desc","description"]),
             sort_order: it.sort_order!=null?Number(it.sort_order):(it.sort!=null?Number(it.sort):idx),
-            is_active: it.is_active!==false && it.visible!==false
+            is_active: it.is_active!==false && it.visible!==false,
+            images: imgsC,
+            gallery_autoplay_sec: autoplayC
           });
         });
         return out.length?out:defaultCombos();
@@ -4420,8 +4478,79 @@
         var el=$("cbProductTotal"); if(el) el.textContent = sel.slugs.length ? ("Đã chọn "+sel.slugs.length+" sản phẩm - Tổng giá lẻ: "+fmtVND(sel.total)) : "Chưa chọn sản phẩm nào";
       }
       function updateComboVisibleLabel(){ var l=$("cbVisibleLabel"); if(l) l.textContent=$("cbVisible").checked?"Đang hiện":"Đã ẩn"; }
+      // --- Ảnh combo: nhiều ảnh như sản phẩm ---
+      function syncComboImageUrlField() {
+        if (comboImages.length && comboImages[0].url) $("cbImageUrl").value = comboImages[0].url;
+        else if (!comboImages.length) $("cbImageUrl").value = "";
+      }
+      function moveComboImage(idx, dir) {
+        var target = idx + dir;
+        if (target < 0 || target >= comboImages.length) return;
+        var tmp = comboImages[idx];
+        comboImages[idx] = comboImages[target];
+        comboImages[target] = tmp;
+        renderComboImages();
+      }
+      function renderComboImages() {
+        var box = $("comboImagesList"); if (!box) return; box.innerHTML = "";
+        comboImages.forEach(function(item, idx){
+          var wrap = document.createElement("div"); wrap.className = "image-item";
+          var img = document.createElement("img"); img.src = item.preview || item.url || ""; img.alt = "Ảnh combo " + (idx+1);
+          wrap.appendChild(img);
+          if (idx===0){ var tag=document.createElement("span"); tag.className="img-tag"; tag.textContent="Ảnh đại diện"; wrap.appendChild(tag); }
+          else { var tag2=document.createElement("span"); tag2.className="img-tag"; tag2.style.background="var(--pink-bg)"; tag2.textContent="Ảnh " + (idx+1); wrap.appendChild(tag2); }
+          var moveRow = document.createElement("div"); moveRow.className = "img-move-row";
+          var leftBtn = document.createElement("button"); leftBtn.type = "button"; leftBtn.className = "img-move-btn"; leftBtn.innerHTML = "&#8592; Trái"; leftBtn.title = "Chuyển ảnh sang trái (về trước)"; leftBtn.setAttribute("aria-label", "Chuyển ảnh combo " + (idx+1) + " sang trái");
+          leftBtn.disabled = idx === 0;
+          leftBtn.addEventListener("click", function(){ moveComboImage(idx, -1); });
+          var rightBtn = document.createElement("button"); rightBtn.type = "button"; rightBtn.className = "img-move-btn"; rightBtn.innerHTML = "Phải &#8594;"; rightBtn.title = "Chuyển ảnh sang phải (về sau)"; rightBtn.setAttribute("aria-label", "Chuyển ảnh combo " + (idx+1) + " sang phải");
+          rightBtn.disabled = idx === comboImages.length - 1;
+          rightBtn.addEventListener("click", function(){ moveComboImage(idx, 1); });
+          moveRow.appendChild(leftBtn); moveRow.appendChild(rightBtn);
+          wrap.appendChild(moveRow);
+          var acts = document.createElement("div"); acts.className="img-actions";
+          if (idx!==0){
+            var makeBtn=document.createElement("button"); makeBtn.type="button"; makeBtn.className="btn btn-soft btn-sm"; makeBtn.textContent="Làm đại diện";
+            makeBtn.addEventListener("click", function(){ var moved=comboImages.splice(idx,1)[0]; comboImages.unshift(moved); renderComboImages(); });
+            acts.appendChild(makeBtn);
+          }
+          var delBtn=document.createElement("button"); delBtn.type="button"; delBtn.className="btn btn-danger btn-sm"; delBtn.textContent="Xóa";
+          delBtn.addEventListener("click", function(){ var removed=comboImages.splice(idx,1)[0]; if(removed && removed.preview && removed.preview.indexOf("blob:")===0){ try{URL.revokeObjectURL(removed.preview);}catch(e){} } renderComboImages(); });
+          acts.appendChild(delBtn);
+          wrap.appendChild(acts); box.appendChild(wrap);
+        });
+        var emptyEl = $("comboImagesEmpty"); if (emptyEl) emptyEl.hidden = comboImages.length!==0;
+        syncComboImageUrlField();
+      }
+      function setComboImagesFromCombo(c) {
+        comboImages = [];
+        var raw = [];
+        if (c && Array.isArray(c.images)) raw = c.images.slice();
+        raw.forEach(function(x){
+          if (typeof x === "string") { if (x) comboImages.push({url:x, file:null, preview:x}); return; }
+          if (x && typeof x === "object") { var u = x.url || x.src || x.image_url || x.path || ""; if (u) comboImages.push({url:u, file:null, preview:u}); }
+        });
+        renderComboImages();
+      }
+      function uploadAllComboImages(comboId) {
+        var results = new Array(comboImages.length);
+        var chain = Promise.resolve();
+        comboImages.forEach(function(item, idx){
+          chain = chain.then(function(){
+            if (item.file){
+              var safeName = item.file.name.replace(/[^a-zA-Z0-9._-]+/g, "-");
+              var path = "combo/" + (comboId || "combo") + "/" + Date.now() + "-" + idx + "-" + safeName;
+              return storageUploadImage(path, item.file).then(function(){ results[idx]=storagePublicUrl(path); });
+            } else if (item.url) { results[idx]=item.url; return null; }
+            else { results[idx]=null; return null; }
+          });
+        });
+        return chain.then(function(){ return results.filter(function(r){ return !!r; }); });
+      }
       function openComboForm(c) {
         editingComboId = c ? c.id : null;
+        comboImages = [];
+        if ($("cbImageFile")) $("cbImageFile").value = "";
         showMsg($("comboFormError"),"");
         $("comboFormTitle").textContent = c ? "Sửa combo" : "Thêm combo";
         $("cbName").value = c ? (c.name||"") : "";
@@ -4431,6 +4560,13 @@
         $("cbSort").value = c && c.sort_order!=null ? c.sort_order : "";
         $("cbVisible").checked = c ? c.is_active!==false : true;
         updateComboVisibleLabel();
+        setComboImagesFromCombo(c);
+        var cbAutoplaySec = 10;
+        if (c && c.gallery_autoplay_sec != null && c.gallery_autoplay_sec !== "") {
+          var parsedCbAutoplay = parseInt(c.gallery_autoplay_sec, 10);
+          if (!isNaN(parsedCbAutoplay) && parsedCbAutoplay >= 0) cbAutoplaySec = parsedCbAutoplay;
+        }
+        $("cbGalleryAutoplay").value = cbAutoplaySec;
         buildComboProductChecklist(c ? (c.product_slugs||[]) : []);
         $("comboOverlay").hidden=false;
         $("cbName").focus();
@@ -4441,6 +4577,20 @@
       if($("comboFormCancel")) $("comboFormCancel").addEventListener("click",closeComboForm);
       if($("comboOverlay")) $("comboOverlay").addEventListener("click",function(e){ if(e.target===this) closeComboForm(); });
       if($("cbVisible")) $("cbVisible").addEventListener("change",updateComboVisibleLabel);
+      if($("cbImageFile")) $("cbImageFile").addEventListener("change", function () {
+        var files = this.files ? Array.prototype.slice.call(this.files) : [];
+        if (!files.length) return;
+        files.forEach(function(f){ comboImages.push({url:"", file:f, preview:URL.createObjectURL(f)}); });
+        renderComboImages();
+        this.value = "";
+      });
+      if($("addComboImageUrlBtn")) $("addComboImageUrlBtn").addEventListener("click", function(){
+        var url = $("cbImageUrl").value.trim();
+        if (!url) { toast("Chưa nhập đường dẫn ảnh."); return; }
+        if (comboImages.some(function(it){return it.url===url;})) { toast("Ảnh này đã có trong danh sách."); return; }
+        comboImages.push({url:url, file:null, preview:url});
+        renderComboImages(); toast("Đã thêm ảnh từ URL.");
+      });
       if($("comboForm")) $("comboForm").addEventListener("submit",function(e){
         e.preventDefault(); showMsg($("comboFormError"),"");
         var name=$("cbName").value.trim();
@@ -4453,9 +4603,15 @@
         if(origRaw!==""){ orig=parseInt(origRaw,10); if(isNaN(orig)||orig<0){ showMsg($("comboFormError"),"Giá gốc phải là số từ 0 trở lên hoặc để trống."); return; } }
         var btn=$("saveComboBtn"); btn.disabled=true; btn.textContent="Đang lưu...";
         var isEdit=!!editingComboId;
-        var obj={ id: editingComboId || ("combo-"+Date.now()), name:name, product_slugs:sel.slugs, product_names:sel.names, price:price, original_price:orig, note:$("cbNote").value.trim(), sort_order:parseInt($("cbSort").value,10)||0, is_active:$("cbVisible").checked };
-        if(isEdit){ for(var i=0;i<combos.length;i++) if(combos[i].id===editingComboId) combos[i]=obj; } else { combos.push(obj); }
-        saveCombos().then(function(){
+        var comboId = editingComboId || ("combo-"+Date.now());
+        var cbAutoplayRaw=$("cbGalleryAutoplay").value.trim(); var cbAutoplaySave = cbAutoplayRaw===""?10:parseInt(cbAutoplayRaw,10);
+        if(isNaN(cbAutoplaySave)||cbAutoplaySave<0) cbAutoplaySave=10;
+        uploadAllComboImages(comboId).then(function(imageUrls){
+          if (!imageUrls.length && $("cbImageUrl").value.trim()) imageUrls = [$("cbImageUrl").value.trim()];
+          var obj={ id: comboId, name:name, product_slugs:sel.slugs, product_names:sel.names, price:price, original_price:orig, note:$("cbNote").value.trim(), sort_order:parseInt($("cbSort").value,10)||0, is_active:$("cbVisible").checked, images:imageUrls, gallery_autoplay_sec:cbAutoplaySave };
+          if(isEdit){ for(var i=0;i<combos.length;i++) if(combos[i].id===editingComboId) combos[i]=obj; } else { combos.push(obj); }
+          return saveCombos();
+        }).then(function(){
           closeComboForm(); renderCombos(); showMsg($("comboOk"), isEdit?"Đã lưu thay đổi combo.":"Đã thêm combo mới."); toast(isEdit?"Đã lưu combo.":"Đã thêm combo mới.");
         }).catch(function(err){
           showMsg($("comboFormError"), friendlyError(err,"Lưu combo chưa thành công. Kiểm tra quyền quản trị rồi thử lại."));
@@ -5472,6 +5628,34 @@
           delBtn.textContent = "Xoá đơn";
           delBtn.addEventListener("click", function () { askDeleteOrder(o); });
           actions.appendChild(delBtn);
+          var NEXT_ORDER_STATUS = { "Chờ xác nhận": "Đã xác nhận", "Đã xác nhận": "Đang giao", "Đang giao": "Đã giao" };
+          var nextStatus = NEXT_ORDER_STATUS[status];
+          if (nextStatus) {
+            var approveBtn = document.createElement("button");
+            approveBtn.className = "btn btn-pink btn-sm";
+            approveBtn.type = "button";
+            approveBtn.textContent = "Duyệt";
+            approveBtn.title = "Chuyển sang: " + nextStatus;
+            approveBtn.setAttribute("aria-label", "Duyệt đơn, chuyển sang trạng thái " + nextStatus);
+            approveBtn.addEventListener("click", function () {
+              approveBtn.disabled = true; approveBtn.textContent = "Đang duyệt...";
+              restUpdateOrder(o.id, { status: nextStatus }).then(function () {
+                return restGetOrder(o.id);
+              }).then(function (data) {
+                if (data && data.id) {
+                  for (var i = 0; i < orders.length; i++) { if (orders[i].id === o.id) orders[i] = data; }
+                } else {
+                  o.status = nextStatus;
+                }
+                renderOrders();
+                toast("Đã chuyển đơn " + oCode(o) + " sang " + nextStatus + ".");
+              }).catch(function (err) {
+                toast(friendlyError(err, "Duyệt đơn chưa thành công."));
+                approveBtn.disabled = false; approveBtn.textContent = "Duyệt";
+              });
+            });
+            actions.appendChild(approveBtn);
+          }
         } else {
           var restoreBtn = document.createElement("button");
           restoreBtn.className = "btn btn-pink btn-sm";
