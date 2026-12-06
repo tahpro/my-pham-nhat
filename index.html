@@ -1,6 +1,25 @@
 <!doctype html>
 <html lang="vi">
   <head>
+    <style id="antiClickjack">html{display:none !important;}</style>
+    <script>
+      // Chong nhung khung tam thoi bang ma (GitHub Pages khong dat
+      // duoc header chan nhung): trang chi hien khi no la trang goc
+      // tren cung; neu dang nam trong khung cua trang khac thi tu
+      // bung ra trang goc. Loi truy cap khac nguon thi bo qua, khong
+      // lam vo trang. Khi nao chuyen sang host dat duoc header that
+      // (X-Frame-Options / CSP frame-ancestors) thi bo doan nay.
+      (function () {
+        try {
+          if (self === top) {
+            var acStyle = document.getElementById("antiClickjack");
+            if (acStyle && acStyle.parentNode) acStyle.parentNode.removeChild(acStyle);
+          } else {
+            top.location = self.location;
+          }
+        } catch (e) {}
+      })();
+    </script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
@@ -777,6 +796,14 @@
       .cart-total-row .lbl { font-size: .95rem; font-weight: 700; color: var(--ink-soft); }
       .cart-total-row .val { font-size: 1.5rem; font-weight: 900; color: var(--pink-deep); }
       .cart-summary .note { font-size: .84rem; color: var(--ink-soft); margin: 6px 0 0; }
+      /* Man hinh hep: nut Chat ho tro noi co dinh o goc duoi (cao
+         52px, lai phai nam tren thanh tac vu duoi cung khi thanh
+         dang bat) de che mat khu vuc tong tien o cuoi trang gio.
+         Them khoang dem duoi lon cho trang gio de khi cuon toi
+         cuoi, tong tien luon nam tren nut noi. */
+      @media (max-width: 767px) {
+        .cart-view { padding-bottom: 170px; }
+      }
       .cart-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
       .cart-actions .btn { flex: 1 1 210px; min-height: 52px; }
       @media (max-width: 560px) {
@@ -3425,6 +3452,9 @@
           lines.push("- " + p.full + ", màu " + cartItems[key] + ", số lượng " + q + " - " + fmtPrice((p.price || 0) * q));
         });
         lines.push("Tổng tham khảo: " + fmtPrice(total) + ". Shop xác nhận lại giá và lịch hàng về giúp mình nhé.");
+        lines.push("Tên:");
+        lines.push("SĐT:");
+        lines.push("Địa chỉ:");
         return lines.join("\n");
       }
       // Compose the cart checkout message silently. It is NEVER
@@ -4316,9 +4346,10 @@
             } else if (cartItems[newLineId]) {
               // Mau dang chon chinh la mau da co san trong gio
               // (dong tu dong ban dau hoac dong them tay): chi
-              // doi mau dang chon, giu nguyen gio, nhung dong
-              // trang thai van bao dung la mau nay da o trong gio.
-              document.getElementById("dPicked").textContent = "Đã thêm vào giỏ màu " + s.v + ".";
+              // doi mau dang chon, giu nguyen gio. Dong trang thai
+              // va toast noi GIONG nhau: "Da chon mau X." (truoc
+              // day 2 cho noi khac nhau cho cung 1 lan bam).
+              document.getElementById("dPicked").textContent = "Đã chọn màu " + s.v + ".";
               showCartToast("Đã chọn màu " + s.v + ".");
             } else {
               document.getElementById("dPicked").textContent = "Đã chọn màu " + s.v + ".";
@@ -5325,13 +5356,13 @@
         if (typeof data === "object") return data.email || data.email_for_phone || "";
         return "";
       }
-      function resolveEmailForPhone(phone) {
-        return sb.rpc("email_for_phone", { p_phone: phone }).then(function (res) {
-          var email = (!res.error) ? extractRpcEmail(res.data) : "";
-          if (email) return email;
-          return sb.rpc("email_for_phone", { phone: phone }).then(function (res2) {
-            return (!res2.error) ? extractRpcEmail(res2.data) : "";
-          }).catch(function () { return ""; });
+      function resolveEmailForPhone(phone, password) {
+        /* Ham email_for_phone o may chu gio nhan ca mat khau: chi
+           khi SDT khop tai khoan VA mat khau dung moi tra email,
+           sai thi tra rong nen trang khong lo so nao da co tai
+           khoan hay chua. Chi goi 1 lan voi chu ky 2 doi so moi. */
+        return sb.rpc("email_for_phone", { p_phone: phone, p_password: password }).then(function (res) {
+          return (!res.error) ? extractRpcEmail(res.data) : "";
         }).catch(function () { return ""; });
       }
 
@@ -5463,6 +5494,9 @@
         }
         /* Da gui email xac minh, tai khoan dang khoa cho xac minh */
         if (verifyPendingLoad()) { showAuthStep("locked"); return; }
+        /* Mo khung dang nhap ma khong co phien: khong de lai email
+           / mat khau cua lan dang nhap truoc trong 2 o nhap. */
+        if (!currentUser) clearLoginFormFields();
         setAuthMode("login");
         showAuthStep("main");
         var email = elById("authEmail");
@@ -5612,8 +5646,8 @@
           if (looksLikePhone(identifier)) {
             var loginPhone = normalizePhone(identifier);
             if (!isValidVnPhone(loginPhone)) { done(); setAuthMsg("Số điện thoại chưa đúng định dạng, nàng nhập số 10 chữ số bắt đầu bằng 0 nhé."); return; }
-            resolveEmailForPhone(loginPhone).then(function (foundEmail) {
-              if (!foundEmail) { done(); setAuthMsg("Số điện thoại này chưa có tài khoản đã xác minh, nàng kiểm tra lại hoặc đăng ký mới nhé."); return; }
+            resolveEmailForPhone(loginPhone, pass).then(function (foundEmail) {
+              if (!foundEmail) { done(); setAuthMsg("Email hoặc mật khẩu chưa đúng, nàng kiểm tra lại nhé."); return; }
               doSignIn(foundEmail);
             });
           } else {
@@ -5811,6 +5845,18 @@
         var when = block.until.toLocaleDateString("vi-VN") + " " + block.until.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
         return "Tài khoản của nàng đang bị tạm khoá tới " + when + "." + reasonPart + " Hết thời gian khoá, nàng đăng nhập lại bình thường nhé.";
       }
+      /* Xoa sach o ten dang nhap + mat khau trong khung dang nhap.
+         Trang khong tu dien lai 2 o nay o dau ca, nhung gia tri
+         khach da go van nam nguyen trong o sau khi dang xuat (chi
+         mat khi tai lai trang), mo lai khung la thay san ca email
+         lan mat khau che. Moi duong dang xuat deu goi ham nay de
+         may dung chung khong con thay thong tin dang nhap cu. */
+      function clearLoginFormFields() {
+        var e = elById("authEmail");
+        if (e) e.value = "";
+        var p = elById("authPass");
+        if (p) p.value = "";
+      }
       function handleBlockedAccount(block) {
         var message = accountBlockMessage(block);
         currentUser = null;
@@ -5821,6 +5867,7 @@
         if (profileEl) profileEl.classList.remove("open");
         if (mainEl) mainEl.classList.remove("profile-open");
         updateAccountUI();
+        clearLoginFormFields();
         if (sbReady) { try { sb.auth.signOut().catch(function () {}); } catch (e) {} }
         openAuthModal(message);
       }
@@ -5935,6 +5982,7 @@
           currentProfile = null;
           verifyPendingSave("");
           regPendingClear();
+          clearLoginFormFields();
           updateAccountUI();
           window.closeProfileView();
           showCartToast("Đã đăng xuất. Hẹn gặp lại nàng nhé.");
@@ -6616,7 +6664,26 @@
       function sbResolveProductKey(row, details) {
         var slug = sbNormSlug(row && row.slug);
         if (!slug) return "";
-        if (SHOP_CONFIG.products[slug]) return slug;
+        if (SHOP_CONFIG.products[slug]) {
+          /* Slug khop thang 1 khoa co san, nhung TEN dong nay lai
+             khop duy nhat voi 1 san pham KHAC thi uu tien theo ten:
+             vi du dong admin slug "Liner" (hoa/thuong lech) nhung
+             ten la san pham KISSME - neu cu ghi de len khoa "liner"
+             (CANMAKE) thi the CANMAKE bi doi tieu de thanh KISSME,
+             nhan danh muc/trang chi tiet van la CANMAKE, lech nhau.
+             Ten khop duy nhat sang khoa khac moi doi huong, con
+             khong thi giu nguyen khoa theo slug nhu cu. */
+          var nameCands = [];
+          if (row.name) nameCands.push(row.name);
+          if (details && details.name && details.name !== row.name) nameCands.push(details.name);
+          if (row.full_name) nameCands.push(row.full_name);
+          if (row.full) nameCands.push(row.full);
+          for (var ni = 0; ni < nameCands.length; ni++) {
+            var byNameKey = sbFindKeyByName(nameCands[ni]);
+            if (byNameKey && byNameKey !== slug) return byNameKey;
+          }
+          return slug;
+        }
         if (sbSlugAliases[slug] && SHOP_CONFIG.products[sbSlugAliases[slug]]) return sbSlugAliases[slug];
         var candidates = [];
         if (row.name) candidates.push(row.name);
@@ -6993,7 +7060,9 @@
         var code = "";
         if (typeof d === "string") code = d;
         else if (d && typeof d === "object") code = d.code || d.order_code || d.id || "";
-        if (code && String(code).length > 8) code = String(code).slice(0, 8);
+        /* Hien DAY DU ma don o man hinh thanh cong, giong het gia
+           tri trong danh sach don cho (truoc day cat con 8 ky tu
+           dau nen 2 noi lech nhau). */
         return code;
       }
       function showChatOrderSuccess(code, total) {
@@ -10121,8 +10190,30 @@
           if (ts != null) return formatRelativeTime(ts);
           return (n && n.time) ? String(n.time) : "";
         }
+        /* Danh sach thong bao THUC TE hien cho nguoi dang xem:
+           - Khach CHUA dang nhap: loc bo cac muc noi ve don hang
+             (tieu de hoac noi dung chua "don hang") va khong dem
+             chung vao so chua doc; cac muc trung lap hoan toan
+             (cung tieu de + cung noi dung + cung icon) chi giu 1
+             lan. Loc xong khong con muc nao thi huy hieu chua doc
+             an di (nhanh danh sach rong o render lo).
+           - Khach DA dang nhap: giu nguyen day du nhu cu. */
+        function visibleNotifs() {
+          var loggedIn = false;
+          try { loggedIn = (typeof currentUser !== "undefined") && !!currentUser; } catch (e) { loggedIn = false; }
+          if (loggedIn) return NOTIFS.slice();
+          var seen = {};
+          return NOTIFS.filter(function (n) {
+            var key = String(n.title || "") + "\n" + String(n.text || "") + "\n" + String(n.icon || "");
+            if (seen[key]) return false;
+            seen[key] = true;
+            var hay = (String(n.title || "") + " " + String(n.text || "")).toLowerCase();
+            return hay.indexOf("đơn hàng") === -1;
+          });
+        }
         function render() {
-          if (!NOTIFS.length) {
+          var items = visibleNotifs();
+          if (!items.length) {
             list.innerHTML = '<p class="notif-empty">Chưa có thông báo nào</p>';
             if (foot) foot.style.display = "none";
             if (dot) dot.classList.remove("show");
@@ -10131,7 +10222,7 @@
             return;
           }
           if (foot) foot.style.display = "";
-          list.innerHTML = NOTIFS.map(function (n) {
+          list.innerHTML = items.map(function (n) {
             return '<div class="notif-item' + (n.unread ? " unread" : "") + '">' +
               '<span class="notif-ic">' + (ICONS[n.icon] || ICONS.box) + '</span>' +
               '<div class="notif-txt"><h4>' + esc(n.title) + '</h4><p>' + esc(n.text) + '</p>' +
@@ -10139,7 +10230,7 @@
               '<span class="notif-newdot" aria-hidden="true"></span></div>';
           }).join("");
           var unreadCount = 0;
-          NOTIFS.forEach(function (n) { if (n.unread) unreadCount++; });
+          items.forEach(function (n) { if (n.unread) unreadCount++; });
           /* Co thong bao chua doc: hien huy hieu so dem tren nut chuong
              (tren 99 thi hien "99+") va an cham do vi so da bao gom y do.
              Het chua doc (sau khi bam "Danh dau da doc" hoac danh sach
@@ -10157,6 +10248,10 @@
         }
         btn.addEventListener("click", function (e) {
           e.stopPropagation();
+          /* Ve lai truoc khi mo de trang thai dang nhap luc bam
+             chuong (vua dang nhap / vua dang xuat) duoc ap dung
+             ngay, khong phai cho du lieu tai lai. */
+          if (!panel.classList.contains("open")) render();
           setOpen(!panel.classList.contains("open"));
         });
         panel.addEventListener("click", function (e) { e.stopPropagation(); });
