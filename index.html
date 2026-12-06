@@ -2346,7 +2346,7 @@
               </label>
               <label>Số điện thoại
                 <input type="tel" id="pfPhone" autocomplete="tel" inputmode="tel" placeholder="Ví dụ: 09xx xxx xxx" readonly aria-readonly="true" />
-                <span class="form-note">Số điện thoại là tên đăng nhập của nàng, đã chốt khi đăng ký nên không chỉnh sửa được</span>
+                <span class="form-note" id="pfPhoneNote">Số điện thoại là tên đăng nhập của nàng, đã chốt khi đăng ký nên không chỉnh sửa được</span>
               </label>
               <label>Email
                 <input type="email" id="pfEmail" autocomplete="email" placeholder="Ví dụ: nang@example.com" />
@@ -2683,9 +2683,10 @@
           <label id="authIdWrap"><span id="authIdLabel">Email hoặc số điện thoại</span>
             <input type="text" id="authEmail" autocomplete="username" placeholder="Email hoặc số điện thoại của nàng" required />
           </label>
-          <label id="authPhoneWrap" style="display:none;">Số điện thoại
-            <input type="tel" id="authPhone" autocomplete="tel" inputmode="tel" placeholder="Ví dụ: 09xx xxx xxx" />
-            <span class="auth-phone-warning" role="note">
+          <label id="authPhoneWrap" style="display:none;">Số điện thoại hoặc Email
+            <input type="text" id="authPhone" autocomplete="username" placeholder="Số điện thoại hoặc email của nàng" />
+            <span class="form-note" id="authRegIdNote">Nàng đăng ký bằng số điện thoại hoặc email đều được nhé. Nhập email thì đăng ký thẳng bằng email đó, nhập số điện thoại thì số điện thoại sẽ là tên đăng nhập.</span>
+            <span class="auth-phone-warning" id="authPhoneWarning" role="note" style="display:none;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
               <span>Hãy nhập đúng số điện thoại của mình để giao nhận hàng chính xác. Để bảo mật thông tin, số điện thoại sẽ được mã hoá nên sau khi đăng ký không thể chỉnh sửa được.</span>
             </span>
@@ -2696,7 +2697,7 @@
           <p class="auth-msg" id="authMsg" role="status"></p>
           <button class="btn btn-pink btn-block" type="submit" id="authSubmit">Đăng nhập</button>
           <button class="auth-link" type="button" id="authForgot">Quên mật khẩu? Bấm để nhận email đặt lại</button>
-          <p class="form-note" id="authRegNote" style="display:none;">Số điện thoại là tên đăng nhập.</p>
+          <p class="form-note" id="authRegNote" style="display:none;">Nàng đăng ký bằng số điện thoại hoặc email đều được. Nếu đăng ký bằng số điện thoại, số điện thoại sẽ là tên đăng nhập và không sửa được sau khi đăng ký.</p>
         </form>
         <div id="authEmailStep" hidden>
           <h4 class="auth-step-title">Thêm email để xác minh</h4>
@@ -5107,9 +5108,10 @@
       function translateAuthError(err) {
         var m = (err && err.message) ? String(err.message) : "";
         var low = m.toLowerCase();
+        if (typeof isPhoneTakenError === "function" && isPhoneTakenError(err)) return "Số điện thoại này đã được đăng ký rồi. Nàng đăng nhập bằng số điện thoại này, hoặc dùng số điện thoại khác để đăng ký nhé.";
         if (low.indexOf("invalid login credentials") !== -1) return "Email hoặc mật khẩu chưa đúng, nàng kiểm tra lại nhé.";
         if (low.indexOf("email not confirmed") !== -1) return "Tài khoản chưa được xác nhận. Nàng mở email và bấm link xác nhận của shop nhé.";
-        if (low.indexOf("already registered") !== -1 || low.indexOf("already exists") !== -1 || low.indexOf("already been registered") !== -1) return "Email này đã có tài khoản rồi. Nàng bấm tab Đăng nhập nhé.";
+        if (low.indexOf("already registered") !== -1 || low.indexOf("already exists") !== -1 || low.indexOf("already been registered") !== -1) return "Email này đã được đăng ký rồi. Nàng bấm tab Đăng nhập để đăng nhập bằng email này, hoặc dùng email khác để đăng ký nhé.";
         if (low.indexOf("password should be") !== -1 || low.indexOf("at least 6") !== -1) return "Mật khẩu cần ít nhất 6 ký tự, nàng đặt lại nhé.";
         if (low.indexOf("unable to validate email") !== -1 || low.indexOf("invalid email") !== -1) return "Email chưa đúng định dạng, nàng kiểm tra lại nhé.";
         if (low.indexOf("rate limit") !== -1 || low.indexOf("too many") !== -1) return "Nàng thao tác hơi nhanh, đợi một chút rồi thử lại nhé.";
@@ -5135,6 +5137,35 @@
         var m = (err && err.message) ? String(err.message).toLowerCase() : "";
         if (m.indexOf("phone") === -1) return false;
         return m.indexOf("already") !== -1 || m.indexOf("exist") !== -1 || m.indexOf("duplicat") !== -1 || m.indexOf("unique") !== -1 || m.indexOf("registered") !== -1 || m.indexOf("taken") !== -1 || m.indexOf("used") !== -1;
+      }
+      function isEmailIdentifier(raw) {
+        return String(raw == null ? "" : raw).trim().indexOf("@") !== -1;
+      }
+      function isValidEmailFormat(raw) {
+        var s = String(raw == null ? "" : raw).trim();
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+      }
+      /* Hop canh bao SDT chi hien khi o dang ky dang chua so dien
+         thoai (khong co dau @ va giong so dien thoai). Nhap email
+         thi an han hop nay. */
+      function updateRegPhoneWarning() {
+        var warn = elById("authPhoneWarning");
+        var input = elById("authPhone");
+        if (!warn || !input) return;
+        var v = input.value.trim();
+        var show = !!v && !isEmailIdentifier(v) && /^[+\d][\d\s.]*$/.test(v);
+        warn.style.display = show ? "flex" : "none";
+      }
+      /* Tai khoan dang ky bang SDT: SDT la ten dang nhap (metadata
+         phone la so hop le, hoac registration_type = phone) nen o
+         SDT trong ho so chi doc. Tai khoan dang ky bang email:
+         metadata khong co SDT lam ten dang nhap nen o SDT sua duoc. */
+      function isPhoneLoginAccount() {
+        var meta = (currentUser && currentUser.user_metadata) ? currentUser.user_metadata : {};
+        if (meta.registration_type === "phone") return true;
+        if (meta.registration_type === "email") return false;
+        if (meta.phone && isValidVnPhone(normalizePhone(meta.phone))) return true;
+        return false;
       }
       function extractRpcEmail(data) {
         if (!data) return "";
@@ -5203,8 +5234,9 @@
         if (phoneWrap) phoneWrap.style.display = isLogin ? "none" : "";
         var regNote = elById("authRegNote");
         if (regNote) regNote.style.display = isLogin ? "none" : "";
-        /* Tab Dang ky khong co o email nua: an han o dinh danh (chi dung
-           cho Dang nhap), email chi nhap o buoc xac minh sau do. */
+        /* Tab Dang ky dung o authPhoneWrap lam o dinh danh chung
+           "So dien thoai hoac Email" (an o dinh danh cua Dang nhap);
+           tab Dang nhap dung o authIdWrap nhu cu. */
         var idWrap = elById("authIdWrap");
         if (idWrap) idWrap.style.display = isLogin ? "" : "none";
         var idLabel = elById("authIdLabel");
@@ -5214,6 +5246,7 @@
           idInput.placeholder = "Email hoặc số điện thoại của nàng";
           idInput.setAttribute("autocomplete", "username");
         }
+        if (typeof updateRegPhoneWarning === "function") updateRegPhoneWarning();
         setAuthMsg("");
       }
       function setVerifyMsg(text, ok) {
@@ -5317,17 +5350,65 @@
           }).catch(function () { setAuthMsg("Không kết nối được máy chủ, nàng thử lại sau nhé."); });
         });
 
+        var regIdInput = elById("authPhone");
+        if (regIdInput) {
+          regIdInput.addEventListener("input", updateRegPhoneWarning);
+          regIdInput.addEventListener("change", updateRegPhoneWarning);
+        }
+
         elById("authForm").addEventListener("submit", function (ev) {
           ev.preventDefault();
           var pass = elById("authPass").value;
           if (authMode === "register") {
-            /* Buoc 1 cua dang ky: chi kiem tra SDT + mat khau roi luu tam,
-               CHUA goi signUp. Tao tai khoan chi xay ra o buoc them email. */
-            var regPhone = normalizePhone(elById("authPhone").value);
-            if (!regPhone) { setAuthMsg("Nàng điền giúp số điện thoại nhé, số điện thoại là tên đăng nhập của nàng."); return; }
-            if (!isValidVnPhone(regPhone)) { setAuthMsg("Số điện thoại chưa đúng định dạng, nàng nhập số 10 chữ số bắt đầu bằng 0 nhé."); return; }
+            var rawId = elById("authPhone").value.trim();
+            if (!rawId) { setAuthMsg("Nàng điền giúp số điện thoại hoặc email nhé."); return; }
             if (!pass) { setAuthMsg("Nàng đặt giúp mật khẩu cho tài khoản nhé."); return; }
             if (pass.length < 6) { setAuthMsg("Mật khẩu cần ít nhất 6 ký tự, nàng đặt lại nhé."); return; }
+            if (isEmailIdentifier(rawId)) {
+              /* Dang ky bang email: dang ky thang bang email + mat
+                 khau, gui email xac minh nhu tai khoan email binh
+                 thuong, khong qua buoc them email, khong hien canh
+                 bao SDT. SDT khong phai ten dang nhap cua tai khoan
+                 nay nen o SDT trong ho so sua duoc. */
+              var regEmail = rawId;
+              if (!isValidEmailFormat(regEmail)) { setAuthMsg("Email chưa đúng định dạng, nàng kiểm tra lại email nhé. Ví dụ: nang@example.com"); return; }
+              if (!sbReady) { setAuthMsg("Không kết nối được máy chủ, nàng thử lại sau nhé."); return; }
+              var rSubmit = elById("authSubmit");
+              rSubmit.disabled = true;
+              var rOld = rSubmit.textContent;
+              rSubmit.textContent = "Đang xử lý...";
+              function rDone() { rSubmit.disabled = false; rSubmit.textContent = rOld; }
+              sb.auth.signUp({ email: regEmail, password: pass, options: { data: { registration_type: "email" } } }).then(function (res) {
+                rDone();
+                if (res.error) {
+                  if (isPhoneTakenError(res.error)) { setAuthMsg("Số điện thoại này đã được đăng ký rồi. Nàng đăng nhập bằng số điện thoại này, hoặc dùng số điện thoại khác để đăng ký nhé."); return; }
+                  setAuthMsg(translateAuthError(res.error));
+                  return;
+                }
+                var newUser = res.data && res.data.user ? res.data.user : null;
+                if (newUser && Object.prototype.toString.call(newUser.identities) === "[object Array]" && newUser.identities.length === 0) {
+                  setAuthMsg("Email này đã được đăng ký rồi. Nàng bấm tab Đăng nhập để đăng nhập bằng email này, hoặc dùng email khác để đăng ký nhé.");
+                  return;
+                }
+                elById("authPass").value = "";
+                elById("authPhone").value = "";
+                updateRegPhoneWarning();
+                verifyPendingSave(regEmail);
+                if (res.data && res.data.session) {
+                  currentUser = null;
+                  currentProfile = null;
+                  updateAccountUI();
+                  sb.auth.signOut().catch(function () {});
+                }
+                showAuthStep("locked");
+              }).catch(function () { rDone(); setAuthMsg("Không kết nối được máy chủ, nàng thử lại sau nhé."); });
+              return;
+            }
+            /* Dang ky bang SDT (giu nguyen luong cu): chi kiem tra
+               SDT + mat khau roi luu tam, CHUA goi signUp. Tao tai
+               khoan chi xay ra o buoc them email de xac minh. */
+            var regPhone = normalizePhone(rawId);
+            if (!isValidVnPhone(regPhone)) { setAuthMsg("Số điện thoại chưa đúng định dạng, nàng nhập số 10 chữ số bắt đầu bằng 0 nhé. Nếu nàng muốn đăng ký bằng email, nàng nhập email có dấu @ nhé."); return; }
             regPendingSave(regPhone, pass);
             elById("authPass").value = "";
             showAuthStep("email");
@@ -5394,11 +5475,16 @@
           var oldText = btn.textContent;
           btn.textContent = "Đang gửi...";
           function done() { btn.disabled = false; btn.textContent = oldText; }
-          sb.auth.signUp({ email: email, password: pend.password, options: { data: { phone: pend.phone } } }).then(function (res) {
+          sb.auth.signUp({ email: email, password: pend.password, options: { data: { phone: pend.phone, registration_type: "phone" } } }).then(function (res) {
             done();
             if (res.error) {
-              if (isPhoneTakenError(res.error)) { setVerifyMsg("Số điện thoại này đã được đăng ký rồi. Nàng bấm Huỷ đăng ký rồi đăng nhập, hoặc dùng số điện thoại khác nhé."); return; }
+              if (isPhoneTakenError(res.error)) { setVerifyMsg("Số điện thoại này đã được đăng ký rồi. Nàng bấm Huỷ đăng ký rồi đăng nhập bằng số điện thoại này, hoặc dùng số điện thoại khác để đăng ký nhé."); return; }
               setVerifyMsg(translateAuthError(res.error));
+              return;
+            }
+            var stepUser = res.data && res.data.user ? res.data.user : null;
+            if (stepUser && Object.prototype.toString.call(stepUser.identities) === "[object Array]" && stepUser.identities.length === 0) {
+              setVerifyMsg("Email này đã được đăng ký rồi. Nàng dùng email khác để xác minh, hoặc bấm Huỷ đăng ký rồi đăng nhập bằng email này nhé.");
               return;
             }
             regPendingClear();
@@ -5468,7 +5554,30 @@
         if (resendBtn) resendBtn.style.display = verified ? "none" : "";
         var p = currentProfile || {};
         elById("pfName").value = p.full_name || "";
-        elById("pfPhone").value = p.phone || "";
+        var pfPhoneEl = elById("pfPhone");
+        /* Fallback cho tai khoan cu chua co registration_type trong
+           metadata: neu ho so da co SDT trung voi SDT trong metadata
+           thi coi nhu SDT la ten dang nhap. Tai khoan email thuan
+           (khong co metadata phone) thi SDT sua duoc. */
+        var phoneLocked = (typeof isPhoneLoginAccount === "function") ? isPhoneLoginAccount() : false;
+        if (!phoneLocked) {
+          var meta0 = (currentUser && currentUser.user_metadata) ? currentUser.user_metadata : {};
+          if (!meta0.registration_type && meta0.phone && p.phone && normalizePhone(meta0.phone) === normalizePhone(p.phone)) phoneLocked = true;
+        }
+        if (pfPhoneEl) {
+          pfPhoneEl.value = p.phone || "";
+          if (phoneLocked) {
+            pfPhoneEl.setAttribute("readonly", "");
+            pfPhoneEl.setAttribute("aria-readonly", "true");
+          } else {
+            pfPhoneEl.removeAttribute("readonly");
+            pfPhoneEl.removeAttribute("aria-readonly");
+          }
+        }
+        var pfNote = elById("pfPhoneNote");
+        if (pfNote) pfNote.textContent = phoneLocked
+          ? "Số điện thoại là tên đăng nhập của nàng, đã chốt khi đăng ký nên không chỉnh sửa được"
+          : "Nàng đăng ký bằng email nên số điện thoại không phải tên đăng nhập, nàng sửa được số điện thoại này nhé";
         elById("pfAddress").value = p.address || "";
       }
       function setProfileMsg(text, ok) {
@@ -5571,11 +5680,15 @@
         var newEmail = elById("pfEmail").value.trim();
         var emailChanged = !!newEmail && newEmail.toLowerCase() !== String(currentUser.email || "").toLowerCase();
         if (emailChanged && newEmail.indexOf("@") === -1) { setProfileMsg("Email mới chưa đúng định dạng, nàng kiểm tra lại nhé."); return; }
+        var pfPhoneInput = elById("pfPhone");
+        var phoneIsReadonly = !!(pfPhoneInput && pfPhoneInput.hasAttribute("readonly"));
         var payload = {
           id: currentUser.id,
           email: currentUser.email,
           full_name: elById("pfName").value.trim(),
-          phone: (currentProfile && currentProfile.phone) ? currentProfile.phone : elById("pfPhone").value.trim(),
+          phone: phoneIsReadonly
+            ? ((currentProfile && currentProfile.phone) ? currentProfile.phone : pfPhoneInput.value.trim())
+            : pfPhoneInput.value.trim(),
           address: elById("pfAddress").value.trim()
         };
         var btn = elById("profileSave");
@@ -8057,9 +8170,11 @@
       }
       /* ---------- BANNER + POPUP KHUYEN MAI ANH PNG (shop_settings, key "promos" / "promo") ----------
          - Ho tro NHIEU khuyen mai cung luc: doc key "promos" dang
-           danh sach qua direct fetch; chua co "promos" thi doc key
-           "promo" cu (1 khuyen mai) lam du phong; chua co ca hai thi
-           dung 1 khuyen mai mac dinh PROMO_DEFAULT o duoi.
+           danh sach qua direct fetch; "promos" tai thanh cong (ke
+           ca rong / tat het) thi la nguon duy nhat, khong roi ve
+           du phong; chi khi "promos" chua co hoac tai loi moi doc
+           key "promo" cu (1 khuyen mai) lam du phong; chua co ca
+           hai thi dung 1 khuyen mai mac dinh PROMO_DEFAULT o duoi.
          - Banner tren dau trang va popup deu HIEN TRUC TIEP anh PNG
            nen trong suot (truong banner_image / popup_image), KHONG
            khung nen, khong nen trang hay nen hong phia sau: chi co
@@ -8501,7 +8616,13 @@
         norm = norm.map(function (c, i) { return { c: c, i: i }; })
           .sort(function (a, b) { return (a.c.sortOrder - b.c.sortOrder) || (a.i - b.i); })
           .map(function (w) { return w.c; });
-        promosList = norm.length ? norm : [defaultPromoCfg()];
+        /* Danh sach rong thi giu nguyen rong: KHONG tu thay bang
+           khuyen mai mac dinh o day. Viec co roi ve mac dinh hay
+           khong chi do loader quyet dinh (khoa "promos" chua co /
+           tai loi moi roi ve khoa cu "promo" roi mac dinh); khi
+           khoa "promos" da tai duoc thi danh sach do la nguon duy
+           nhat, rong hoac tat het thi khong hien banner / popup. */
+        promosList = norm;
         bannerPromos = promosList.filter(function (c) { return c.bannerEnabled; });
         popupPromos = promosList.filter(function (c) { return c.popupEnabled; });
         if (promoBannerIndex >= bannerPromos.length) promoBannerIndex = 0;
@@ -8521,7 +8642,7 @@
             var idx = stored % popupPromos.length;
             promoCfg = popupPromos[idx];
             promoSessionPut("promoPopupRot", idx + 1);
-          } else {
+          } else if (promosList.length) {
             promoCfg = promosList[0];
           }
         } else if (popupPromos.length && popupPromos.indexOf(promoCfg) === -1) {
@@ -8956,7 +9077,10 @@
       }
       function applyPromosSetting(raw) {
         var arr = extractPromosArray(raw);
-        if (arr && arr.length) {
+        /* Mang ke ca RONG van la danh sach hop le: ap dung ngay va
+           tra true de loader khong roi ve khoa cu "promo" / mac
+           dinh nua (danh sach rong = admin da tat / xoa het). */
+        if (arr) {
           setPromosList(arr, true);
           renderPromo();
           startBannerRotation();
@@ -8988,8 +9112,14 @@
         }).catch(function () {});
       }
       /* Loader rieng cho khuyen mai: doc key "promos" (danh sach)
-         truoc bang direct fetch; neu chua co / rong / loi thi doc
-         tiep key "promo" cu lam du phong; neu ca hai deu khong co
+         truoc bang direct fetch. Khoa "promos" tai thanh cong (la
+         mang, ke ca mang rong hay tat ca deu tat, hoac la object)
+         thi dung dung danh sach do lam nguon duy nhat, KHONG roi
+         ve key "promo" cu va KHONG roi ve noi dung mac dinh: khong
+         con khuyen mai nao dang bat thi khong hien banner va khong
+         hien popup. Chi khi khoa "promos" chua co (khong co dong /
+         value rong) hoac tai loi (fetchSettingValue tra null) moi
+         doc tiep key "promo" cu lam du phong; ca hai deu khong co
          object hop le thi ap lai noi dung mac dinh, khong im lang
          bo qua. */
       function fetchSettingValue(key) {
@@ -9006,8 +9136,7 @@
       }
       function loadPromoSetting() {
         fetchSettingValue("promos").then(function (rawPromos) {
-          var hasPromos = rawPromos && (Array.isArray(rawPromos) ? rawPromos.length > 0 : (typeof rawPromos === "object"));
-          if (hasPromos && applyPromosSetting(rawPromos)) return;
+          if (rawPromos != null && applyPromosSetting(rawPromos)) return;
           return fetchSettingValue("promo").then(function (rawPromo) {
             applyPromoSetting(rawPromo && typeof rawPromo === "object" ? rawPromo : null);
           });
