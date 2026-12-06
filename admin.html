@@ -5916,12 +5916,11 @@
                 } else {
                   o.status = nextStatus;
                 }
-                // Màn hình đi theo trạng thái mới của đơn: chuyển bộ lọc
-                // trạng thái đang chọn sang trạng thái mới rồi tải lại
-                // danh sách, để đơn vừa duyệt vẫn hiện ra với trạng thái
-                // mới thay vì kẹt ở bộ lọc cũ.
-                orderFilter = nextStatus;
-                buildOrderFilters();
+                // Màn hình ở yên bộ lọc trạng thái hiện tại, không chuyển
+                // sang trạng thái mới của đơn: chỉ tải lại danh sách để
+                // đơn vừa duyệt biến khỏi mục hiện tại (vì đã sang trạng
+                // thái mới) và các đơn còn lại ở trạng thái này hiện ra,
+                // để admin làm tiếp các đơn tiếp theo trong cùng mục.
                 renderOrders();
                 toast("Đã chuyển đơn " + oCode(o) + " sang " + nextStatus + ".");
               }).catch(function (err) {

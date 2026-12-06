@@ -901,6 +901,14 @@
       .order-cancel-btn:hover { border-color: var(--coral); }
       .order-cancel-btn:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
       .order-cancel-btn:disabled { opacity: .55; cursor: default; }
+      .order-reorder-row { display: flex; justify-content: flex-end; margin-top: 12px; }
+      .order-reorder-btn {
+        cursor: pointer; font-family: inherit; font-size: .86rem; font-weight: 800;
+        background: var(--btn-bg); color: var(--btn-ink); border: 1.5px solid var(--btn-bg);
+        border-radius: 999px; padding: 8px 18px; min-height: 38px;
+      }
+      .order-reorder-btn:hover { filter: brightness(1.07); }
+      .order-reorder-btn:focus-visible { outline: 2px solid var(--pink-deep); outline-offset: 2px; }
       .orders-empty { color: var(--ink-soft); font-size: .94rem; margin: 0; }
       .orders-pending-note { color: var(--ink-soft); font-size: .9rem; margin: 0 0 12px; }
 
@@ -5755,6 +5763,17 @@
             cancelRow.appendChild(cancelBtn);
             card.appendChild(cancelRow);
           }
+          if (isCompletedOrder(o)) {
+            var reorderRow = document.createElement("div");
+            reorderRow.className = "order-reorder-row";
+            var reorderBtn = document.createElement("button");
+            reorderBtn.type = "button";
+            reorderBtn.className = "order-reorder-btn";
+            reorderBtn.textContent = "Mua lại";
+            reorderBtn.addEventListener("click", function () { reorderOrder(o, items); });
+            reorderRow.appendChild(reorderBtn);
+            card.appendChild(reorderRow);
+          }
           box.appendChild(card);
         });
       }
@@ -5763,6 +5782,64 @@
         if (!o.status) return true;
         var key = String(o.status).trim().toLowerCase();
         return key === "pending" || key === "chờ xác nhận";
+      }
+      /* Don HOAN THANH = trang thai Da giao (done / completed /
+         "đã giao" / "hoàn thành", nhan hien thi "Hoàn thành").
+         Chi cac don nay moi co nut "Mua lại"; don chua hoan thanh
+         va don da huy thi khong. */
+      function isCompletedOrder(o) {
+        var k = orderStatusKey(o);
+        return k === "done" || k === "completed" || k === "đã giao" || k === "hoàn thành";
+      }
+      /* Tim khoa san pham tren trang khach cho 1 dong hang cua don cu:
+         uu tien doi chieu product_id voi anh xa sbProductIds
+         (khoa san pham -> id Supabase), khong khop thi khop theo
+         ten san pham nhu cach trang khach chuan hoa san pham. */
+      function reorderItemKey(it) {
+        if (!it) return "";
+        var pid = it.product_id;
+        if (pid != null && pid !== "") {
+          var keys = Object.keys(sbProductIds);
+          for (var i = 0; i < keys.length; i++) {
+            if (String(sbProductIds[keys[i]]) === String(pid) && SHOP_CONFIG.products[keys[i]]) return keys[i];
+          }
+        }
+        if (it.product_name) {
+          var byName = sbFindKeyByName(it.product_name);
+          if (byName) return byName;
+        }
+        return "";
+      }
+      /* Bam "Mua lại": them lai toan bo mon cua don da hoan thanh
+         vao gio hang, dung san pham, dung mau da chon, dung so
+         luong (dong da co san trong gio thi cong them so luong,
+         dong them bang nut nay la dong them tay nhu bam "Them vao
+         gio hang"), roi mo trang gio hang kem thong bao da them.
+         Mon nao khong con trong kho thi bo qua va bao lai so mon
+         da bo qua trong thong bao. */
+      function reorderOrder(order, items) {
+        var added = 0;
+        var skipped = 0;
+        (items || []).forEach(function (it) {
+          var key = reorderItemKey(it);
+          if (!key) { skipped++; return; }
+          var shade = it.shade || "";
+          var qty = parseInt(it.quantity, 10);
+          if (!qty || qty < 1) qty = 1;
+          var lineId = cartLineId(key, shade);
+          if (cartItems[lineId]) cartQtys[lineId] = getQty(lineId) + qty;
+          else { cartItems[lineId] = shade; cartQtys[lineId] = qty; }
+          delete cartAutoLines[lineId];
+          added++;
+        });
+        if (!added) {
+          showCartToast("Các món trong đơn này hiện không còn trong kho nên chưa thêm được vào giỏ. Nàng xem các món khác nhé.");
+          return;
+        }
+        updateBag();
+        openCart();
+        if (skipped) showCartToast("Đã thêm " + added + " món của đơn vào giỏ hàng. " + skipped + " món hiện không còn bán nên shop bỏ qua nhé.");
+        else showCartToast("Đã thêm lại các món trong đơn vào giỏ hàng. Nàng kiểm tra giỏ và đặt lại nhé.");
       }
       var pendingCancelOrderId = null;
       function showOrderCancelConfirm(orderId) {
