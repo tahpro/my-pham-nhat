@@ -3376,6 +3376,39 @@
         delete cartItems[lineId]; delete cartQtys[lineId]; delete cartEditing[lineId]; delete cartAutoLines[lineId];
       }
 
+      // Luu gio hang vao localStorage (khoa "shopCart") de tai lai
+      // trang van con nguyen gio. Moi lan doc/ghi deu boc try/catch:
+      // trinh duyet chan localStorage thi bo qua, trang van chay
+      // binh thuong bang gio trong bo nho nhu truoc.
+      function saveCart() {
+        try {
+          localStorage.setItem("shopCart", JSON.stringify({ items: cartItems, qtys: cartQtys, auto: cartAutoLines }));
+        } catch (e) {}
+      }
+      // Doc lai gio da luu khi trang vua tai, chay TRUOC lan
+      // updateBag/render dau tien. Chi giu cac dong ma san pham
+      // con ton tai trong SHOP_CONFIG.products va so luong la so
+      // nguyen tu 1 toi 99; dong nao khong hop le thi bo di.
+      function restoreCart() {
+        var data = null;
+        try {
+          var raw = localStorage.getItem("shopCart");
+          if (raw) data = JSON.parse(raw);
+        } catch (e) { data = null; }
+        if (!data || typeof data !== "object") return;
+        var savedItems = (data.items && typeof data.items === "object") ? data.items : {};
+        var savedQtys = (data.qtys && typeof data.qtys === "object") ? data.qtys : {};
+        var savedAutos = (data.auto && typeof data.auto === "object") ? data.auto : {};
+        Object.keys(savedItems).forEach(function (lineId) {
+          if (!SHOP_CONFIG.products[cartProductKey(lineId)]) return;
+          var q = savedQtys[lineId];
+          if (typeof q !== "number" || !isFinite(q) || Math.floor(q) !== q || q < 1 || q > 99) return;
+          cartItems[lineId] = savedItems[lineId];
+          cartQtys[lineId] = q;
+          if (savedAutos[lineId]) cartAutoLines[lineId] = true;
+        });
+      }
+
       // Cart message summarizing every picked item, composed silently
       // for the support chat WITHOUT ever opening the chat panel and
       // WITHOUT filling the chat textarea automatically.
@@ -3429,6 +3462,10 @@
         badge.textContent = n;
         badge.classList.toggle("show", n > 0);
         syncChatPrefill();
+        // Moi thay doi gio (them dong, xoa dong, doi mau, doi so
+        // luong, mua lai, xoa sach sau khi dat don) deu chay qua
+        // updateBag nen ghi luu o day la bao phu het moi cho.
+        saveCart();
       }
 
       var detailEl = document.getElementById("chi-tiet");
@@ -4642,6 +4679,7 @@
         }
       });
 
+      restoreCart();
       renderShop();
       updateBag();
     </script>
@@ -5439,12 +5477,20 @@
         regPendingClear();
         updateAccountUI();
         window.closeAuthModal();
-        loadProfile();
-        showCartToast("Đăng nhập thành công. Chào nàng quay lại shop nhé.");
-        if (pendingCheckout) {
-          pendingCheckout = false;
-          openCart();
-        }
+        // Doi loadProfile xong moi bao dang nhap thanh cong: neu
+        // tai khoan bi cam/xoa thi loadProfile goi
+        // handleBlockedAccount (dang xuat + hien thong bao chan va
+        // currentUser thanh null), luc do KHONG hien toast thanh
+        // cong va KHONG mo gio hang cho, tranh 2 thong bao trung
+        // nhau. Tai khoan binh thuong thi currentUser van con.
+        loadProfile().then(function () {
+          if (!currentUser) return;
+          showCartToast("Đăng nhập thành công. Chào nàng quay lại shop nhé.");
+          if (pendingCheckout) {
+            pendingCheckout = false;
+            openCart();
+          }
+        });
       }
 
       (function initAuthUI() {
