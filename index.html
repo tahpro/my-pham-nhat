@@ -905,7 +905,7 @@
       .orders-pending-note { color: var(--ink-soft); font-size: .9rem; margin: 0 0 12px; }
 
       /* Pending orders block inside the cart page */
-      .cart-orders { margin-top: 30px; }
+      .cart-orders { margin-top: 30px; scroll-margin-top: 92px; }
       .cart-orders[hidden] { display: none !important; }
       .cart-orders-head h3 { font-size: 1.12rem; font-weight: 800; margin: 0 0 6px; }
       .cart-orders-head p { color: var(--ink-soft); font-size: .9rem; margin: 0 0 14px; max-width: 620px; }
@@ -2729,7 +2729,7 @@
       </div>
       <div class="chat-body">
         <p class="hint">Chọn nhanh một chủ đề:</p>
-        <div class="topics">
+        <div class="topics" id="chatTopics">
           <button class="topic" type="button" data-msg="Shop ơi, tư vấn giúp mình chọn màu hợp tông da nhé. Mình đang phân vân giữa các màu: ">Tư vấn chọn màu</button>
           <button class="topic" type="button" data-msg="Shop ơi, mình muốn tìm mua món này ở Nhật: . Shop kiểm tra giúp mình nhé.">Tìm hàng ngoài danh sách</button>
           <button class="topic" type="button" data-msg="Shop ơi, kiểm tra giúp mình tình trạng đơn đã đặt nhé. Tên của mình là: ">Kiểm tra đơn đã đặt</button>
@@ -2794,7 +2794,7 @@
           <p>Tổng tiền: <b id="buyChoiceTotal"></b></p>
           <p>Shop sẽ liên hệ xác nhận đơn với nàng sớm nhé. Nàng xem lại chi tiết đơn bất cứ lúc nào trong hồ sơ của mình.</p>
           <div class="bc-actions">
-            <button class="btn btn-pink btn-sm" type="button" id="buyChoiceView">Xem đơn trong hồ sơ</button>
+            <button class="btn btn-pink btn-sm" type="button" id="buyChoiceView">Xem đơn trong giỏ hàng</button>
             <button class="btn btn-ghost btn-sm" type="button" id="buyChoiceDone">Đóng</button>
           </div>
         </div>
@@ -4384,9 +4384,19 @@
       document.getElementById("chatClose").addEventListener("click", closeChat);
       document.getElementById("openChatCta").addEventListener("click", function () { openChat(); });
       document.getElementById("dChatHint").addEventListener("click", function () { openChat(); });
-      document.querySelectorAll(".topic").forEach(function (t) {
-        t.addEventListener("click", function () { chatText.value = t.getAttribute("data-msg"); chatText.focus(); });
-      });
+      // Bam 1 cau hoi nhanh thi dien tin nhan mau cua cau do vao o
+      // soan. Nghe su kien tren ca khung #chatTopics (uy quyen) thay
+      // vi gan tung nut, de cac nut ve lai tu key "chat_topics" trong
+      // shop_settings (script cai dat o duoi) van bam duoc nhu cu.
+      var chatTopicsBox = document.getElementById("chatTopics");
+      if (chatTopicsBox) {
+        chatTopicsBox.addEventListener("click", function (ev) {
+          var t = (ev.target && ev.target.closest) ? ev.target.closest(".topic") : null;
+          if (!t || !chatTopicsBox.contains(t)) return;
+          chatText.value = t.getAttribute("data-msg") || "";
+          chatText.focus();
+        });
+      }
       document.getElementById("chatCopy").addEventListener("click", function () {
         var text = chatText.value.trim() || "Shop ơi, mình cần hỗ trợ tư vấn ạ.";
         copyText(text, document.getElementById("chatCopied"));
@@ -5666,7 +5676,7 @@
         if (pending.length) {
           var note = document.createElement("p");
           note.className = "orders-pending-note";
-          note.textContent = "Nàng có " + pending.length + " đơn đang chờ shop xử lý, xem chi tiết trong mục Giỏ hàng nhé. Đơn giao xong sẽ chuyển về lịch sử này.";
+          note.textContent = "Nàng có " + pending.length + " đơn đang chờ shop xử lý, xem chi tiết trong mục Giỏ hàng nhé. Đơn đã hoàn thành xong sẽ hiện tại đây.";
           box.appendChild(note);
         }
         if (!finished.length) {
@@ -6963,7 +6973,18 @@
         var viewBtn = elById("buyChoiceView");
         if (viewBtn) viewBtn.addEventListener("click", function () {
           window.closeBuyChoice();
-          openProfileView();
+          if (typeof openCart === "function") openCart();
+          var tries = 0;
+          var timer = setInterval(function () {
+            tries++;
+            var sec = elById("cartOrders");
+            if (sec && !sec.hidden) {
+              sec.scrollIntoView({ behavior: "smooth", block: "start" });
+              clearInterval(timer);
+            } else if (tries >= 24) {
+              clearInterval(timer);
+            }
+          }, 150);
         });
         var doneBtn = elById("buyChoiceDone");
         if (doneBtn) doneBtn.addEventListener("click", window.closeBuyChoice);
@@ -7478,6 +7499,81 @@
         else if (raw && typeof raw === "object") items = raw.items || raw.notifications || raw.list || null;
         if (!Array.isArray(items) || !items.length) return;
         if (typeof window.__setShopNotifs === "function") window.__setShopNotifs(items);
+      }
+      /* ---------- CAU HOI NHANH TRONG HOP CHAT HO TRO (key "chat_topics") ----------
+         - Doc qua loadOneSetting giong key "faq" / "notifications".
+         - Cau truc value admin luu (JSON): mang cac cau, hoac
+           { items: [...] } / { topics: [...] } / { list: [...] }.
+           Moi cau gom:
+           + label: nhan hien tren nut (cung nhan title / name /
+             nhan / ten).
+           + message: tin nhan mau dien vao o soan khi khach bam nut
+             (cung nhan msg / sample / sample_message / content /
+             tin_nhan / mau).
+           + order: thu tu hien thi, so nho dung truoc (cung nhan
+             sort_order / thu_tu / index); khong ghi thi giu dung
+             thu tu trong mang da luu.
+           + trang thai bat / tat qua cfgVisible: visible / enabled /
+             is_active / active... ghi false / 0 / "false" thi an cau
+             do, khong ghi thi mac dinh la dang bat.
+         - Chi ve cac cau dang bat, dung thu tu da luu; bam vao cau
+           nao thi dien tin nhan mau cua cau do vao o soan nhu cu
+           (su kien nghe o khung #chatTopics trong script Chat).
+         - CHAT_TOPICS duoi day la dung 6 cau dang viet san trong
+           HTML, dung lam du phong: chua co key "chat_topics", key
+           rong, tai loi hoac khong co cau hop le thi giu nguyen
+           dung 6 cau nay, khong doi gi ca. */
+      var CHAT_TOPICS = [
+        { label: "Tư vấn chọn màu", message: "Shop ơi, tư vấn giúp mình chọn màu hợp tông da nhé. Mình đang phân vân giữa các màu:", order: 0, visible: true },
+        { label: "Tìm hàng ngoài danh sách", message: "Shop ơi, mình muốn tìm mua món này ở Nhật: . Shop kiểm tra giúp mình nhé.", order: 1, visible: true },
+        { label: "Kiểm tra đơn đã đặt", message: "Shop ơi, kiểm tra giúp mình tình trạng đơn đã đặt nhé. Tên của mình là:", order: 2, visible: true },
+        { label: "Hỏi cách dùng sản phẩm", message: "Shop ơi, cho mình hỏi cách dùng sản phẩm này nhé:", order: 3, visible: true },
+        { label: "Hỏi về giao hàng", message: "Shop ơi, cho mình hỏi về thời gian và cách giao hàng nhé.", order: 4, visible: true },
+        { label: "Hỏi về đổi trả", message: "Shop ơi, cho mình hỏi về chính sách đổi trả của shop nhé.", order: 5, visible: true }
+      ];
+      function renderChatTopics() {
+        var box = document.getElementById("chatTopics");
+        if (!box) return;
+        box.innerHTML = "";
+        CHAT_TOPICS.forEach(function (t) {
+          if (!t.visible) return;
+          var b = document.createElement("button");
+          b.className = "topic";
+          b.type = "button";
+          b.setAttribute("data-msg", t.message || "");
+          b.textContent = t.label;
+          box.appendChild(b);
+        });
+      }
+      function normChatTopic(raw, idx) {
+        if (typeof raw === "string") return { label: raw.trim(), message: "", order: idx, visible: true };
+        if (!raw || typeof raw !== "object") return null;
+        var ord = raw.order != null ? raw.order : (raw.sort_order != null ? raw.sort_order : (raw.thu_tu != null ? raw.thu_tu : raw.index));
+        var ordNum = (ord != null && !isNaN(Number(ord))) ? Number(ord) : idx;
+        return {
+          label: cfgPick(raw, ["label", "title", "name", "nhan", "ten"]),
+          message: cfgPick(raw, ["message", "msg", "sample_message", "sample", "content", "tin_nhan", "mau"]),
+          order: ordNum,
+          visible: cfgVisible(raw)
+        };
+      }
+      function applyChatTopicsSetting(raw) {
+        var items = null;
+        if (Array.isArray(raw)) items = raw;
+        else if (raw && typeof raw === "object") items = raw.items || raw.topics || raw.list || raw.chat_topics || null;
+        if (!Array.isArray(items)) return;
+        var norm = [];
+        items.forEach(function (it, i) {
+          var n = normChatTopic(it, i);
+          if (n && n.label) norm.push({ topic: n, idx: i });
+        });
+        if (!norm.length) return;
+        norm.sort(function (a, b) {
+          var d = a.topic.order - b.topic.order;
+          return d !== 0 ? d : a.idx - b.idx;
+        });
+        CHAT_TOPICS = norm.map(function (x) { return x.topic; });
+        renderChatTopics();
       }
       /* ---------- COMBO GOI Y (cai dat tu bang shop_settings, key "combos") ----------
          - Doc bang fetch truc tiep giong key "faq" / "notifications"
@@ -8848,6 +8944,7 @@
         loadOneSetting("categories", applyCategoriesSetting);
         loadOneSetting("faq", applyFaqSetting);
         loadOneSetting("notifications", applyNotificationsSetting);
+        loadOneSetting("chat_topics", applyChatTopicsSetting);
         loadOneSetting("combos", applyCombosSetting);
         loadPromoSetting();
       }
