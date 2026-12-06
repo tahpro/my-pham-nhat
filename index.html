@@ -6933,13 +6933,22 @@
         if (m) m.textContent = text || "";
         if (text && box) box.hidden = false;
       }
-      function rpcCreateOrder(items, name, phone, address, note) {
-        var primary = { p_items: items, p_customer_name: name, p_phone: phone, p_address: address, p_note: note };
-        return sb.rpc("create_order", primary).then(function (res) {
-          if (!res.error) return res;
-          var alt = { items: items, customer_name: name, phone: phone, address: address, note: note };
-          return sb.rpc("create_order", alt);
-        });
+      function rpcCreateOrder(items, name, phone, address, note, idemKey) {
+        var primary = { p_items: items, p_customer_name: name, p_phone: phone, p_address: address, p_note: note, p_idem_key: idemKey || null };
+        return sb.rpc("create_order", primary);
+      }
+      function newOrderIdemKey() {
+        if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+        return "idem-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10);
+      }
+      function orderCodeFromRes(res) {
+        var d = res && res.data;
+        if (Object.prototype.toString.call(d) === "[object Array]") d = d[0] || {};
+        var code = "";
+        if (typeof d === "string") code = d;
+        else if (d && typeof d === "object") code = d.code || d.order_code || d.id || "";
+        if (code && String(code).length > 8) code = String(code).slice(0, 8);
+        return code;
       }
       function showChatOrderSuccess(code, total) {
         var box = elById("chatOrderBox");
@@ -7025,7 +7034,8 @@
           var btn = elById("chatCreateOrder");
           if (btn) { btn.disabled = true; btn.textContent = "Đang tạo đơn..."; }
           setChatOrderMsg("");
-          rpcCreateOrder(items, name, phone, address, "").then(function (res) {
+          var idemKey = newOrderIdemKey();
+          rpcCreateOrder(items, name, phone, address, "", idemKey).then(function (res) {
             chatOrderPlacing = false;
             if (btn) { btn.disabled = false; btn.textContent = "Đặt hàng ngay"; }
             if (!res || res.error || res.data == null) {
@@ -7034,8 +7044,8 @@
             }
             var d = res.data;
             if (Object.prototype.toString.call(d) === "[object Array]") d = d[0] || {};
-            var code = d.code || d.order_code || d.id || "";
-            var total = (d.total_vnd != null) ? d.total_vnd : ((d.total != null) ? d.total : localTotal);
+            var code = orderCodeFromRes(res);
+            var total = (d && typeof d === "object" && d.total_vnd != null) ? d.total_vnd : ((d && typeof d === "object" && d.total != null) ? d.total : localTotal);
             if (context !== "detail") {
               Object.keys(cartItems).forEach(function (k) { removeCartLine(k); });
               updateBag();
@@ -7254,7 +7264,8 @@
           var btn = elById("buyChoiceOrder");
           if (btn) { btn.disabled = true; btn.textContent = "Đang đặt hàng..."; }
           setMsg("");
-          rpcCreateOrder(items, name, phone, address, "").then(function (res) {
+          var idemKey = newOrderIdemKey();
+          rpcCreateOrder(items, name, phone, address, "", idemKey).then(function (res) {
             buyChoicePlacing = false;
             if (btn) { btn.disabled = false; btn.textContent = "Đặt hàng ngay"; }
             if (!res || res.error || res.data == null) {
@@ -7263,8 +7274,8 @@
             }
             var d = res.data;
             if (Object.prototype.toString.call(d) === "[object Array]") d = d[0] || {};
-            var code = d.code || d.order_code || d.id || "";
-            var total = (d.total_vnd != null) ? d.total_vnd : ((d.total != null) ? d.total : localTotal);
+            var code = orderCodeFromRes(res);
+            var total = (d && typeof d === "object" && d.total_vnd != null) ? d.total_vnd : ((d && typeof d === "object" && d.total != null) ? d.total : localTotal);
             if (context !== "detail") {
               Object.keys(cartItems).forEach(function (k) { removeCartLine(k); });
               updateBag();
