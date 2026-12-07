@@ -1672,8 +1672,21 @@
         }
         return once(1);
       }
+      var SESSION_EXPIRED_MSG = "Phiên đăng nhập đã hết hạn. Nàng đăng nhập lại nhé.";
+      // Lỗi hết hạn phiên: máy chủ trả mã 401 hoặc dòng lỗi thô chứa
+      // "exp" (ví dụ "exp" claim timestamp check failed). Mọi chỗ hiện
+      // lỗi trong admin đều đi qua friendlyError nên chỉ cần dịch ở
+      // đây là banner lỗi form, thông báo đăng nhập và toast đều hiện
+      // câu thân thiện thay cho dòng lỗi thô của máy chủ.
+      function isSessionExpiredError(err) {
+        if (!err) return false;
+        if (err.status === 401) return true;
+        var m = err.message ? String(err.message) : "";
+        return m.toLowerCase().indexOf("exp") !== -1;
+      }
       function friendlyError(err, fallback) {
         var m = (err && err.message) ? String(err.message) : "";
+        if (isSessionExpiredError(err)) return SESSION_EXPIRED_MSG;
         if (/invalid login credentials/i.test(m)) return "Email hoặc mật khẩu chưa đúng.";
         if (/email not confirmed/i.test(m)) return "Tài khoản chưa xác nhận email, chưa đăng nhập được.";
         if (isNetworkError(err)) return "Không kết nối được tới máy chủ sau vài lần thử. Kiểm tra mạng rồi bấm Đăng nhập lại.";
@@ -1733,6 +1746,11 @@
       }
       // Làm mới token khi sắp hết hạn hoặc bị máy chủ từ chối (401).
       function refreshSession() {
+        // Đọc lại phiên mới nhất đã lưu trong localStorage trước khi
+        // dùng refresh_token: khi admin mở 2 tab, tab kia có thể vừa
+        // làm mới xong và đã lưu token mới; dùng token cũ còn trong bộ
+        // nhớ của tab này sẽ bị máy chủ từ chối và chết phiên oan.
+        loadSession();
         if (!session || !session.refresh_token) return Promise.resolve(false);
         return netFetch(SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token", {
           method: "POST",
@@ -1745,6 +1763,37 @@
             return true;
           });
         }).catch(function () { return false; });
+      }
+      /* ---------- Giữ phiên sống khi đang làm việc ----------
+         Token chỉ có hiệu lực 1 giờ; trước đây trang không tự làm
+         mới nên phiên chết giữa lúc admin đang sửa dở và lần gọi máy
+         chủ tiếp theo văng về màn hình đăng nhập. Nay cứ 5 phút kiểm
+         tra một lần, và kiểm tra thêm mỗi khi tab hiện lại hoặc cửa
+         sổ được focus: hạn còn dưới 10 phút (hoặc đã qua) thì làm
+         mới lặng lẽ. Làm mới thất bại thì KHÔNG đăng xuất, KHÔNG xoá
+         dữ liệu form đang sửa, KHÔNG tải lại trang: chỉ báo nhẹ một
+         lần để admin biết cần đăng nhập lại trước khi lưu tiếp. */
+      var sessionKeepAliveTimer = null;
+      var sessionExpiryWarned = false;
+      function keepSessionAlive() {
+        if (!session || !session.refresh_token || !session.expires_at) return;
+        if (session.expires_at - Date.now() >= 10 * 60 * 1000) return;
+        refreshSession().then(function (ok) {
+          if (ok) { sessionExpiryWarned = false; return; }
+          if (!sessionExpiryWarned) {
+            sessionExpiryWarned = true;
+            toast("Phiên đăng nhập sắp hết hạn. Nàng đăng nhập lại trước khi lưu tiếp nhé.");
+          }
+        });
+      }
+      function startSessionKeepAlive() {
+        if (sessionKeepAliveTimer) return;
+        sessionKeepAliveTimer = setInterval(keepSessionAlive, 5 * 60 * 1000);
+        document.addEventListener("visibilitychange", function () {
+          var visible = document.visibilityState ? document.visibilityState === "visible" : !document.hidden;
+          if (visible) keepSessionAlive();
+        });
+        window.addEventListener("focus", keepSessionAlive);
       }
       // Gọi một đầu mối Supabase: tự gắn khóa publishable và token
       // đăng nhập; token bị từ chối thì tự làm mới một lần rồi gọi lại.
@@ -2098,7 +2147,7 @@
         if (session.expires_at && session.expires_at < Date.now() + 30000) {
           refreshSession().then(function (ok) {
             if (ok) { user = session.user || user; proceed(); }
-            else { clearSession(); showLogin(); }
+            else { clearSession(); showLogin(); showMsg($("loginError"), SESSION_EXPIRED_MSG); }
           });
           return;
         }
@@ -6178,6 +6227,7 @@
 
       buildCustomerFilters();
       buildOrderFilters();
+      startSessionKeepAlive();
       initAuth();
     </script>
   </body>
