@@ -621,6 +621,8 @@
           <div class="sec-head">
             <h2>Đơn hàng</h2>
             <span class="count" id="orderCount"></span>
+            <span class="spacer"></span>
+            <button class="btn btn-soft btn-sm" type="button" id="exportOrdersBtn">Xuất Excel</button>
           </div>
           <div class="filter-row" id="orderFilters" role="group" aria-label="Lọc theo trạng thái đơn"></div>
           <div class="msg msg-error" id="orderError" role="alert" hidden></div>
@@ -636,6 +638,7 @@
             <span class="count" id="customerCount"></span>
             <span class="spacer"></span>
             <input class="search-box" type="search" id="customerSearch" placeholder="Tìm theo tên, số điện thoại, email..." aria-label="Tìm khách hàng" />
+            <button class="btn btn-soft btn-sm" type="button" id="exportCustomersBtn">Xuất Excel</button>
           </div>
           <div class="filter-row" id="customerFilters" role="group" aria-label="Lọc tài khoản khách hàng"></div>
           <div class="msg msg-error" id="customerError" role="alert" hidden></div>
@@ -650,6 +653,7 @@
             <h2>Video review</h2>
             <span class="count" id="videoCount"></span>
             <span class="spacer"></span>
+            <button class="btn btn-soft btn-sm" type="button" id="exportVideosBtn">Xuất Excel</button>
             <button class="btn btn-pink btn-sm" type="button" id="addVideoBtn">Thêm video</button>
           </div>
           <div class="msg msg-error" id="videoError" role="alert" hidden></div>
@@ -4166,6 +4170,120 @@
         XLSX.utils.book_append_sheet(wb, ws, "San pham");
         XLSX.writeFile(wb, fileName);
       }
+
+      /* ============================================================
+         XUẤT EXCEL CHO ĐƠN HÀNG / KHÁCH HÀNG / VIDEO
+         - Chỉ xuất, không nhập lại, không cần chuẩn hoá form.
+         - Dùng lại SheetJS (XLSX) đã nạp ở đầu trang.
+         - Xuất đúng dữ liệu đang hiện trong danh sách: tôn trọng
+           bộ lọc trạng thái của Đơn hàng, ô tìm kiếm + bộ lọc của
+           Khách hàng; Video xuất toàn bộ danh sách đang hiện
+           (đã sắp theo thứ tự). Xuất toàn bộ dòng đang hiện,
+           không phân trang.
+      ============================================================ */
+      function downloadGenericExcel(aoa, colWidths, sheetName, fileName) {
+        var ws = XLSX.utils.aoa_to_sheet(aoa);
+        if (colWidths && colWidths.length) ws["!cols"] = colWidths.map(function (w) { return { wch: w }; });
+        var wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, sheetName);
+        XLSX.writeFile(wb, fileName);
+      }
+      function filteredOrdersForExport() {
+        return orders.filter(function (o) {
+          if (orderFilter === "deleted") return isOrderDeleted(o);
+          if (isOrderDeleted(o)) return false;
+          return orderFilter === "all" || (o.status || "Chờ xác nhận") === orderFilter;
+        });
+      }
+      function orderItemsToExcelText(o) {
+        var items = oItems(o);
+        if (!items.length) return "";
+        return items.map(function (it) {
+          var s = iName(it);
+          if (iShade(it)) s += " (Màu: " + iShade(it) + ")";
+          s += " x" + iQty(it);
+          return s;
+        }).join("\n");
+      }
+      function custAccountStatusText(c) {
+        if (isCustDeleted(c)) return "Đã xoá";
+        var ban = custBanInfo(c);
+        if (ban) {
+          if (ban.permanent) return "Đã cấm vĩnh viễn";
+          return "Đã cấm tới " + fmtDate(c.banned_until);
+        }
+        return "Đang hoạt động";
+      }
+
+      if ($("exportOrdersBtn")) $("exportOrdersBtn").addEventListener("click", function () {
+        if (!excelReady()) { toast("Chưa tải được thư viện Excel. Nàng kiểm tra mạng rồi tải lại trang nhé."); return; }
+        var list = filteredOrdersForExport();
+        if (!list.length) { toast("Chưa có đơn hàng nào đang hiện để xuất."); return; }
+        var headers = ["Mã đơn", "Ngày đặt", "Tên khách", "Số điện thoại", "Địa chỉ", "Các món", "Tổng tiền (VND)", "Trạng thái", "Ghi chú"];
+        var rows = list.map(function (o) {
+          var total = oTotal(o);
+          return [
+            oCode(o),
+            o.created_at ? fmtDate(o.created_at) : "",
+            oName(o) || "",
+            oPhone(o) || "",
+            oAddr(o) || "",
+            orderItemsToExcelText(o),
+            total != null && total !== "" ? Number(total) : "",
+            o.status || "Chờ xác nhận",
+            o.note || ""
+          ];
+        });
+        downloadGenericExcel([headers].concat(rows), [16, 18, 22, 15, 38, 52, 15, 15, 30], "Don hang", "don-hang-" + excelTodayStr() + ".xlsx");
+        toast("Đã xuất " + list.length + " đơn hàng ra file Excel.");
+      });
+
+      if ($("exportCustomersBtn")) $("exportCustomersBtn").addEventListener("click", function () {
+        if (!excelReady()) { toast("Chưa tải được thư viện Excel. Nàng kiểm tra mạng rồi tải lại trang nhé."); return; }
+        var list = typeof filteredCustomers === "function" ? filteredCustomers() : customers.slice();
+        if (!list.length) { toast("Chưa có khách hàng nào đang hiện để xuất."); return; }
+        var headers = ["Tên khách", "Số điện thoại", "Email", "Địa chỉ", "Ngày đăng ký", "Số đơn", "Trạng thái xác minh", "Tag khách", "Trạng thái tài khoản"];
+        var rows = list.map(function (c) {
+          return [
+            custName(c) || "",
+            custPhone(c) || "",
+            custEmail(c) || "",
+            custAddr(c) || "",
+            custCreated(c) ? fmtDate(custCreated(c)) : "",
+            custOrderCount(c),
+            custVerified(c) ? "Đã xác minh" : "Chưa xác minh",
+            custTags(c).join(", "),
+            custAccountStatusText(c)
+          ];
+        });
+        downloadGenericExcel([headers].concat(rows), [24, 15, 30, 38, 18, 9, 16, 26, 18], "Khach hang", "khach-hang-" + excelTodayStr() + ".xlsx");
+        toast("Đã xuất " + list.length + " khách hàng ra file Excel.");
+      });
+
+      if ($("exportVideosBtn")) $("exportVideosBtn").addEventListener("click", function () {
+        if (!excelReady()) { toast("Chưa tải được thư viện Excel. Nàng kiểm tra mạng rồi tải lại trang nhé."); return; }
+        var list = videos.slice();
+        if (!list.length) { toast("Chưa có video nào để xuất."); return; }
+        var headers = ["Tiêu đề", "Link TikTok", "Link Facebook Reels", "Link YouTube Shorts", "Sản phẩm gắn kèm", "Thư mục", "Chế độ phát", "Trạng thái", "Thứ tự"];
+        var rows = list.map(function (v) {
+          var slug = v.product_slug || "";
+          var prodLabel = productNameBySlug(slug);
+          if (slug && prodLabel !== slug) prodLabel = prodLabel + " (" + slug + ")";
+          return [
+            v.title || "",
+            vUrl(v) || "",
+            vFacebookUrl(v) || "",
+            vYoutubeUrl(v) || "",
+            prodLabel,
+            videoFolderName(v),
+            videoPlayModeLabel(v),
+            vIsOn(v) ? "Đang hiện" : "Đã tắt",
+            vSortVal(v)
+          ];
+        });
+        downloadGenericExcel([headers].concat(rows), [42, 42, 42, 42, 30, 20, 13, 12, 9], "Video", "video-" + excelTodayStr() + ".xlsx");
+        toast("Đã xuất " + list.length + " video ra file Excel.");
+      });
 
       $("exportExcelBtn").addEventListener("click", function () {
         if (!excelReady()) { toast("Chưa tải được thư viện Excel. Nàng kiểm tra mạng rồi tải lại trang nhé."); return; }
