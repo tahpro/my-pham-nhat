@@ -1687,6 +1687,7 @@
       function friendlyError(err, fallback) {
         var m = (err && err.message) ? String(err.message) : "";
         if (isSessionExpiredError(err)) return SESSION_EXPIRED_MSG;
+        if (/row-level security policy/i.test(m)) return "Không lưu được vì phiên đăng nhập không còn quyền quản trị. Nàng tải lại trang, đăng nhập lại bằng tài khoản admin rồi lưu tiếp nhé.";
         if (/invalid login credentials/i.test(m)) return "Email hoặc mật khẩu chưa đúng.";
         if (/email not confirmed/i.test(m)) return "Tài khoản chưa xác nhận email, chưa đăng nhập được.";
         if (isNetworkError(err)) return "Không kết nối được tới máy chủ sau vài lần thử. Kiểm tra mạng rồi bấm Đăng nhập lại.";
