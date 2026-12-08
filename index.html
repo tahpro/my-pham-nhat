@@ -1788,6 +1788,15 @@
       }
       @media print { .mobile-tabbar { display: none !important; } }
 
+      /* ===== CHE DO TRUNG BAY (cong tac trong trang admin, shop_settings
+         key "showcase_mode") =====
+         Khi bat, script them class showcase-on len the html: an han muc
+         Tai khoan o header, trong ngan keo dien thoai va o thanh tac vu
+         duoi cung. Trang chi con xem san pham va dat hang qua chat. */
+      html.showcase-on #accountBtn,
+      html.showcase-on #drawerAccountBtn,
+      html.showcase-on .mobile-tabbar .tab-item[data-tab="account"] { display: none !important; }
+
       /* ===== HIEU UNG TRANG KHACH (cai dat doc tu Supabase: shop_settings, key "effects") =====
          Class dieu khien dat tren the html: fx-scroll / fx-hover / fx-hero,
          fx-speed-slow|normal|fast, fx-intensity-subtle|normal|strong. */
@@ -2368,6 +2377,7 @@
               <span class="lbl">Tổng tiền tham khảo</span>
               <span class="val" id="cartTotal">0đ</span>
             </div>
+            <p class="note" id="cartShowcaseNote" hidden>Shop đang ở chế độ trưng bày nên chưa nhận đơn trên hệ thống. Nàng bấm Mua hàng rồi chọn Facebook hoặc Zalo để đặt hàng qua chat giúp shop nhé.</p>
             <div class="cart-actions">
               <button class="btn btn-ghost js-back-cart" type="button">Thêm sản phẩm khác</button>
               <button class="btn btn-pink" type="button" id="cartCheckout">Mua hàng</button>
@@ -5290,6 +5300,13 @@
 
       var currentUser = null;
       var currentProfile = null;
+      /* Che do trung bay: doc tu shop_settings key "showcase_mode" luc
+         tai trang (ham loadShowcaseSettings o duoi). Mac dinh tat; chi
+         bat khi value.enabled === true. Khi bat: an muc Tai khoan,
+         khong mo khung dang nhap / dang ky, dang xuat phien hien co va
+         moi duong dat don tren he thong deu bi chan, khach dat hang
+         qua chat Facebook / Zalo nhu khach vang lai. */
+      var showcaseMode = false;
       var sbProductIds = {};
       // Anh xa slug admin (da chuan hoa) -> khoa san pham goc tren trang
       // khach, dien khi slug admin lech khoa goc nhung ten san pham khop.
@@ -5426,9 +5443,9 @@
       /* ---------- Account button ---------- */
       function syncChatCreateOrderBtn() {
         var b = elById("chatCreateOrder");
-        if (b) b.hidden = !isVerifiedUser();
+        if (b) b.hidden = showcaseMode || !isVerifiedUser();
         var hint = elById("chatSendHint");
-        if (hint) hint.hidden = !isVerifiedUser();
+        if (hint) hint.hidden = showcaseMode || !isVerifiedUser();
       }
       window.syncChatCreateOrderBtn = syncChatCreateOrderBtn;
       function updateAccountUI() {
@@ -5533,6 +5550,8 @@
         }
       }
       function openAuthModal(noticeText) {
+        /* Che do trung bay: khong mo khung dang nhap / dang ky nua. */
+        if (showcaseMode) return;
         var ov = elById("authOverlay");
         if (!ov) return;
         var notice = elById("authNotice");
@@ -5974,6 +5993,8 @@
         }).catch(function () { return null; });
       }
       function openProfileView() {
+        /* Che do trung bay: ho so va lich su don hang bi an han. */
+        if (showcaseMode) return;
         if (!currentUser || !isVerifiedUser()) { openAuthModal(""); return; }
         if (typeof window.stopGalleryAutoplay === "function") window.stopGalleryAutoplay();
         detailEl.classList.remove("open");
@@ -7133,6 +7154,9 @@
         if (text && box) box.hidden = false;
       }
       function rpcCreateOrder(items, name, phone, address, note, idemKey) {
+        /* Che do trung bay: chan o day de moi duong dat don tren he
+           thong deu dung lai, khong goi create_order nua. */
+        if (showcaseMode) return Promise.resolve({ error: { message: "showcase_mode" }, data: null });
         var primary = { p_items: items, p_customer_name: name, p_phone: phone, p_address: address, p_note: note, p_idem_key: idemKey || null };
         return sb.rpc("create_order", primary);
       }
@@ -7314,6 +7338,7 @@
       }
       function placeChatSystemOrder() {
         if (chatOrderPlacing) return;
+        if (showcaseMode) { syncChatCreateOrderBtn(); return; }
         if (!isVerifiedUser()) { syncChatCreateOrderBtn(); return; }
         if (!sbReady) { setChatOrderMsg("Không kết nối được máy chủ, nàng thử lại sau nhé."); return; }
         var context = chatOrderContext || "cart";
@@ -7496,7 +7521,7 @@
         if (ob) { ob.disabled = false; ob.textContent = "Đặt hàng ngay"; }
       }
       function syncBuyChoiceOrderBtn() {
-        var verified = isVerifiedUser();
+        var verified = !showcaseMode && isVerifiedUser();
         var ob = elById("buyChoiceOrder");
         if (ob) ob.hidden = !verified;
         var hint = elById("buyChoiceHint");
@@ -7568,6 +7593,7 @@
       }
       function placeBuyChoiceOrder() {
         if (buyChoicePlacing) return;
+        if (showcaseMode) { syncBuyChoiceOrderBtn(); return; }
         if (!isVerifiedUser()) { syncBuyChoiceOrderBtn(); return; }
         if (!sbReady) { setBuyChoiceMsg("Không kết nối được máy chủ, nàng thử lại sau nhé."); return; }
         var context = buyChoiceContext || "cart";
@@ -7838,6 +7864,59 @@
             });
             if (cfg.facebook) SHOP_CONFIG.buyUrl = cfg.facebook;
             renderShop();
+          });
+        }).catch(function () {});
+      }
+
+      /* ---------- CHE DO TRUNG BAY (cai dat tu bang shop_settings, key "showcase_mode") ----------
+         - Doc 1 hang: value dang { "enabled": true/false }, cung key va
+           dang value voi cong tac trong trang admin. May chu da chan
+           tao don va dang ky o tang du lieu; trang khach chi doc cong
+           tac roi doi giao dien theo.
+         - Doc loi, chua co key hoac value khong hop le thi mac dinh
+           TAT de shop chay nhu cu, khong doi gi.
+         - Khi BAT: them class showcase-on len the html (CSS an nut Tai
+           khoan o header, nut Tai khoan trong ngan keo va muc Tai
+           khoan o thanh tac vu duoi cung); dong khung tai khoan va
+           trang ho so neu dang mo; an muc don dang cho trong gio;
+           dang xuat phien dang nhap hien co va dua giao dien ve trang
+           thai chua dang nhap. Khung dang nhap / dang ky khong mo
+           nua (openAuthModal va openProfileView tu chan), nut tao don
+           tren he thong trong khung chat va khung lua chon mua bi an,
+           rpcCreateOrder cung chan nen khong duong nao goi duoc
+           create_order; nut Mua hang trong gio di theo luong dat hang
+           qua chat Facebook / Zalo nhu khach vang lai, kem dong giai
+           thich trong gio (cartShowcaseNote). */
+      function applyShowcaseMode(on) {
+        showcaseMode = !!on;
+        document.documentElement.classList.toggle("showcase-on", showcaseMode);
+        var note = elById("cartShowcaseNote");
+        if (note) note.hidden = !showcaseMode;
+        if (!showcaseMode) return;
+        window.closeAuthModal();
+        var prof = elById("ho-so");
+        if (prof) prof.classList.remove("open");
+        var main = document.querySelector("main");
+        if (main) main.classList.remove("profile-open");
+        var co = elById("cartOrders");
+        if (co) co.hidden = true;
+        if (currentUser) {
+          currentUser = null;
+          currentProfile = null;
+          if (sbReady) { try { sb.auth.signOut().catch(function () {}); } catch (e) {} }
+        }
+        updateAccountUI();
+        syncBuyChoiceOrderBtn();
+      }
+      function loadShowcaseSettings() {
+        var url = SUPABASE_URL + "/rest/v1/shop_settings?key=eq.showcase_mode&select=value";
+        sbFetch(url, { method: "GET", headers: sbAuthHeaders() }).then(function (res) {
+          if (!res.ok) return;
+          return sbParseBody(res).then(function (rows) {
+            var raw = null;
+            if (rows && rows.length && rows[0]) raw = rows[0].value;
+            if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch (e) { raw = null; } }
+            applyShowcaseMode(!!(raw && typeof raw === "object" && raw.enabled === true));
           });
         }).catch(function () {});
       }
@@ -10237,6 +10316,7 @@
       loadSupabaseProducts();
       loadEffectsSettings();
       loadSocialSettings();
+      loadShowcaseSettings();
       loadContentSettings();
       loadShopVideos();
     </script>

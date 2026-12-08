@@ -669,7 +669,7 @@
             <h2>Cài đặt</h2>
           </div>
           <div class="settings-card">
-            <p class="settings-desc">Chỉnh hiệu ứng hiển thị trên trang khách. Bấm Lưu thì cài đặt mới áp dụng cho trang khách ở lần tải tiếp theo.</p>
+            <p class="settings-desc">Chỉnh hiệu ứng hiển thị, link social và chế độ trưng bày trên trang khách. Bấm Lưu thì cài đặt mới áp dụng cho trang khách ở lần tải tiếp theo.</p>
             <div class="msg msg-error" id="settingsError" role="alert" hidden></div>
             <div class="msg msg-ok" id="settingsOk" role="status" hidden></div>
             <div class="loading-box" id="settingsLoading" hidden>Đang tải cài đặt...</div>
@@ -740,6 +740,19 @@
                 <span>Zalo</span>
                 <input type="text" id="socialZalo" inputmode="url" placeholder="https://zalo.me/0900000000" />
               </label>
+              <h3 class="settings-sub">Chế độ trưng bày</h3>
+              <div class="toggle-row">
+                <div class="toggle-text">
+                  <div class="t-name">Bật chế độ trưng bày</div>
+                  <div class="t-desc">Gạt công tắc để bật hoặc tắt, rồi bấm Lưu cài đặt ở dưới để áp dụng.</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="showcaseMode" />
+                  <span class="slider" aria-hidden="true"></span>
+                </label>
+              </div>
+              <p class="settings-desc" style="margin-top:14px">Khi bật, trang khách ẩn ô Tài khoản, khách không đăng ký và không đăng nhập được, không tạo được đơn hàng trên hệ thống (việc chặn tạo đơn đã được thực hiện ở tầng máy chủ). Khách vẫn xem được sản phẩm và đặt hàng qua chat với shop. Khi tắt, shop chạy như cũ: khách đăng ký, đăng nhập và đặt hàng trên hệ thống bình thường. Việc đăng nhập quản trị và mọi chức năng admin khác giữ nguyên như cũ, không thay đổi.</p>
+              <div class="msg msg-warn" role="alert">Cảnh báo: khi chế độ trưng bày đang bật, hệ thống không tạo được tài khoản mới nào, kể cả tài khoản admin tạo trong Supabase Dashboard, cho tới khi tắt chế độ này. Hãy tắt chế độ trưng bày trước khi cần tạo tài khoản mới.</div>
               <div class="settings-actions">
                 <button class="btn btn-pink" type="button" id="saveSettingsBtn">Lưu cài đặt</button>
               </div>
@@ -1973,6 +1986,15 @@
       function restInsertSocialSettings(value) {
         return sbFetch("/rest/v1/shop_settings", { method: "POST", json: { key: "social", value: value }, headers: { "Prefer": "return=representation" } });
       }
+      function restGetShowcaseSettings() {
+        return sbFetch("/rest/v1/shop_settings?key=eq.showcase_mode&select=key,value");
+      }
+      function restPatchShowcaseSettings(value) {
+        return sbFetch("/rest/v1/shop_settings?key=eq.showcase_mode", { method: "PATCH", json: { value: value }, headers: { "Prefer": "return=representation" } });
+      }
+      function restInsertShowcaseSettings(value) {
+        return sbFetch("/rest/v1/shop_settings", { method: "POST", json: { key: "showcase_mode", value: value }, headers: { "Prefer": "return=representation" } });
+      }
       /* Bảng shop_videos: id, title, tiktok_url, video_id, product_slug,
          cover_url, sort_order, is_active, created_at.
          Đọc bằng select=* để trang vẫn hiện đúng nếu bảng có thêm cột. */
@@ -2301,6 +2323,24 @@
           zalo: zaloVal
         };
       }
+      /* ============================================================
+         CHẾ ĐỘ TRƯNG BÀY (bảng shop_settings, dòng key = 'showcase_mode')
+         value dạng: { enabled: true/false }
+         Mặc định tắt (enabled = false) khi chưa có dòng showcase_mode.
+      ============================================================ */
+      var DEFAULT_SHOWCASE = { enabled: false };
+      function normalizeShowcase(raw) {
+        var v = raw;
+        if (typeof v === "string") { try { v = JSON.parse(v); } catch (e) { v = null; } }
+        if (!v || typeof v !== "object") v = {};
+        return { enabled: v.enabled === true };
+      }
+      function applyShowcaseToForm(s) {
+        $("showcaseMode").checked = !!s.enabled;
+      }
+      function collectShowcaseFromForm() {
+        return { enabled: $("showcaseMode").checked };
+      }
       // Upsert 1 dòng shop_settings: PATCH trước, nếu chưa có dòng nào
       // (trả về mảng rỗng) thì POST tạo dòng mới. Admin only qua RLS.
       function upsertSettingsRow(patchFn, insertFn, value) {
@@ -2314,7 +2354,7 @@
         showMsg($("settingsError"), "");
         showMsg($("settingsOk"), "");
         $("settingsLoading").hidden = false;
-        Promise.all([restGetEffectsSettings(), restGetSocialSettings()]).then(function (results) {
+        Promise.all([restGetEffectsSettings(), restGetSocialSettings(), restGetShowcaseSettings()]).then(function (results) {
           $("settingsLoading").hidden = true;
           var fxRows = Array.isArray(results[0]) ? results[0] : (results[0] ? [results[0]] : []);
           if (fxRows.length && fxRows[0] && fxRows[0].value != null) {
@@ -2328,10 +2368,17 @@
           } else {
             applySocialToForm(normalizeSocial(DEFAULT_SOCIAL));
           }
+          var scRows = Array.isArray(results[2]) ? results[2] : (results[2] ? [results[2]] : []);
+          if (scRows.length && scRows[0] && scRows[0].value != null) {
+            applyShowcaseToForm(normalizeShowcase(scRows[0].value));
+          } else {
+            applyShowcaseToForm(normalizeShowcase(DEFAULT_SHOWCASE));
+          }
         }).catch(function (err) {
           $("settingsLoading").hidden = true;
           applyEffectsToForm(normalizeEffects(DEFAULT_EFFECTS));
           applySocialToForm(normalizeSocial(DEFAULT_SOCIAL));
+          applyShowcaseToForm(normalizeShowcase(DEFAULT_SHOWCASE));
           showMsg($("settingsError"), friendlyError(err, "Không tải được cài đặt. Đang hiển thị giá trị mặc định."));
         });
       }
@@ -2339,16 +2386,20 @@
         var btn = this;
         var fxValue = collectEffectsFromForm();
         var socialValue = collectSocialFromForm();
+        var showcaseValue = collectShowcaseFromForm();
         showMsg($("settingsError"), "");
         showMsg($("settingsOk"), "");
         btn.disabled = true; btn.textContent = "Đang lưu...";
-        // Lưu cả 2 dòng cùng 1 nút: effects rồi social, mỗi dòng upsert
-        // bằng fetch trực tiếp (PATCH trước, chưa có dòng thì POST).
+        // Lưu cả 3 dòng cùng 1 nút: effects, social rồi showcase_mode,
+        // mỗi dòng upsert bằng fetch trực tiếp (PATCH trước, chưa có
+        // dòng thì POST), đúng kiểu của mục hiệu ứng và link social.
         upsertSettingsRow(restPatchEffectsSettings, restInsertEffectsSettings, fxValue).then(function () {
           return upsertSettingsRow(restPatchSocialSettings, restInsertSocialSettings, socialValue);
         }).then(function () {
-          showMsg($("settingsOk"), "Đã lưu cài đặt hiệu ứng và link social của shop");
-          toast("Đã lưu cài đặt hiệu ứng và link social của shop");
+          return upsertSettingsRow(restPatchShowcaseSettings, restInsertShowcaseSettings, showcaseValue);
+        }).then(function () {
+          showMsg($("settingsOk"), "Đã lưu cài đặt hiệu ứng, link social và chế độ trưng bày của shop");
+          toast("Đã lưu cài đặt hiệu ứng, link social và chế độ trưng bày của shop");
         }).catch(function (err) {
           showMsg($("settingsError"), friendlyError(err, "Lưu cài đặt chưa thành công. Kiểm tra lại quyền quản trị rồi thử lại."));
         }).finally(function () {
