@@ -596,7 +596,6 @@
           <button class="tab active" type="button" id="tabProducts">Sản phẩm</button>
           <button class="tab" type="button" id="tabOrders">Đơn hàng</button>
           <button class="tab" type="button" id="tabCustomers">Khách hàng</button>
-          <button class="tab" type="button" id="tabReviews">Đánh giá</button>
           <button class="tab" type="button" id="tabVideos">Video</button>
           <button class="tab" type="button" id="tabSettings">Cài đặt</button>
           <button class="tab" type="button" id="tabContent">Nội dung trang</button>
@@ -637,6 +636,23 @@
           <div class="empty-box" id="comboEmpty" hidden>Chưa có combo nào. Bấm Thêm combo để tạo combo đầu tiên.</div>
         </div>
 
+        <!-- Đánh giá của khách: gộp trong tab Sản phẩm, đặt dưới danh sách sản phẩm và combo -->
+        <div id="productReviewsSection" style="margin-top:28px">
+          <div class="sec-head">
+            <h2>Đánh giá của khách</h2>
+            <span class="count" id="reviewCount"></span>
+            <span class="spacer"></span>
+            <input class="search-box" type="search" id="reviewSearch" placeholder="Tìm theo tên sản phẩm hoặc tên khách..." aria-label="Tìm đánh giá" />
+          </div>
+          <p class="settings-desc" style="max-width:720px">Đánh giá khách gửi từ trang khách sẽ ở trạng thái Chờ duyệt và chưa hiện lên trang khách. Bấm Duyệt để cho hiện lên trang khách, bấm Ẩn để gỡ khỏi trang khách (đánh giá quay về Chờ duyệt), bấm Xoá để xoá hẳn. Cách duyệt trước khi hiện này giúp shop tránh bị spam vì khách không cần tài khoản cũng gửi được đánh giá.</p>
+          <div class="filter-row" id="reviewFilters" role="group" aria-label="Lọc theo trạng thái đánh giá"></div>
+          <div class="msg msg-error" id="reviewError" role="alert" hidden></div>
+          <div class="msg msg-ok" id="reviewOk" role="status" hidden></div>
+          <div class="loading-box" id="reviewLoading">Đang tải danh sách đánh giá...</div>
+          <div class="review-list" id="reviewList"></div>
+          <div class="empty-box" id="reviewEmpty" hidden>Chưa có đánh giá nào.</div>
+        </div>
+
         </section>
 
         <!-- Orders -->
@@ -668,23 +684,6 @@
           <div class="loading-box" id="customerLoading">Đang tải danh sách khách hàng...</div>
           <div class="customer-list" id="customerList"></div>
           <div class="empty-box" id="customerEmpty" hidden>Chưa có khách hàng nào.</div>
-        </section>
-
-        <!-- Reviews -->
-        <section id="reviewsSection" hidden>
-          <div class="sec-head">
-            <h2>Đánh giá</h2>
-            <span class="count" id="reviewCount"></span>
-            <span class="spacer"></span>
-            <input class="search-box" type="search" id="reviewSearch" placeholder="Tìm theo tên sản phẩm hoặc tên khách..." aria-label="Tìm đánh giá" />
-          </div>
-          <p class="settings-desc" style="max-width:720px">Đánh giá khách gửi từ trang khách sẽ ở trạng thái Chờ duyệt và chưa hiện lên trang khách. Bấm Duyệt để cho hiện lên trang khách, bấm Ẩn để gỡ khỏi trang khách (đánh giá quay về Chờ duyệt), bấm Xoá để xoá hẳn. Cách duyệt trước khi hiện này giúp shop tránh bị spam vì khách không cần tài khoản cũng gửi được đánh giá.</p>
-          <div class="filter-row" id="reviewFilters" role="group" aria-label="Lọc theo trạng thái đánh giá"></div>
-          <div class="msg msg-error" id="reviewError" role="alert" hidden></div>
-          <div class="msg msg-ok" id="reviewOk" role="status" hidden></div>
-          <div class="loading-box" id="reviewLoading">Đang tải danh sách đánh giá...</div>
-          <div class="review-list" id="reviewList"></div>
-          <div class="empty-box" id="reviewEmpty" hidden>Chưa có đánh giá nào.</div>
         </section>
 
         <!-- Videos -->
@@ -2265,6 +2264,7 @@
               loadProducts();
               loadOrders();
               loadCombos();
+              loadReviews();
               return true;
             });
           }
@@ -2342,7 +2342,6 @@
         $("tabProducts").classList.toggle("active", which === "products");
         $("tabOrders").classList.toggle("active", which === "orders");
         $("tabCustomers").classList.toggle("active", which === "customers");
-        $("tabReviews").classList.toggle("active", which === "reviews");
         $("tabVideos").classList.toggle("active", which === "videos");
         $("tabSettings").classList.toggle("active", which === "settings");
         $("tabContent").classList.toggle("active", which === "content");
@@ -2351,25 +2350,22 @@
         $("productsSection").hidden = which !== "products";
         $("ordersSection").hidden = which !== "orders";
         $("customersSection").hidden = which !== "customers";
-        $("reviewsSection").hidden = which !== "reviews";
         $("videosSection").hidden = which !== "videos";
         $("settingsSection").hidden = which !== "settings";
         $("contentSection").hidden = which !== "content";
         $("faqSection").hidden = which !== "faq";
         $("chatSection").hidden = which !== "chat";
         if (which === "settings") loadSettings();
-        if (which === "reviews") loadReviews();
         if (which === "videos") loadVideos();
         if (which === "customers") loadCustomers();
         if (which === "content") loadContentSettings();
         if (which === "faq") { loadNotifSettings(); loadPromo(); }
-        if (which === "products") loadCombos();
+        if (which === "products") { loadCombos(); loadReviews(); }
         if (which === "chat") loadChatTopics();
       }
       $("tabProducts").addEventListener("click", function () { setTab("products"); });
       $("tabOrders").addEventListener("click", function () { setTab("orders"); });
       $("tabCustomers").addEventListener("click", function () { setTab("customers"); });
-      $("tabReviews").addEventListener("click", function () { setTab("reviews"); });
       $("tabVideos").addEventListener("click", function () { setTab("videos"); });
       $("tabSettings").addEventListener("click", function () { setTab("settings"); });
       $("tabContent").addEventListener("click", function () { setTab("content"); });
