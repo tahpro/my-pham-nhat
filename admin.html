@@ -660,7 +660,7 @@
 
           <div class="loading-box" id="videoLoading">Đang tải danh sách video...</div>
           <div class="video-list" id="videoList"></div>
-          <div class="empty-box" id="videoEmpty" hidden>Chưa có video nào. Bấm Thêm video để dán link video TikTok đầu tiên của shop.</div>
+          <div class="empty-box" id="videoEmpty" hidden>Chưa có video nào. Bấm Thêm video để thêm video đầu tiên của shop.</div>
         </section>
 
         <!-- Settings -->
@@ -1230,24 +1230,24 @@
           <div class="msg msg-error" id="videoFormError" role="alert" hidden></div>
 
           <label class="field">
-            <span>Link video TikTok *</span>
-            <input type="text" id="vTiktokUrl" inputmode="url" required placeholder="https://www.tiktok.com/@order.japan2/video/1234567890123456789" />
-            <span class="hint">Dán link đầy đủ của video. Mã video sẽ tự tách từ phần /video/&lt;số&gt; trong link. Link rút gọn không có phần này sẽ không lưu được. Khi dán link, trang sẽ tự lấy tiêu đề và ảnh bìa thật của video nếu lấy được.</span>
+            <span>Link video TikTok (không bắt buộc)</span>
+            <input type="text" id="vTiktokUrl" inputmode="url" placeholder="https://www.tiktok.com/@order.japan2/video/1234567890123456789" />
+            <span class="hint">Không bắt buộc. Chỉ cần ít nhất 1 link trong 3 nền tảng TikTok / Facebook Reels / YouTube Shorts là lưu được. Nếu dán link TikTok thì phải là link đầy đủ, mã video sẽ tự tách từ phần /video/&lt;số&gt; trong link; link rút gọn không có phần này sẽ không lưu được. Khi dán link, trang sẽ tự lấy tiêu đề và ảnh bìa thật của video nếu lấy được.</span>
           </label>
           <div class="msg msg-warn" id="vFetchStatus" role="status" hidden></div>
           <div class="video-fetch-actions">
             <button class="btn btn-soft btn-sm" type="button" id="vFetchBtn">Tự lấy ảnh bìa &amp; tiêu đề</button>
-            <span class="hint">Tự động chạy khi dán link. Nếu không lấy được, bạn vẫn nhập tiêu đề và tải ảnh bìa lên tay như cũ.</span>
+            <span class="hint">Lấy từ link TikTok khi có link TikTok, tự động chạy khi dán link TikTok. Nếu không lấy được, bạn vẫn nhập tiêu đề và tải ảnh bìa lên tay như cũ.</span>
           </div>
           <label class="field">
             <span>Link Facebook Reels (không bắt buộc)</span>
             <input type="text" id="vFacebookUrl" inputmode="url" placeholder="https://www.facebook.com/reel/1234567890123456" />
-            <span class="hint">Nguồn dự phòng khi TikTok lỗi. Facebook không cho lấy tự động tiêu đề và ảnh bìa, nên vẫn nhập tiêu đề tay và tải ảnh bìa lên tay như bình thường.</span>
+            <span class="hint">Không bắt buộc. Có thể là link duy nhất của video, chỉ cần ít nhất 1 link trong 3 nền tảng là lưu được. Facebook không cho lấy tự động tiêu đề và ảnh bìa, nên vẫn nhập tiêu đề tay và tải ảnh bìa lên tay như bình thường.</span>
           </label>
           <label class="field">
             <span>Link YouTube Shorts (không bắt buộc)</span>
             <input type="text" id="vYoutubeUrl" inputmode="url" placeholder="https://www.youtube.com/shorts/abcdefghijk" />
-            <span class="hint">Nguồn dự phòng khi TikTok lỗi. Khi dán link, trang sẽ tự lấy tiêu đề và ảnh bìa của video Shorts nếu các ô đó còn trống.</span>
+            <span class="hint">Không bắt buộc. Có thể là link duy nhất của video, chỉ cần ít nhất 1 link trong 3 nền tảng là lưu được. Khi dán link, trang sẽ tự lấy tiêu đề và ảnh bìa của video Shorts nếu các ô đó còn trống.</span>
           </label>
           <div class="msg msg-warn" id="vYtFetchStatus" role="status" hidden></div>
           <label class="field">
@@ -1282,7 +1282,7 @@
               <label class="field">
                 <span>Chọn file ảnh bìa để tải lên</span>
                 <input type="file" id="vCoverFile" accept="image/*" />
-                <span class="hint">Ảnh được tải lên kho ảnh của shop (bucket product-images), đường dẫn công khai sẽ tự điền vào ô bên dưới khi lưu. Ảnh bìa tự lấy từ TikTok cũng sẽ được tải về và tải lên kho này rồi hiện xem trước ở đây. Để trống thì trang khách hiện nền hồng kèm tiêu đề video.</span>
+                <span class="hint">Ảnh được tải lên kho ảnh của shop (bucket product-images), đường dẫn công khai sẽ tự điền vào ô bên dưới khi lưu. Ảnh bìa tự lấy từ TikTok hoặc YouTube Shorts cũng sẽ được tải về và tải lên kho này rồi hiện xem trước ở đây. Để trống thì trang khách hiện nền hồng kèm tiêu đề video.</span>
               </label>
               <label class="field" style="margin-bottom:0">
                 <span>Đường dẫn ảnh bìa (cover_url)</span>
@@ -2011,8 +2011,8 @@
       }
       /* Bảng shop_videos: id, title, tiktok_url, video_id, facebook_url,
          youtube_url, product_slug, cover_url, sort_order, is_active,
-         created_at. facebook_url / youtube_url là 2 nguồn dự phòng,
-         để trống (null) thì video chạy như cũ chỉ với TikTok.
+         created_at. Cả 3 link đều không bắt buộc riêng lẻ, chỉ cần
+         ít nhất 1 link trong 3 nền tảng; link để trống gửi null.
          Đọc bằng select=* để trang vẫn hiện đúng nếu bảng có thêm cột. */
       function restGetVideos() {
         return sbFetch("/rest/v1/shop_videos?select=*&order=sort_order.asc");
@@ -3966,8 +3966,13 @@
 
       /* ============================================================
          VIDEO REVIEW (bảng shop_videos)
-         - Link TikTok: tự tách video_id từ phần /video/<số> trong
-           link; link không có phần này thì báo lỗi, không cho lưu.
+         - Video nhập tuỳ ý từ 1 trong 3 nền tảng TikTok / Facebook
+           Reels / YouTube Shorts: chỉ cần ít nhất 1 link, cả 3 ô
+           đều trống thì báo lỗi và không cho lưu. Link để trống
+           gửi null, không gửi chuỗi rỗng.
+         - Link TikTok (khi có): tự tách video_id từ phần
+           /video/<số> trong link; link đã nhập mà không có phần
+           này thì báo lỗi, không cho lưu.
          - product_slug trống (null) = Video chung, không gắn riêng
            cho sản phẩm nào.
          - Ảnh bìa tải lên bucket product-images giống ảnh sản phẩm,
@@ -3980,7 +3985,8 @@
       }
       /* Link YouTube Shorts nhận 2 dạng: youtube.com/shorts/<mã> và
          youtu.be/<mã>. Link Facebook Reels nhận dạng
-         facebook.com/reel/<mã số>. Cả 2 đều không bắt buộc. */
+         facebook.com/reel/<mã số>. Cả 3 link đều không bắt buộc
+         riêng lẻ, chỉ cần ít nhất 1 link trong 3 nền tảng. */
       function extractYoutubeVideoId(url) {
         var s = String(url || "");
         var m = s.match(/youtube\.com\/shorts\/([A-Za-z0-9_-]+)/i) || s.match(/youtu\.be\/([A-Za-z0-9_-]+)/i);
@@ -3989,8 +3995,23 @@
       function isValidFacebookReelUrl(url) {
         return /facebook\.com\/reel\/\d+/i.test(String(url || ""));
       }
-      function vUrl(v) { return v.tiktok_url || v.video_url || v.url || ""; }
-      function vId(v) { return v.video_id || v.tiktok_id || extractTikTokVideoId(vUrl(v)) || ""; }
+      function vUrl(v) { return (v && (v.tiktok_url || v.video_url || v.url)) || ""; }
+      function vFacebookUrl(v) { return (v && v.facebook_url) || ""; }
+      function vYoutubeUrl(v) { return (v && v.youtube_url) || ""; }
+      function vAnyUrl(v) { return vUrl(v) || vFacebookUrl(v) || vYoutubeUrl(v) || ""; }
+      function vPlatformsLabel(v) {
+        var parts = [];
+        if (vUrl(v)) parts.push("TikTok");
+        if (vFacebookUrl(v)) parts.push("Facebook Reels");
+        if (vYoutubeUrl(v)) parts.push("YouTube Shorts");
+        return parts.join(", ");
+      }
+      function vId(v) {
+        if (!v) return "";
+        if (v.video_id || v.tiktok_id) return v.video_id || v.tiktok_id;
+        var u = vUrl(v);
+        return u ? (extractTikTokVideoId(u) || "") : "";
+      }
       function vCover(v) { return v.cover_url || ""; }
       function vSortVal(v) {
         if (v.sort_order != null) return v.sort_order;
@@ -4196,19 +4217,46 @@
             + '<span class="badge badge-ok">' + esc(productNameBySlug(slug)) + "</span>"
             + '<span class="badge badge-folder">Thư mục: ' + esc(videoFolderName(v)) + "</span>"
             + '<span class="badge ' + (pm === "priority" ? "badge-priority" : "badge-random") + '">Phát: ' + esc(videoPlayModeLabel(v)) + "</span>";
-          var linkHtml = vUrl(v)
-            ? '<a class="video-link" href="' + esc(vUrl(v)) + '" target="_blank" rel="noopener noreferrer"></a>'
-            : '<span class="video-meta">Chưa có link TikTok</span>';
+          var displayUrl = vAnyUrl(v);
+          var linkHtml = displayUrl
+            ? '<a class="video-link" href="' + esc(displayUrl) + '" target="_blank" rel="noopener noreferrer"></a>'
+            : '<span class="video-meta">Chưa có link video</span>';
+          // Hiện thêm link của các nền tảng còn lại (nếu có) để sửa/xem đủ cả 3
+          var extraLinksHtml = "";
+          var allLinks = [];
+          if (vUrl(v)) allLinks.push({ label: "TikTok", url: vUrl(v) });
+          if (vFacebookUrl(v)) allLinks.push({ label: "Facebook Reels", url: vFacebookUrl(v) });
+          if (vYoutubeUrl(v)) allLinks.push({ label: "YouTube Shorts", url: vYoutubeUrl(v) });
+          if (allLinks.length > 1) {
+            extraLinksHtml = '<div class="video-extra-links"></div>';
+          }
           row.innerHTML = cover
-            + '<div class="video-main"><div class="video-title"></div><div class="video-meta"></div>' + linkHtml + '<div class="video-badges">' + badges + "</div></div>"
+            + '<div class="video-main"><div class="video-title"></div><div class="video-meta"></div>' + linkHtml + extraLinksHtml + '<div class="video-badges">' + badges + "</div></div>"
             + '<div class="video-side"><div class="video-actions">'
             + '<button class="btn btn-soft btn-sm" type="button" data-act="edit">Sửa</button>'
             + '<button class="btn btn-danger btn-sm" type="button" data-act="del">Xoá</button>'
             + "</div></div>";
           row.querySelector(".video-title").textContent = v.title || "(Chưa có tiêu đề)";
-          row.querySelector(".video-meta").textContent = "Thứ tự " + vSortVal(v) + (vId(v) ? " - Mã video TikTok: " + vId(v) : "");
+          var metaText = "Thứ tự " + vSortVal(v);
+          if (vId(v)) metaText += " - Mã video TikTok: " + vId(v);
+          var plats = vPlatformsLabel(v);
+          if (plats) metaText += (vId(v) ? " - " : " - Nền tảng: ") + (vId(v) ? plats : plats);
+          row.querySelector(".video-meta").textContent = metaText;
           var linkEl = row.querySelector(".video-link");
-          if (linkEl) linkEl.textContent = vUrl(v);
+          if (linkEl) linkEl.textContent = displayUrl;
+          var extraBox = row.querySelector(".video-extra-links");
+          if (extraBox && allLinks.length > 1) {
+            allLinks.slice(1).forEach(function (item) {
+              var a = document.createElement("a");
+              a.className = "video-link";
+              a.href = item.url;
+              a.target = "_blank";
+              a.rel = "noopener noreferrer";
+              a.textContent = item.label + ": " + item.url;
+              a.style.display = "block";
+              extraBox.appendChild(a);
+            });
+          }
           row.querySelector('[data-act="edit"]').addEventListener("click", function () { openVideoForm(v); });
           row.querySelector('[data-act="del"]').addEventListener("click", function () { askDeleteVideo(v); });
           box.appendChild(row);
@@ -4556,16 +4604,18 @@
         e.preventDefault();
         showMsg($("videoFormError"), "");
         var tiktokUrl = $("vTiktokUrl").value.trim();
-        var title = $("vTitle").value.trim();
-        if (!tiktokUrl) { showMsg($("videoFormError"), "Chưa dán link video TikTok."); return; }
-        var videoId = extractTikTokVideoId(tiktokUrl);
-        if (!videoId) {
-          showMsg($("videoFormError"), "Link TikTok chưa đúng: không tìm thấy mã video trong link (phần /video/<số>). Hãy mở đúng video trên TikTok, bấm Chia sẻ rồi Sao chép liên kết đầy đủ và dán lại. Link rút gọn kiểu vm.tiktok.com không có mã video nên không dùng được.");
-          return;
-        }
-        if (!title) { showMsg($("videoFormError"), "Chưa nhập tiêu đề video."); return; }
         var facebookUrl = $("vFacebookUrl").value.trim();
         var youtubeUrl = $("vYoutubeUrl").value.trim();
+        var title = $("vTitle").value.trim();
+        if (!tiktokUrl && !facebookUrl && !youtubeUrl) { showMsg($("videoFormError"), "Chưa dán link video nào. Cần ít nhất 1 link trong 3 nền tảng."); return; }
+        var videoId = null;
+        if (tiktokUrl) {
+          videoId = extractTikTokVideoId(tiktokUrl);
+          if (!videoId) {
+            showMsg($("videoFormError"), "Link TikTok chưa đúng: không tìm thấy mã video trong link (phần /video/<số>). Hãy mở đúng video trên TikTok, bấm Chia sẻ rồi Sao chép liên kết đầy đủ và dán lại. Link rút gọn kiểu vm.tiktok.com không có mã video nên không dùng được.");
+            return;
+          }
+        }
         if (facebookUrl && !isValidFacebookReelUrl(facebookUrl)) {
           showMsg($("videoFormError"), "Link Facebook Reels chưa đúng dạng (facebook.com/reel/<mã số>). Hãy mở đúng video Reels trên Facebook, sao chép liên kết đầy đủ và dán lại, hoặc để trống ô này.");
           return;
@@ -4574,13 +4624,14 @@
           showMsg($("videoFormError"), "Link YouTube Shorts chưa đúng dạng (youtube.com/shorts/<mã> hoặc youtu.be/<mã>). Hãy mở đúng video Shorts, sao chép liên kết và dán lại, hoặc để trống ô này.");
           return;
         }
+        if (!title) { showMsg($("videoFormError"), "Chưa nhập tiêu đề video."); return; }
         var btn = $("saveVideoBtn");
         btn.disabled = true; btn.textContent = "Đang lưu...";
         uploadPendingCover().then(function (coverUrl) {
           var payload = {
             title: title,
-            tiktok_url: tiktokUrl,
-            video_id: String(videoId),
+            tiktok_url: tiktokUrl || null,
+            video_id: videoId ? String(videoId) : null,
             facebook_url: facebookUrl || null,
             youtube_url: youtubeUrl || null,
             product_slug: $("vProductSlug").value || null,
