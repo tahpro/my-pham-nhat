@@ -4737,7 +4737,7 @@
         var key = currentDetailKey;
         var p = SHOP_CONFIG.products[key];
         if (!p) return;
-        var url = window.location.href.split("#")[0] + "#chi-tiet-" + key;
+        var url = productDetailUrl(key);
         var shareText = p.name + " - nàng xem thử món này ở shop nhé!";
         function copyLinkFallback() {
           function done() { showCartToast("Đã sao chép link sản phẩm, nàng dán gửi cho bạn bè nhé."); }
@@ -4784,8 +4784,13 @@
          chi cho khach doc cac dong da duyet). Danh gia moi gui len
          o trang thai cho duyet (is_approved mac dinh false) nen
          khong hien ngay; shop duyet trong tab admin thi moi hien. */
+      /* Dia chi cong khai chinh thuc cua shop: link chia se san
+         pham luon dung dia chi nay cong them "#chi-tiet-<slug>",
+         khong lay theo dia chi trang dang mo, de link gui cho ban
+         be luon mo dung trang that cua shop. */
+      var SHOP_PUBLIC_URL = "https://tahpro.github.io/my-pham-nhat/";
       function productDetailUrl(key) {
-        return window.location.href.split("#")[0] + "#chi-tiet-" + key;
+        return SHOP_PUBLIC_URL + "#chi-tiet-" + key;
       }
       function copyProductLink(url, doneText) {
         function done() { showCartToast(doneText || "Đã sao chép link sản phẩm, nàng dán gửi cho bạn bè nhé."); }
@@ -4845,7 +4850,7 @@
         // Messenger tren dien thoai. Neu sau 1,2 giay trang van
         // hien (app khong mo: may tinh hoac chua cai app) thi sao
         // chep link va bao khach mo Messenger dan vao.
-        window.location.href = "fb-messenger://share?link=" + encodeURIComponent(url);
+        window.location.assign("fb-messenger://share?link=" + encodeURIComponent(url));
         setTimeout(function () {
           if (!document.hidden) {
             copyProductLink(url, "Chưa mở được Messenger nên shop đã sao chép link, nàng mở Messenger và dán gửi nhé.");
@@ -5017,7 +5022,7 @@
         var btn = document.getElementById("rvSubmit");
         btn.disabled = true;
         btn.textContent = "Đang gửi...";
-        sb.from("shop_reviews").upsert({
+        sb.from("shop_reviews").insert({
           product_slug: rvSlug,
           reviewer_name: name,
           rating: rvPick,
@@ -5599,6 +5604,11 @@
         if (opts && opts.onConflict) this.onConflict = opts.onConflict;
         return this;
       };
+      SbQuery.prototype.insert = function (payload) {
+        this.mode = "insert";
+        this.payload = payload;
+        return this;
+      };
       SbQuery.prototype.postUpsert = function () {
         var self = this;
         var params = new URLSearchParams();
@@ -5635,6 +5645,27 @@
               headers: sbAuthHeaders({
                 "Content-Type": "application/json",
                 "Prefer": "return=representation"
+              }),
+              body: JSON.stringify(self.payload)
+            }).then(function (res) {
+              return sbParseBody(res).then(function (body) {
+                if (!res.ok) return { data: null, error: sbErrorFrom(body, res.status) };
+                return { data: body, error: null };
+              });
+            }).catch(function (err) {
+              return { data: null, error: { message: (err && err.message) ? err.message : "Failed to fetch" } };
+            });
+          }
+          if (self.mode === "insert") {
+            // Chen thang 1 dong moi bang POST thuan, khong kem
+            // "resolution=merge-duplicates" nhu upsert. Dung cho bang
+            // shop_reviews: khach chi duoc cap quyen INSERT, con upsert
+            // doi them quyen UPDATE nen bi may chu tu choi (permission
+            // denied) du cac cot gui len da dung het.
+            return sbFetch(SUPABASE_URL + "/rest/v1/" + self.table, {
+              method: "POST",
+              headers: sbAuthHeaders({
+                "Content-Type": "application/json"
               }),
               body: JSON.stringify(self.payload)
             }).then(function (res) {
