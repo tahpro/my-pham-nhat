@@ -4,20 +4,29 @@
     <style id="antiClickjack">html{display:none !important;}</style>
     <script>
       // Chong nhung khung tam thoi bang ma (GitHub Pages khong dat
-      // duoc header chan nhung): trang chi hien khi no la trang goc
-      // tren cung; neu dang nam trong khung cua trang khac thi tu
-      // bung ra trang goc. Loi truy cap khac nguon thi bo qua, khong
-      // lam vo trang. Khi nao chuyen sang host dat duoc header that
+      // duoc header chan nhung): trang chi hien ngay khi no la trang
+      // goc tren cung; neu dang nam trong khung cua trang khac thi tu
+      // bung ra trang goc. Rieng cac khung xem truoc hop le co chan
+      // dieu huong trang goc (khung xem truoc cua Muse chay trong
+      // iframe sandbox) thi lenh bung khung bi trinh duyet chan, trang
+      // se ket an trang trang mai khong xem duoc; vi vay neu sau mot
+      // luc trang van con song trong khung thi tu mo lai hien thi de
+      // xem truoc duoc. Loi truy cap khac nguon thi bo qua, khong lam
+      // vo trang. Khi nao chuyen sang host dat duoc header that
       // (X-Frame-Options / CSP frame-ancestors) thi bo doan nay.
       (function () {
+        function reveal() {
+          var acStyle = document.getElementById("antiClickjack");
+          if (acStyle && acStyle.parentNode) acStyle.parentNode.removeChild(acStyle);
+        }
         try {
           if (self === top) {
-            var acStyle = document.getElementById("antiClickjack");
-            if (acStyle && acStyle.parentNode) acStyle.parentNode.removeChild(acStyle);
+            reveal();
           } else {
-            top.location = self.location;
+            try { top.location = self.location; } catch (e) {}
+            setTimeout(reveal, 600);
           }
-        } catch (e) {}
+        } catch (e) { reveal(); }
       })();
     </script>
     <meta charset="utf-8" />
@@ -655,6 +664,105 @@
       .detail-shade-label { font-size: .9rem; font-weight: 800; margin: 0 0 10px; }
       .detail-actions { display: grid; gap: 10px; margin-top: 22px; }
       .detail-actions .btn { min-height: 54px; font-size: 1rem; }
+      /* Hang "Mua ngay" + "Chia se" nam canh nhau duoi nut Them vao gio */
+      .detail-actions-row { display: flex; gap: 10px; }
+      .detail-actions-row .btn { flex: 1 1 0; min-width: 0; }
+      .btn-share { background: var(--pink-bg); color: var(--pink-deep); border: 2px solid var(--pink-mid); }
+      .btn-share:hover { background: var(--pink-soft); border-color: var(--pink); }
+      .btn-share svg { flex: none; }
+      .btn-share:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+
+      /* Hang chia se + phan "Danh gia tu khach hang" nam duoi toan bo
+         khoi chi tiet san pham. Tong theo mau Bao gui: nen kem nhat,
+         tim do, so diem lon mau den kieu serif, thanh ti le mau be.
+         Mau cua rieng khoi nay khai bao cuc bo de ca 3 truong hop
+         sang/toi (he thong, chon tay Sang, chon tay Toi) deu dung. */
+      .detail-social {
+        --crm-bg: #FBF5E8; --crm-line: #E9DCC3; --crm-track: #EEE3CC;
+        --crm-fill: #D3B989; --heart-red: #C0392B; --heart-off: #EAE0CB;
+        --review-ink: #1C1710; --review-soft: #8A7A5F;
+        margin-top: 34px; background: var(--crm-bg); border: 1px solid var(--crm-line);
+        border-radius: 18px; padding: 20px 26px 28px;
+      }
+      @media (prefers-color-scheme: dark) {
+        .detail-social {
+          --crm-bg: #2A211A; --crm-line: #4A3B2A; --crm-track: #453723;
+          --crm-fill: #C8A96F; --heart-red: #E0655A; --heart-off: #54432C;
+          --review-ink: #F6EDDD; --review-soft: #C4B294;
+        }
+      }
+      html[data-theme="dark"] .detail-social {
+        --crm-bg: #2A211A; --crm-line: #4A3B2A; --crm-track: #453723;
+        --crm-fill: #C8A96F; --heart-red: #E0655A; --heart-off: #54432C;
+        --review-ink: #F6EDDD; --review-soft: #C4B294;
+      }
+      html[data-theme="light"] .detail-social {
+        --crm-bg: #FBF5E8; --crm-line: #E9DCC3; --crm-track: #EEE3CC;
+        --crm-fill: #D3B989; --heart-red: #C0392B; --heart-off: #EAE0CB;
+        --review-ink: #1C1710; --review-soft: #8A7A5F;
+      }
+      .share-row { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; padding-bottom: 18px; border-bottom: 1px solid var(--crm-line); }
+      .share-left { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+      .share-label { font-weight: 800; font-size: .95rem; color: var(--review-ink); margin-right: 2px; }
+      .share-ic { width: 36px; height: 36px; min-height: 36px; border-radius: 50%; display: inline-grid; place-items: center; color: #fff; border: 0; cursor: pointer; padding: 0; text-decoration: none; transition: transform .15s ease; }
+      .share-ic:hover { transform: translateY(-2px); }
+      .share-ic:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+      .share-ic.fb { background: #1877F2; }
+      .share-ic.zalo { background: #0068FF; }
+      .share-ic.msg { background: #0084FF; }
+      .share-ic.tele { background: #229ED9; }
+      .share-ic.wa { background: #25D366; }
+      .share-ic.x { background: #14171A; }
+      .share-ic.copy { background: transparent; color: var(--review-soft); border: 1.5px solid var(--crm-line); }
+      .share-review-link { background: none; border: 0; cursor: pointer; font-family: inherit; font-weight: 700; font-size: .95rem; color: var(--review-ink); padding: 6px 2px; }
+      .share-review-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+      .share-review-link:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; border-radius: 6px; }
+      .reviews-section { padding-top: 22px; color: var(--review-ink); }
+      .reviews-title { font-size: 1.02rem; font-weight: 700; margin: 0 0 16px; color: var(--review-ink); }
+      .reviews-summary { display: flex; gap: 26px 60px; flex-wrap: wrap; align-items: flex-start; }
+      .reviews-score { font-family: Georgia, "Times New Roman", serif; font-size: 4.4rem; line-height: 1; font-weight: 500; color: var(--review-ink); }
+      .reviews-score-hearts { display: flex; gap: 5px; margin-top: 14px; }
+      .reviews-count { margin-top: 9px; font-size: .92rem; color: var(--review-soft); }
+      .rv-heart { display: block; }
+      .rv-heart.on { color: var(--heart-red); }
+      .rv-heart.off { color: var(--heart-off); }
+      .reviews-bars { flex: 1 1 300px; max-width: 540px; display: grid; gap: 10px; padding-top: 10px; }
+      .rv-bar-row { display: flex; align-items: center; gap: 14px; }
+      .rv-bar-hearts { display: flex; gap: 3px; flex: none; }
+      .rv-bar { flex: 1; height: 7px; border-radius: 99px; background: var(--crm-track); overflow: hidden; }
+      .rv-bar-fill { display: block; height: 100%; border-radius: 99px; background: var(--crm-fill); }
+      .reviews-empty { margin: 20px 0 0; padding-top: 18px; border-top: 1px solid var(--crm-line); color: var(--review-soft); font-size: .95rem; }
+      .rv-write-inline { background: none; border: 0; color: var(--heart-red); font-weight: 700; cursor: pointer; font-family: inherit; font-size: .95rem; text-decoration: underline; text-underline-offset: 3px; padding: 0; min-height: 0; }
+      .reviews-list { margin-top: 6px; }
+      .rv-item { padding: 16px 0 4px; border-top: 1px solid var(--crm-line); }
+      .rv-item-head { display: flex; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap; align-items: baseline; }
+      .rv-item-name { font-weight: 800; font-size: .97rem; }
+      .rv-item-date { font-size: .82rem; color: var(--review-soft); }
+      .rv-item-hearts { display: flex; gap: 3px; margin-top: 5px; }
+      .rv-item-body { margin: 7px 0 10px; font-size: .95rem; }
+      .review-form { margin-top: 22px; border-top: 1px solid var(--crm-line); padding-top: 20px; display: grid; gap: 13px; }
+      .review-form[hidden] { display: none; }
+      .review-form h4 { margin: 0; font-size: 1rem; font-weight: 800; color: var(--review-ink); }
+      .rv-field { display: grid; gap: 6px; font-size: .9rem; font-weight: 700; color: var(--review-ink); }
+      .rv-field input, .rv-field textarea {
+        font-family: inherit; font-size: .95rem; font-weight: 400; color: var(--ink);
+        background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px;
+        padding: 10px 13px; width: 100%;
+      }
+      .rv-field input:focus, .rv-field textarea:focus { outline: 2px solid var(--pink); outline-offset: 1px; border-color: transparent; }
+      .rv-pick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .9rem; font-weight: 700; color: var(--review-ink); }
+      .rv-pick-hearts { display: flex; gap: 4px; }
+      .rv-pick-btn { background: none; border: 0; cursor: pointer; padding: 2px; line-height: 0; min-height: 0; }
+      .rv-pick-btn:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; border-radius: 6px; }
+      .rv-msg { margin: 0; font-size: .9rem; font-weight: 600; display: none; }
+      .rv-msg.ok { display: block; color: var(--ok); }
+      .rv-msg.err { display: block; color: var(--sale); }
+      .review-form .btn { justify-self: start; min-height: 48px; padding: 0 26px; }
+      @media (max-width: 640px) {
+        .detail-social { padding: 18px 16px 22px; }
+        .reviews-score { font-size: 3.6rem; }
+        .reviews-bars { flex-basis: 100%; }
+      }
       .detail-note { font-size: .84rem; color: var(--ink-soft); margin: 4px 0 0; text-align: center; }
       .detail-note-link {
         display: block; width: 100%; background: none; border: 0; cursor: pointer;
@@ -2335,11 +2443,54 @@
               <div class="detail-actions-block">
                 <div class="detail-actions">
                   <button class="btn btn-pink btn-block" type="button" id="dAsk">Thêm vào giỏ hàng</button>
-                  <a class="btn btn-ghost btn-block" id="dBuy" href="https://www.facebook.com/contact.antuupage/" target="_blank" rel="noopener noreferrer">Mua ngay</a>
+                  <div class="detail-actions-row">
+                    <a class="btn btn-ghost btn-block" id="dBuy" href="https://www.facebook.com/contact.antuupage/" target="_blank" rel="noopener noreferrer">Mua ngay</a>
+                    <button class="btn btn-share" type="button" id="dShare" aria-label="Chia sẻ sản phẩm này"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></svg>Chia sẻ</button>
+                  </div>
                   <button class="detail-note-link" type="button" id="dChatHint">Cần tư vấn chọn màu? Mở Chat hỗ trợ nhé</button>
                 </div>
               </div>
             </div>
+          </div>
+          <div class="detail-social">
+            <div class="share-row">
+              <div class="share-left">
+                <span class="share-label">Chia sẻ</span>
+                <a class="share-ic fb" id="shareFb" href="#" target="_blank" rel="noopener noreferrer" aria-label="Chia sẻ lên Facebook"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg></a>
+                <a class="share-ic zalo" id="shareZalo" href="#" target="_blank" rel="noopener noreferrer" aria-label="Chia sẻ qua Zalo"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="17" text-anchor="middle" font-size="14" font-weight="800" fill="#fff" font-family="inherit">Z</text></svg></a>
+                <button class="share-ic msg" id="shareMsg" type="button" aria-label="Chia sẻ qua Messenger"><svg width="19" height="19" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 0C5.373 0 0 4.973 0 11.111c0 3.53 1.862 6.568 4.673 8.433V24l4.088-2.242c.957.264 1.977.404 3.239.404 6.627 0 12-4.974 12-11.111C24 4.973 18.627 0 12 0zm1.19 16.466l-2.685-2.853-5.238 2.853 5.763-6.117 2.73 2.853 5.19-2.853-5.76 6.117z"/></svg></button>
+                <a class="share-ic tele" id="shareTele" href="#" target="_blank" rel="noopener noreferrer" aria-label="Chia sẻ qua Telegram"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></a>
+                <a class="share-ic wa" id="shareWa" href="#" target="_blank" rel="noopener noreferrer" aria-label="Chia sẻ qua WhatsApp"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24 11.4 11.4 0 0 0 3.57.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.4 11.4 0 0 0 .57 3.57 1 1 0 0 1-.25 1.02l-2.2 2.2z"/></svg></a>
+                <a class="share-ic x" id="shareX" href="#" target="_blank" rel="noopener noreferrer" aria-label="Chia sẻ lên X (Twitter)"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a>
+                <button class="share-ic copy" id="shareCopy" type="button" aria-label="Sao chép link sản phẩm"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+              </div>
+              <button class="share-review-link" id="writeReviewLink" type="button">Viết đánh giá</button>
+            </div>
+            <section class="reviews-section" id="danh-gia" aria-label="Đánh giá từ khách hàng">
+              <h3 class="reviews-title">Đánh giá từ khách hàng</h3>
+              <div class="reviews-summary">
+                <div class="reviews-score-box">
+                  <div class="reviews-score" id="rvScore">0.0</div>
+                  <div class="reviews-score-hearts" id="rvScoreHearts"></div>
+                  <div class="reviews-count" id="rvCount">( 0 Đánh giá )</div>
+                </div>
+                <div class="reviews-bars" id="rvBars"></div>
+              </div>
+              <p class="reviews-empty" id="rvEmpty">Đang tải đánh giá...</p>
+              <div class="reviews-list" id="rvList"></div>
+              <form class="review-form" id="rvForm" hidden novalidate>
+                <h4>Viết đánh giá của nàng</h4>
+                <label class="rv-field">Tên của nàng
+                  <input type="text" id="rvName" maxlength="100" placeholder="Ví dụ: Ngọc Anh" autocomplete="name" />
+                </label>
+                <div class="rv-pick"><span>Chọn số tim:</span><span class="rv-pick-hearts" id="rvPickHearts"></span></div>
+                <label class="rv-field">Cảm nhận của nàng
+                  <textarea id="rvContent" rows="4" maxlength="1000" placeholder="Nàng thấy sản phẩm thế nào? Dùng có thích không?"></textarea>
+                </label>
+                <p class="rv-msg" id="rvMsg" role="status"></p>
+                <button class="btn btn-pink" type="submit" id="rvSubmit">Gửi đánh giá</button>
+              </form>
+            </section>
           </div>
           <div class="detail-back" style="margin-top:30px;">
             <button class="btn btn-ghost btn-sm js-back" type="button">← Quay lại kho sản phẩm</button>
@@ -4498,6 +4649,8 @@
         document.getElementById("dAsk").textContent = "Thêm vào giỏ hàng · " + fmtPrice(p.price);
         syncDetailBuyHref();
         renderSuggestions(key);
+        setupShareRow(key);
+        loadReviews(key);
         cartEl.classList.remove("open");
         mainEl.classList.remove("cart-open");
         var profEl1 = document.getElementById("ho-so");
@@ -4572,6 +4725,301 @@
           showCartToast("Đã thêm vào giỏ màu " + shade + ".");
         });
       })();
+
+      /* Nut "Chia se" o trang chi tiet san pham: chia se link chi
+         tiet cua dung san pham dang xem, dang "#chi-tiet-<slug>" nhu
+         cac link san pham shop dang dung (sau nay muon lam chuong
+         trinh gioi thieu thi gan them ma gioi thieu vao link nay).
+         Dien thoai / trinh duyet co Web Share API thi mo bang chia
+         se san cua may; khong co (hau het may tinh) thi sao chep
+         link vao clipboard va hien thong bao da sao chep. */
+      document.getElementById("dShare").addEventListener("click", function () {
+        var key = currentDetailKey;
+        var p = SHOP_CONFIG.products[key];
+        if (!p) return;
+        var url = window.location.href.split("#")[0] + "#chi-tiet-" + key;
+        var shareText = p.name + " - nàng xem thử món này ở shop nhé!";
+        function copyLinkFallback() {
+          function done() { showCartToast("Đã sao chép link sản phẩm, nàng dán gửi cho bạn bè nhé."); }
+          function legacyCopy() {
+            try {
+              var ta = document.createElement("textarea");
+              ta.value = url;
+              ta.style.position = "fixed";
+              ta.style.opacity = "0";
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand("copy");
+              document.body.removeChild(ta);
+            } catch (e) {}
+            done();
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(done).catch(function () { legacyCopy(); });
+          } else {
+            legacyCopy();
+          }
+        }
+        if (navigator.share) {
+          navigator.share({ title: p.name, text: shareText, url: url }).catch(function (err) {
+            // Khach tu dong bang chia se thi thoi, khong lam gi them;
+            // loi khac thi roi ve sao chep link nhu may tinh.
+            if (err && err.name === "AbortError") return;
+            copyLinkFallback();
+          });
+        } else {
+          copyLinkFallback();
+        }
+      });
+
+      /* ===== Hang "Chia se" + phan "Danh gia tu khach hang" =====
+         Nam duoi toan bo khoi chi tiet san pham (ngoai luoi 2 cot).
+         Hang chia se gom Facebook, Zalo, Messenger, Telegram,
+         WhatsApp, X va nut sao chep link; moi nut mo dung trang
+         chia se cua nen tang do voi link chi tiet cua san pham
+         dang xem (dang "#chi-tiet-<slug>" nhu cac link san pham
+         shop dang dung). Danh gia doc/ghi that o bang shop_reviews
+         tren Supabase, loc theo slug san pham dang xem, chi hien
+         danh gia da duyet (is_approved = true; RLS o may chu cung
+         chi cho khach doc cac dong da duyet). */
+      function productDetailUrl(key) {
+        return window.location.href.split("#")[0] + "#chi-tiet-" + key;
+      }
+      function copyProductLink(url, doneText) {
+        function done() { showCartToast(doneText || "Đã sao chép link sản phẩm, nàng dán gửi cho bạn bè nhé."); }
+        function legacyCopy() {
+          try {
+            var ta = document.createElement("textarea");
+            ta.value = url;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+          } catch (e) {}
+          done();
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(done).catch(function () { legacyCopy(); });
+        } else {
+          legacyCopy();
+        }
+      }
+      function setupShareRow(key) {
+        var p = SHOP_CONFIG.products[key];
+        if (!p) return;
+        var url = productDetailUrl(key);
+        var text = p.name + " - nàng xem thử món này ở shop nhé!";
+        document.getElementById("shareFb").href =
+          "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url);
+        try {
+          // Diem chia se chinh thuc cua Zalo nhan tham so d la
+          // base64 cua JSON {"url": link can chia se}.
+          document.getElementById("shareZalo").href =
+            "https://button-share.zalo.me/share_external?d=" +
+            encodeURIComponent(btoa(JSON.stringify({ url: url })));
+        } catch (e) {
+          document.getElementById("shareZalo").href = url;
+        }
+        document.getElementById("shareTele").href =
+          "https://t.me/share/url?url=" + encodeURIComponent(url) +
+          "&text=" + encodeURIComponent(text);
+        document.getElementById("shareWa").href =
+          "https://wa.me/?text=" + encodeURIComponent(text + " " + url);
+        document.getElementById("shareX").href =
+          "https://x.com/intent/tweet?text=" + encodeURIComponent(text) +
+          "&url=" + encodeURIComponent(url);
+      }
+      document.getElementById("shareCopy").addEventListener("click", function () {
+        if (!currentDetailKey) return;
+        copyProductLink(productDetailUrl(currentDetailKey));
+      });
+      document.getElementById("shareMsg").addEventListener("click", function () {
+        if (!currentDetailKey) return;
+        var url = productDetailUrl(currentDetailKey);
+        // Messenger khong co trang chia se web nao chay duoc ma
+        // khong can app_id cua Facebook, nen dung deep link mo app
+        // Messenger tren dien thoai. Neu sau 1,2 giay trang van
+        // hien (app khong mo: may tinh hoac chua cai app) thi sao
+        // chep link va bao khach mo Messenger dan vao.
+        window.location.href = "fb-messenger://share?link=" + encodeURIComponent(url);
+        setTimeout(function () {
+          if (!document.hidden) {
+            copyProductLink(url, "Chưa mở được Messenger nên shop đã sao chép link, nàng mở Messenger và dán gửi nhé.");
+          }
+        }, 1200);
+      });
+
+      /* ---------- Danh gia san pham ---------- */
+      var rvSlug = "";
+      var rvData = [];
+      var rvPick = 5;
+      function rvHeart(on, size) {
+        return '<svg class="rv-heart ' + (on ? "on" : "off") + '" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
+      }
+      function rvHearts(n, size) {
+        var s = "";
+        for (var i = 1; i <= 5; i++) s += rvHeart(i <= n, size);
+        return s;
+      }
+      function rvRatingOf(r) {
+        var rt = parseInt(r && r.rating, 10);
+        return (rt >= 1 && rt <= 5) ? rt : 5;
+      }
+      function rvDate(iso) {
+        var d = new Date(iso);
+        if (!d || isNaN(d.getTime())) return "";
+        function p2(n) { return (n < 10 ? "0" : "") + n; }
+        return p2(d.getDate()) + "/" + p2(d.getMonth() + 1) + "/" + d.getFullYear();
+      }
+      function renderReviews() {
+        var total = rvData.length;
+        var sum = 0;
+        var counts = [0, 0, 0, 0, 0, 0];
+        rvData.forEach(function (r) {
+          var rt = rvRatingOf(r);
+          sum += rt;
+          counts[rt]++;
+        });
+        var avg = total ? sum / total : 0;
+        document.getElementById("rvScore").textContent = avg.toFixed(1);
+        document.getElementById("rvScoreHearts").innerHTML = rvHearts(Math.round(avg), 21);
+        document.getElementById("rvCount").textContent = "( " + total + " Đánh giá )";
+        var bars = "";
+        for (var lvl = 5; lvl >= 1; lvl--) {
+          var pct = total ? Math.round(counts[lvl] * 100 / total) : 0;
+          bars += '<div class="rv-bar-row"><span class="rv-bar-hearts">' + rvHearts(lvl, 14) +
+            '</span><span class="rv-bar"><span class="rv-bar-fill" style="width:' + pct + '%"></span></span></div>';
+        }
+        document.getElementById("rvBars").innerHTML = bars;
+        var empty = document.getElementById("rvEmpty");
+        var list = document.getElementById("rvList");
+        list.innerHTML = "";
+        if (!total) {
+          empty.innerHTML = 'Sản phẩm này chưa có đánh giá nào. Nàng là người đầu tiên <button class="rv-write-inline" type="button" id="rvWriteInline">viết đánh giá</button> chia sẻ cảm nhận nhé!';
+          empty.style.display = "";
+          var iw = document.getElementById("rvWriteInline");
+          if (iw) iw.addEventListener("click", openReviewForm);
+          return;
+        }
+        empty.style.display = "none";
+        rvData.forEach(function (r) {
+          var item = document.createElement("article");
+          item.className = "rv-item";
+          var head = document.createElement("div");
+          head.className = "rv-item-head";
+          var nm = document.createElement("span");
+          nm.className = "rv-item-name";
+          nm.textContent = r.reviewer_name || "Khách hàng";
+          var dt = document.createElement("span");
+          dt.className = "rv-item-date";
+          dt.textContent = rvDate(r.created_at);
+          head.appendChild(nm);
+          head.appendChild(dt);
+          var hh = document.createElement("div");
+          hh.className = "rv-item-hearts";
+          hh.innerHTML = rvHearts(rvRatingOf(r), 15);
+          var bd = document.createElement("p");
+          bd.className = "rv-item-body";
+          bd.textContent = r.content || "";
+          item.appendChild(head);
+          item.appendChild(hh);
+          item.appendChild(bd);
+          list.appendChild(item);
+        });
+      }
+      function loadReviews(key) {
+        rvSlug = key;
+        rvData = [];
+        document.getElementById("rvForm").hidden = true;
+        var msg = document.getElementById("rvMsg");
+        msg.textContent = "";
+        msg.className = "rv-msg";
+        renderReviews();
+        var empty = document.getElementById("rvEmpty");
+        empty.style.display = "";
+        empty.textContent = "Đang tải đánh giá...";
+        if (typeof sbReady === "undefined" || !sbReady || typeof sb === "undefined" || !sb) {
+          renderReviews();
+          return;
+        }
+        sb.from("shop_reviews")
+          .select("reviewer_name,rating,content,created_at")
+          .eq("product_slug", key)
+          .eq("is_approved", true)
+          .order("created_at", { ascending: false })
+          .then(function (res) {
+            if (rvSlug !== key) return;
+            if (!res.error && Array.isArray(res.data)) rvData = res.data;
+            renderReviews();
+          });
+      }
+      function openReviewForm() {
+        document.getElementById("rvForm").hidden = false;
+        document.getElementById("danh-gia").scrollIntoView({ behavior: "smooth", block: "start" });
+        setTimeout(function () {
+          var n = document.getElementById("rvName");
+          if (n) { try { n.focus({ preventScroll: true }); } catch (e) { n.focus(); } }
+        }, 500);
+      }
+      document.getElementById("writeReviewLink").addEventListener("click", openReviewForm);
+      function renderRvPick() {
+        var box = document.getElementById("rvPickHearts");
+        box.innerHTML = "";
+        for (var i = 1; i <= 5; i++) {
+          (function (n) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "rv-pick-btn";
+            b.setAttribute("aria-label", "Chọn " + n + " tim");
+            b.innerHTML = rvHeart(n <= rvPick, 30);
+            b.addEventListener("click", function () { rvPick = n; renderRvPick(); });
+            box.appendChild(b);
+          })(i);
+        }
+      }
+      renderRvPick();
+      document.getElementById("rvForm").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var name = document.getElementById("rvName").value.trim();
+        var content = document.getElementById("rvContent").value.trim();
+        var msg = document.getElementById("rvMsg");
+        function setMsg(t, ok) { msg.textContent = t; msg.className = "rv-msg " + (ok ? "ok" : "err"); }
+        if (!rvSlug) { setMsg("Nàng mở trang chi tiết sản phẩm rồi viết đánh giá nhé.", false); return; }
+        if (!name) { setMsg("Nàng nhập tên của mình giúp shop nhé.", false); return; }
+        if (!content) { setMsg("Nàng viết vài dòng cảm nhận về sản phẩm giúp shop nhé.", false); return; }
+        if (typeof sbReady === "undefined" || !sbReady || typeof sb === "undefined" || !sb) {
+          setMsg("Chưa kết nối được máy chủ, nàng thử lại sau ít phút nhé.", false);
+          return;
+        }
+        var btn = document.getElementById("rvSubmit");
+        btn.disabled = true;
+        btn.textContent = "Đang gửi...";
+        sb.from("shop_reviews").upsert({
+          product_slug: rvSlug,
+          reviewer_name: name,
+          rating: rvPick,
+          content: content
+        }).then(function (res) {
+          btn.disabled = false;
+          btn.textContent = "Gửi đánh giá";
+          if (res.error) { setMsg("Gửi đánh giá chưa được, nàng thử lại giúp shop nhé.", false); return; }
+          rvData.unshift({
+            reviewer_name: name,
+            rating: rvPick,
+            content: content,
+            created_at: new Date().toISOString()
+          });
+          renderReviews();
+          document.getElementById("rvName").value = "";
+          document.getElementById("rvContent").value = "";
+          rvPick = 5;
+          renderRvPick();
+          setMsg("Gửi thành công! Cảm ơn nàng đã đánh giá, đánh giá của nàng đã hiện trong danh sách bên trên.", true);
+          showCartToast("Đã gửi đánh giá thành công. Cảm ơn nàng nhé!");
+        });
+      });
 
       // Chat support widget
       var chatPanel = document.getElementById("chatPanel");
