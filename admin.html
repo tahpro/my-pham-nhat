@@ -29,6 +29,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
       :root {
         --bg: #FFFAFB;
@@ -222,6 +223,13 @@
       .badge-out { background: var(--danger-bg); color: var(--danger); }
       .badge-vis { background: var(--pink-soft); color: var(--pink-deep); }
       .badge-hid { background: var(--pink-bg); color: var(--ink-soft); border: 1px dashed var(--pink-mid); }
+      /* Bảng xem trước nhập sản phẩm từ Excel */
+      .xl-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .84rem; }
+      .xl-table th, .xl-table td { border: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+      .xl-table th { background: var(--pink-bg); color: var(--ink); font-weight: 800; }
+      .xl-table .xl-num { text-align: right; white-space: nowrap; }
+      .xl-err-text { display: block; margin-top: 4px; color: var(--danger); font-weight: 600; line-height: 1.45; }
+      .xl-file-name { font-weight: 700; color: var(--ink); overflow-wrap: break-word; }
       .badge-st-pending { background: var(--st-pending-bg); color: var(--st-pending-ink); border: 1px solid var(--st-pending-border); }
       .badge-st-confirmed { background: var(--st-confirmed-bg); color: var(--st-confirmed-ink); border: 1px solid var(--st-confirmed-border); }
       .badge-st-shipping { background: var(--st-shipping-bg); color: var(--st-shipping-ink); border: 1px solid var(--st-shipping-border); }
@@ -581,6 +589,10 @@
             <span class="spacer"></span>
             <input class="search-box" type="search" id="productSearch" placeholder="Tìm theo tên, hãng, nhóm..." aria-label="Tìm sản phẩm" />
             <button class="btn btn-pink btn-sm" type="button" id="addProductBtn">Thêm sản phẩm</button>
+            <button class="btn btn-soft btn-sm" type="button" id="exportExcelBtn">Xuất Excel</button>
+            <button class="btn btn-soft btn-sm" type="button" id="importExcelBtn">Nhập Excel</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="templateExcelBtn">Tải file mẫu</button>
+            <input type="file" id="importExcelFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
           </div>
           <div class="msg msg-error" id="productError" role="alert" hidden></div>
           <div class="loading-box" id="productLoading">Đang tải danh sách sản phẩm...</div>
@@ -1121,6 +1133,27 @@
         <div class="confirm-actions">
           <button class="btn btn-ghost" type="button" id="deleteCancel">Giữ lại</button>
           <button class="btn btn-danger" type="button" id="deleteOk">Xoá sản phẩm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ EXCEL IMPORT PREVIEW ============ -->
+    <div class="overlay" id="excelImportOverlay" hidden>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="excelImportTitle">
+        <div class="sheet-head">
+          <h3 id="excelImportTitle">Xem trước nhập sản phẩm từ Excel</h3>
+          <button class="icon-btn" type="button" id="excelImportClose" aria-label="Đóng xem trước nhập Excel">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <p class="settings-desc">File: <span class="xl-file-name" id="excelImportFileName"></span></p>
+        <div class="msg msg-error" id="excelImportError" role="alert" hidden></div>
+        <div class="msg msg-ok" id="excelImportOk" role="status" hidden></div>
+        <p class="settings-desc" id="excelImportSummary"></p>
+        <div id="excelImportTableWrap"></div>
+        <div class="confirm-actions" style="margin-top:16px">
+          <button class="btn btn-ghost" type="button" id="excelImportCancel">Đóng</button>
+          <button class="btn btn-pink" type="button" id="excelImportConfirm">Lưu các dòng đạt</button>
         </div>
       </div>
     </div>
@@ -1955,7 +1988,7 @@
         });
       }
       // created_by chỉ ghi lúc tạo sản phẩm mới, không cần đọc về khi tải danh sách.
-      var PRODUCT_COLS = "id,slug,name,brand,category,price_vnd,description,shades,details,image_url,stock_status,is_active,sort_order";
+      var PRODUCT_COLS = "id,slug,name,brand,category,price_vnd,description,shades,details,image_url,stock_status,is_active,sort_order,sku,weight_grams";
       function restGetProducts() {
         return sbFetch("/rest/v1/products?select=" + PRODUCT_COLS + "&order=sort_order.asc");
       }
@@ -4027,6 +4060,318 @@
           showMsg($("deleteError"), friendlyError(err, "Xoá sản phẩm chưa thành công."));
         }).finally(function () {
           btn.disabled = false; btn.textContent = "Xoá sản phẩm";
+        });
+      });
+
+      /* ============================================================
+         NHẬP / XUẤT SẢN PHẨM BẰNG FILE EXCEL (.xlsx)
+         - Dùng chung 1 form cột cho cả nhập và xuất, bám theo mẫu
+           đăng hàng loạt của Shopee để sau này tiện dùng lại.
+           Thứ tự cột cố định: Slug, Tên sản phẩm, Thương hiệu,
+           Danh mục, Giá (VND), Mô tả, Mô tả ngắn, Màu sắc,
+           Ảnh (link), Trạng thái kho, Đang bán, Thứ tự hiển thị,
+           SKU, Cân nặng (g).
+         - Màu sắc: các màu cách nhau bằng dấu phẩy. Khi nhập thì
+           tách thành danh sách màu của sản phẩm (cùng định dạng
+           shades như form nhập tay), khi xuất thì nối các màu
+           hiện có bằng dấu phẩy.
+         - Trạng thái kho và Đang bán: xuất dạng chữ dễ đọc
+           (Còn hàng/Hết hàng, Có/Không); khi nhập hiểu cả dạng
+           chữ đó lẫn TRUE/FALSE/1/0.
+         - SKU và Cân nặng (g) lưu vào 2 cột sku, weight_grams của
+           bảng products; để trống thì lưu null.
+         - Đọc/ghi file bằng thư viện SheetJS (XLSX) tải từ CDN.
+           Nhập: kiểm tra từng dòng, hiện bảng xem trước kèm trạng
+           thái từng dòng, chỉ lưu các dòng đạt khi bấm xác nhận,
+           lưu bằng cùng đường restInsertProduct như form Thêm sản
+           phẩm (kèm created_by).
+      ============================================================ */
+      var EXCEL_HEADERS = ["Slug", "Tên sản phẩm", "Thương hiệu", "Danh mục", "Giá (VND)", "Mô tả", "Mô tả ngắn", "Màu sắc", "Ảnh (link)", "Trạng thái kho", "Đang bán", "Thứ tự hiển thị", "SKU", "Cân nặng (g)"];
+      var EXCEL_COL_WIDTHS = [22, 38, 14, 14, 13, 42, 32, 30, 34, 13, 10, 13, 16, 11];
+      var excelImportRows = []; // [{ rowNum, name, slug, price, errors: [...], payload|null }]
+
+      function excelReady() { return typeof XLSX !== "undefined"; }
+      function excelTodayStr() {
+        var d = new Date();
+        function p2(n) { return (n < 10 ? "0" : "") + n; }
+        return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
+      }
+      function excelCellText(v) { return v == null ? "" : String(v).trim(); }
+
+      // Tự sinh slug từ tên, cùng quy tắc như form Thêm sản phẩm.
+      function slugFromName(name) {
+        return String(name || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      }
+      // Giá trong file có thể là số sẵn, hoặc chữ kiểu Việt Nam
+      // (290.000, 290000đ...): bỏ hết ký tự không phải số rồi đọc.
+      function parseExcelPrice(v) {
+        if (typeof v === "number") return isFinite(v) ? v : NaN;
+        var digits = excelCellText(v).replace(/[^\d]/g, "");
+        if (!digits) return NaN;
+        return parseInt(digits, 10);
+      }
+      // Hiểu Có/Không, Còn hàng/Hết hàng không qua hàm này; hàm này
+      // chỉ lo các dạng đúng/sai: Có, true, 1, yes -> true;
+      // Không, false, 0, no -> false; trống hoặc lạ -> null.
+      function parseExcelBool(v) {
+        if (typeof v === "boolean") return v;
+        if (typeof v === "number") { if (v === 1) return true; if (v === 0) return false; return null; }
+        var s = excelCellText(v).toLowerCase();
+        if (!s) return null;
+        if (s === "có" || s === "co" || s === "true" || s === "1" || s === "yes") return true;
+        if (s === "không" || s === "khong" || s === "false" || s === "0" || s === "no") return false;
+        return null;
+      }
+      // Trạng thái kho: trả "Còn hàng" | "Sắp về" | "Hết hàng";
+      // ô trống -> "" (nơi gọi tự lấy mặc định); chữ lạ -> null (lỗi).
+      function parseExcelStock(v) {
+        var s = excelCellText(v);
+        if (!s) return "";
+        var low = s.toLowerCase();
+        if (low === "còn hàng") return "Còn hàng";
+        if (low === "hết hàng") return "Hết hàng";
+        if (low === "sắp về") return "Sắp về";
+        var b = parseExcelBool(v);
+        if (b === true) return "Còn hàng";
+        if (b === false) return "Hết hàng";
+        return null;
+      }
+      function shadesToExcelText(p) {
+        var lines = shadesToLines(p.shades);
+        return lines ? lines.split("\n").join(", ") : "";
+      }
+      function productToExcelRow(p) {
+        var det = pDetails(p);
+        return [
+          p.slug || "",
+          p.name || "",
+          p.brand || "",
+          pCategory(p),
+          pPrice(p) != null ? pPrice(p) : "",
+          p.description || "",
+          det.short_desc || "",
+          shadesToExcelText(p),
+          p.image_url || "",
+          pStockStatus(p),
+          pVisible(p) ? "Có" : "Không",
+          p.sort_order != null ? p.sort_order : 0,
+          p.sku || "",
+          p.weight_grams != null ? p.weight_grams : ""
+        ];
+      }
+      function downloadExcelWorkbook(aoa, fileName) {
+        var ws = XLSX.utils.aoa_to_sheet(aoa);
+        ws["!cols"] = EXCEL_COL_WIDTHS.map(function (w) { return { wch: w }; });
+        var wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "San pham");
+        XLSX.writeFile(wb, fileName);
+      }
+
+      $("exportExcelBtn").addEventListener("click", function () {
+        if (!excelReady()) { toast("Chưa tải được thư viện Excel. Nàng kiểm tra mạng rồi tải lại trang nhé."); return; }
+        if (!products.length) { toast("Chưa có sản phẩm nào để xuất."); return; }
+        var aoa = [EXCEL_HEADERS].concat(products.map(productToExcelRow));
+        downloadExcelWorkbook(aoa, "san-pham-" + excelTodayStr() + ".xlsx");
+        toast("Đã xuất " + products.length + " sản phẩm ra file Excel.");
+      });
+
+      $("templateExcelBtn").addEventListener("click", function () {
+        if (!excelReady()) { toast("Chưa tải được thư viện Excel. Nàng kiểm tra mạng rồi tải lại trang nhé."); return; }
+        var example = ["son-kate-lip-monster", "Son thỏi KATE Lip Monster", "KATE", "Son môi", 290000,
+          "Son thỏi lì mềm môi, lên màu chuẩn, giữ màu lâu.", "Son lì KATE bán chạy, nhiều màu dễ dùng.",
+          "01 - Đỏ hồng dâu, 02 - Hồng đào sữa", "", "Còn hàng", "Có", 1, "KATE-LM-01", 30];
+        downloadExcelWorkbook([EXCEL_HEADERS, example], "mau-nhap-san-pham.xlsx");
+        toast("Đã tải file mẫu nhập sản phẩm.");
+      });
+
+      $("importExcelBtn").addEventListener("click", function () {
+        if (!excelReady()) { toast("Chưa tải được thư viện Excel. Nàng kiểm tra mạng rồi tải lại trang nhé."); return; }
+        $("importExcelFile").click();
+      });
+      $("importExcelFile").addEventListener("change", function () {
+        var file = this.files && this.files[0];
+        this.value = "";
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var wb = XLSX.read(new Uint8Array(reader.result), { type: "array" });
+            var ws = wb.Sheets[wb.SheetNames[0]];
+            if (!ws) { toast("File Excel không có trang dữ liệu nào."); return; }
+            var aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: true });
+            prepareExcelImport(aoa, file.name);
+          } catch (e) {
+            toast("Không đọc được file Excel này. Nàng kiểm tra lại file .xlsx rồi thử lại nhé.");
+          }
+        };
+        reader.onerror = function () { toast("Không đọc được file đã chọn."); };
+        reader.readAsArrayBuffer(file);
+      });
+
+      function prepareExcelImport(aoa, fileName) {
+        showMsg($("excelImportError"), ""); showMsg($("excelImportOk"), "");
+        $("excelImportFileName").textContent = fileName || "";
+        excelImportRows = [];
+        if (!aoa || !aoa.length) {
+          $("excelImportSummary").textContent = "File không có dữ liệu nào.";
+          $("excelImportTableWrap").innerHTML = "";
+          $("excelImportConfirm").disabled = true;
+          $("excelImportOverlay").hidden = false;
+          return;
+        }
+        // Tìm vị trí từng cột theo đúng tên tiêu đề ở hàng đầu.
+        var headerRow = aoa[0] || [];
+        var colIdx = {};
+        EXCEL_HEADERS.forEach(function (h) {
+          colIdx[h] = -1;
+          for (var c = 0; c < headerRow.length; c++) {
+            if (excelCellText(headerRow[c]) === h) { colIdx[h] = c; break; }
+          }
+        });
+        if (colIdx["Tên sản phẩm"] === -1 || colIdx["Giá (VND)"] === -1) {
+          showMsg($("excelImportError"), "File thiếu cột bắt buộc \"Tên sản phẩm\" hoặc \"Giá (VND)\". Nàng dùng đúng file mẫu (bấm Tải file mẫu) rồi điền lại nhé.");
+          $("excelImportSummary").textContent = "";
+          $("excelImportTableWrap").innerHTML = "";
+          $("excelImportConfirm").disabled = true;
+          $("excelImportOverlay").hidden = false;
+          return;
+        }
+        function cell(row, header) {
+          var idx = colIdx[header];
+          return idx >= 0 && idx < row.length ? row[idx] : "";
+        }
+        var existingSlugs = {};
+        products.forEach(function (p) { if (p && p.slug) existingSlugs[p.slug] = true; });
+        var seenSlugs = {};
+        for (var i = 1; i < aoa.length; i++) {
+          var row = aoa[i] || [];
+          var allEmpty = true;
+          for (var j = 0; j < row.length; j++) { if (excelCellText(row[j]) !== "") { allEmpty = false; break; } }
+          if (allEmpty) continue; // Bỏ qua dòng trống.
+          var errors = [];
+          var name = excelCellText(cell(row, "Tên sản phẩm"));
+          if (!name) errors.push("Thiếu tên sản phẩm.");
+          var priceRaw = cell(row, "Giá (VND)");
+          var price = parseExcelPrice(priceRaw);
+          if (excelCellText(priceRaw) === "") errors.push("Thiếu giá.");
+          else if (isNaN(price) || price <= 0) errors.push("Giá phải là số dương.");
+          var slug = excelCellText(cell(row, "Slug"));
+          if (!slug && name) slug = slugFromName(name);
+          if (!slug) errors.push("Chưa có slug và không tự sinh được từ tên.");
+          else if (!SLUG_FORMAT_RE.test(slug)) errors.push(SLUG_FORMAT_MSG);
+          else if (existingSlugs[slug] || seenSlugs[slug]) errors.push("Slug \"" + slug + "\" đã trùng với sản phẩm đang có.");
+          else seenSlugs[slug] = true;
+          var stock = parseExcelStock(cell(row, "Trạng thái kho"));
+          if (stock === null) errors.push("Trạng thái kho chưa đúng, ghi Còn hàng / Sắp về / Hết hàng.");
+          else if (stock === "") stock = "Còn hàng";
+          var activeRaw = cell(row, "Đang bán");
+          var isActive = true;
+          if (excelCellText(activeRaw) !== "") {
+            var b = parseExcelBool(activeRaw);
+            if (b === null) errors.push("Cột Đang bán chưa đúng, ghi Có / Không.");
+            else isActive = b;
+          }
+          var sortRaw = excelCellText(cell(row, "Thứ tự hiển thị"));
+          var sortOrder = sortRaw === "" ? 0 : parseInt(sortRaw, 10);
+          if (isNaN(sortOrder)) sortOrder = 0;
+          var weightRaw = excelCellText(cell(row, "Cân nặng (g)"));
+          var weight = null;
+          if (weightRaw !== "") {
+            var wNum = Number(weightRaw.replace(/[^\d.-]/g, ""));
+            if (!isFinite(wNum) || wNum < 0 || Math.floor(wNum) !== wNum) errors.push("Cân nặng (g) phải là số nguyên từ 0 trở lên hoặc để trống.");
+            else weight = wNum;
+          }
+          var sku = excelCellText(cell(row, "SKU")) || null;
+          var imageUrl = excelCellText(cell(row, "Ảnh (link)"));
+          var shortDesc = excelCellText(cell(row, "Mô tả ngắn"));
+          var colorsText = excelCellText(cell(row, "Màu sắc"));
+          var shadesText = colorsText ? colorsText.split(",").map(function (s) { return s.trim(); }).filter(Boolean).join("\n") : "";
+          var payload = null;
+          if (!errors.length) {
+            var details = {};
+            if (shortDesc) details.short_desc = shortDesc;
+            details.images = imageUrl ? [{ url: imageUrl, shade: "", shade_code: "" }] : [];
+            payload = {
+              slug: slug,
+              name: name,
+              brand: excelCellText(cell(row, "Thương hiệu")) || null,
+              category: excelCellText(cell(row, "Danh mục")) || null,
+              price_vnd: price,
+              description: excelCellText(cell(row, "Mô tả")) || null,
+              shades: linesToShades(shadesText),
+              details: details,
+              image_url: imageUrl || null,
+              stock_status: stock,
+              is_active: isActive,
+              sort_order: sortOrder,
+              sku: sku,
+              weight_grams: weight,
+              created_by: currentUser ? currentUser.id : null
+            };
+          }
+          excelImportRows.push({ rowNum: i + 1, name: name, slug: slug, price: isNaN(price) ? null : price, errors: errors, payload: payload });
+        }
+        renderExcelImportPreview();
+        $("excelImportOverlay").hidden = false;
+      }
+
+      function renderExcelImportPreview() {
+        var okCount = excelImportRows.filter(function (r) { return !!r.payload; }).length;
+        var errCount = excelImportRows.length - okCount;
+        $("excelImportSummary").textContent = excelImportRows.length
+          ? ("File có " + excelImportRows.length + " dòng sản phẩm: " + okCount + " dòng đạt, " + errCount + " dòng lỗi. Chỉ các dòng đạt mới được lưu khi bấm \"Lưu các dòng đạt\", các dòng lỗi sẽ bỏ qua.")
+          : "File không có dòng sản phẩm nào (chỉ có hàng tiêu đề hoặc toàn dòng trống).";
+        var html = "";
+        if (excelImportRows.length) {
+          html = '<table class="xl-table"><colgroup><col style="width:9%" /><col style="width:20%" /><col style="width:29%" /><col style="width:15%" /><col style="width:27%" /></colgroup>'
+            + "<thead><tr><th>Dòng</th><th>Slug</th><th>Tên sản phẩm</th><th>Giá</th><th>Trạng thái</th></tr></thead><tbody>";
+          excelImportRows.forEach(function (r) {
+            html += "<tr><td>" + r.rowNum + "</td>"
+              + "<td>" + esc(r.slug || "-") + "</td>"
+              + "<td>" + esc(r.name || "-") + "</td>"
+              + '<td class="xl-num">' + (r.price != null ? esc(fmtVND(r.price)) : "-") + "</td>"
+              + "<td>" + (r.payload
+                ? '<span class="badge badge-ok">Đạt</span>'
+                : '<span class="badge badge-out">Lỗi</span><span class="xl-err-text">' + esc(r.errors.join(" ")) + "</span>")
+              + "</td></tr>";
+          });
+          html += "</tbody></table>";
+        }
+        $("excelImportTableWrap").innerHTML = html;
+        $("excelImportConfirm").disabled = okCount === 0;
+        $("excelImportConfirm").textContent = "Lưu các dòng đạt";
+      }
+
+      function closeExcelImport() { $("excelImportOverlay").hidden = true; }
+      $("excelImportClose").addEventListener("click", closeExcelImport);
+      $("excelImportCancel").addEventListener("click", closeExcelImport);
+      $("excelImportOverlay").addEventListener("click", function (e) { if (e.target === this) closeExcelImport(); });
+      $("excelImportConfirm").addEventListener("click", function () {
+        var validRows = excelImportRows.filter(function (r) { return !!r.payload; });
+        var errCount = excelImportRows.length - validRows.length;
+        if (!validRows.length) return;
+        var btn = this;
+        btn.disabled = true; btn.textContent = "Đang lưu...";
+        showMsg($("excelImportError"), ""); showMsg($("excelImportOk"), "");
+        var saved = 0;
+        var saveFails = [];
+        var chain = Promise.resolve();
+        validRows.forEach(function (r) {
+          chain = chain.then(function () {
+            return restInsertProduct(r.payload).then(function () { saved++; }).catch(function (err) {
+              saveFails.push("Dòng " + r.rowNum + " (" + (r.slug || r.name || "") + "): " + friendlyError(err, "lưu chưa thành công."));
+            });
+          });
+        });
+        chain.then(function () {
+          var msg = "Đã lưu " + saved + " sản phẩm mới.";
+          if (errCount) msg += " Bỏ qua " + errCount + " dòng lỗi.";
+          if (saveFails.length) msg += " Có " + saveFails.length + " dòng đạt nhưng lưu chưa thành công.";
+          showMsg($("excelImportOk"), msg);
+          if (saveFails.length) showMsg($("excelImportError"), saveFails.join(" "));
+          btn.textContent = "Đã lưu xong";
+          toast(msg);
+          if (saved) loadProducts();
         });
       });
 
