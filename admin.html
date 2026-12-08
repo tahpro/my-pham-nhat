@@ -180,6 +180,9 @@
       input:focus, select:focus, textarea:focus { outline: 2px solid var(--pink); outline-offset: 1px; border-color: transparent; }
       input[readonly] { background: var(--pink-bg); color: var(--ink-soft); cursor: not-allowed; border-style: dashed; }
       input[readonly]:focus { outline: none; border-color: var(--line); }
+      .slug-error { display: block; font-size: .85rem; font-weight: 700; color: var(--danger); margin-top: 5px; line-height: 1.45; }
+      input.slug-invalid { border-color: var(--danger); }
+      input.slug-invalid:focus { outline: 2px solid var(--danger); outline-offset: 1px; border-color: var(--danger); }
       .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
       .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 14px; }
       @media (max-width: 640px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
@@ -980,6 +983,7 @@
               <span>Slug *</span>
               <input type="text" id="fSlug" required placeholder="Ví dụ: son-kate-lip-monster" />
               <span class="hint" id="fSlugHint">*Từ khóa định danh của sản phẩm, dùng để liên kết trang chi tiết, giỏ hàng, video và combo. Viết thường, không dấu, không khoảng trắng, ví dụ: kate. Không đổi slug sau khi đã tạo sản phẩm.</span>
+              <span class="slug-error" id="fSlugError" role="alert" hidden></span>
             </label>
             <label class="field">
               <span>Thứ tự hiển thị</span>
@@ -3779,6 +3783,24 @@
         return chain.then(function(){ return results.filter(function(r){ return r && r.url; }); });
       }
 
+      // Định dạng slug hợp lệ: chỉ chữ thường không dấu, số và gạch ngang,
+      // không khoảng trắng, không viết hoa, không gạch ngang ở đầu/cuối,
+      // không 2 gạch ngang liền nhau. Ví dụ đúng: kate, cream-check, pearl-type.
+      var SLUG_FORMAT_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+      var SLUG_FORMAT_MSG = "Slug chỉ gồm chữ thường không dấu, số và gạch ngang, không khoảng trắng, không viết hoa. Ví dụ: kate.";
+      function showSlugError(msg) {
+        var errEl = $("fSlugError");
+        if (errEl) { errEl.textContent = msg; errEl.hidden = false; }
+        var inp = $("fSlug");
+        if (inp) { inp.classList.add("slug-invalid"); inp.setAttribute("aria-invalid", "true"); }
+      }
+      function clearSlugError() {
+        var errEl = $("fSlugError");
+        if (errEl) { errEl.textContent = ""; errEl.hidden = true; }
+        var inp = $("fSlug");
+        if (inp) { inp.classList.remove("slug-invalid"); inp.removeAttribute("aria-invalid"); }
+      }
+
       function openProductForm(p) {
         editingId = p ? p.id : null;
         editingProduct = p || null;
@@ -3789,6 +3811,7 @@
         $("formTitle").textContent = p ? "Sửa sản phẩm" : "Thêm sản phẩm";
         $("fName").value = p ? (p.name || "") : "";
         $("fSlug").value = p ? (p.slug || "") : "";
+        clearSlugError();
         // Khoá ô Slug khi đang sửa sản phẩm đã tạo: slug là khoá liên kết
         // tới video, combo, khuyến mãi và giỏ hàng nên không cho đổi.
         // Khi thêm mới thì ô vẫn nhập được và tự sinh từ tên như cũ.
@@ -3869,6 +3892,15 @@
       $("fName").addEventListener("blur", function () {
         if (editingId || $("fSlug").value.trim()) return;
         $("fSlug").value = this.value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+        // Slug tự sinh luôn đúng định dạng nên xoá lỗi slug nếu đang hiện.
+        if (SLUG_FORMAT_RE.test($("fSlug").value.trim())) clearSlugError();
+      });
+      // Lỗi slug không tự biến mất khi đang gõ: chỉ hết khi slug đã sửa đúng
+      // định dạng; còn sai thì giữ nguyên thông báo và viền đỏ.
+      $("fSlug").addEventListener("input", function () {
+        var errEl = $("fSlugError");
+        if (!errEl || errEl.hidden) return;
+        if (SLUG_FORMAT_RE.test(this.value.trim())) clearSlugError();
       });
 
       function uploadPendingImage(slug) {
@@ -3891,7 +3923,22 @@
         var slug = (editingId && editingProduct && editingProduct.slug) ? String(editingProduct.slug).trim() : $("fSlug").value.trim();
         var priceRaw = $("fPrice").value.trim();
         if (!name) { showMsg($("formError"), "Chưa nhập tên sản phẩm."); return; }
-        if (!slug) { showMsg($("formError"), "Chưa nhập slug."); return; }
+        if (!slug) {
+          showMsg($("formError"), "Chưa nhập slug.");
+          showSlugError("Chưa nhập slug.");
+          $("fSlug").focus();
+          return;
+        }
+        // Chặn lưu khi slug sai định dạng: lỗi hiện rõ ngay dưới ô Slug,
+        // ô Slug tô viền đỏ, form giữ nguyên dữ liệu đã nhập và con trỏ
+        // quay về ô Slug để sửa lại rồi bấm lưu tiếp.
+        if (!SLUG_FORMAT_RE.test(slug)) {
+          showMsg($("formError"), SLUG_FORMAT_MSG);
+          showSlugError(SLUG_FORMAT_MSG);
+          $("fSlug").focus();
+          return;
+        }
+        clearSlugError();
         var price = parseInt(priceRaw, 10);
         if (priceRaw === "" || isNaN(price) || price < 0) { showMsg($("formError"), "Giá VND phải là số nguyên từ 0 trở lên."); return; }
         var origPriceRaw = $("fOriginalPrice").value.trim();
