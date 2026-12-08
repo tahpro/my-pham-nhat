@@ -1240,6 +1240,17 @@
             <span class="hint">Tự động chạy khi dán link. Nếu không lấy được, bạn vẫn nhập tiêu đề và tải ảnh bìa lên tay như cũ.</span>
           </div>
           <label class="field">
+            <span>Link Facebook Reels (không bắt buộc)</span>
+            <input type="text" id="vFacebookUrl" inputmode="url" placeholder="https://www.facebook.com/reel/1234567890123456" />
+            <span class="hint">Nguồn dự phòng khi TikTok lỗi. Facebook không cho lấy tự động tiêu đề và ảnh bìa, nên vẫn nhập tiêu đề tay và tải ảnh bìa lên tay như bình thường.</span>
+          </label>
+          <label class="field">
+            <span>Link YouTube Shorts (không bắt buộc)</span>
+            <input type="text" id="vYoutubeUrl" inputmode="url" placeholder="https://www.youtube.com/shorts/abcdefghijk" />
+            <span class="hint">Nguồn dự phòng khi TikTok lỗi. Khi dán link, trang sẽ tự lấy tiêu đề và ảnh bìa của video Shorts nếu các ô đó còn trống.</span>
+          </label>
+          <div class="msg msg-warn" id="vYtFetchStatus" role="status" hidden></div>
+          <label class="field">
             <span>Tiêu đề video *</span>
             <input type="text" id="vTitle" required placeholder="Ví dụ: Review son KATE Lip Monster lên màu thật" />
           </label>
@@ -1623,6 +1634,9 @@
       var lastTikwmUrl = "";          // link TikTok đã tự lấy bìa/tiêu đề gần nhất (tránh gọi lại)
       var tikwmFetching = false;      // đang gọi tikwm hay không
       var tikwmDebounceTimer = null;  // hẹn giờ debounce khi dán/gõ link video
+      var lastYoutubeUrl = "";        // link YouTube Shorts đã tự lấy bìa/tiêu đề gần nhất (tránh gọi lại)
+      var ytFetching = false;         // đang gọi oEmbed YouTube hay không
+      var ytDebounceTimer = null;     // hẹn giờ debounce khi dán/gõ link YouTube
       var combos = [];
       var editingComboId = null;
       var pendingComboDelete = null;
@@ -1995,8 +2009,10 @@
       function restInsertShowcaseSettings(value) {
         return sbFetch("/rest/v1/shop_settings", { method: "POST", json: { key: "showcase_mode", value: value }, headers: { "Prefer": "return=representation" } });
       }
-      /* Bảng shop_videos: id, title, tiktok_url, video_id, product_slug,
-         cover_url, sort_order, is_active, created_at.
+      /* Bảng shop_videos: id, title, tiktok_url, video_id, facebook_url,
+         youtube_url, product_slug, cover_url, sort_order, is_active,
+         created_at. facebook_url / youtube_url là 2 nguồn dự phòng,
+         để trống (null) thì video chạy như cũ chỉ với TikTok.
          Đọc bằng select=* để trang vẫn hiện đúng nếu bảng có thêm cột. */
       function restGetVideos() {
         return sbFetch("/rest/v1/shop_videos?select=*&order=sort_order.asc");
@@ -3962,6 +3978,17 @@
         var m = String(url || "").match(/\/video\/(\d+)/);
         return m ? m[1] : null;
       }
+      /* Link YouTube Shorts nhận 2 dạng: youtube.com/shorts/<mã> và
+         youtu.be/<mã>. Link Facebook Reels nhận dạng
+         facebook.com/reel/<mã số>. Cả 2 đều không bắt buộc. */
+      function extractYoutubeVideoId(url) {
+        var s = String(url || "");
+        var m = s.match(/youtube\.com\/shorts\/([A-Za-z0-9_-]+)/i) || s.match(/youtu\.be\/([A-Za-z0-9_-]+)/i);
+        return m ? m[1] : null;
+      }
+      function isValidFacebookReelUrl(url) {
+        return /facebook\.com\/reel\/\d+/i.test(String(url || ""));
+      }
       function vUrl(v) { return v.tiktok_url || v.video_url || v.url || ""; }
       function vId(v) { return v.video_id || v.tiktok_id || extractTikTokVideoId(vUrl(v)) || ""; }
       function vCover(v) { return v.cover_url || ""; }
@@ -4255,12 +4282,24 @@
         el.className = "msg " + (kind === "ok" ? "msg-ok" : kind === "error" ? "msg-error" : "msg-warn");
         el.hidden = false;
       }
+      function showYoutubeFetchStatus(text, kind) {
+        var el = $("vYtFetchStatus");
+        if (!el) return;
+        if (!text) { el.textContent = ""; el.hidden = true; return; }
+        el.textContent = text;
+        el.className = "msg " + (kind === "ok" ? "msg-ok" : kind === "error" ? "msg-error" : "msg-warn");
+        el.hidden = false;
+      }
       function openVideoForm(v) {
         editingVideoId = v ? v.id : null;
         pendingCoverFile = null;
         if (tikwmDebounceTimer) { clearTimeout(tikwmDebounceTimer); tikwmDebounceTimer = null; }
         tikwmFetching = false;
         lastTikwmUrl = v ? vUrl(v) : "";
+        if (ytDebounceTimer) { clearTimeout(ytDebounceTimer); ytDebounceTimer = null; }
+        ytFetching = false;
+        lastYoutubeUrl = v ? (v.youtube_url || "") : "";
+        showYoutubeFetchStatus("");
         var fetchBtn0 = $("vFetchBtn");
         if (fetchBtn0) { fetchBtn0.disabled = false; fetchBtn0.textContent = "Tự lấy ảnh bìa & tiêu đề"; }
         showVideoFetchStatus("");
@@ -4268,6 +4307,8 @@
         showMsg($("videoFormError"), "");
         $("videoFormTitle").textContent = v ? "Sửa video" : "Thêm video";
         $("vTiktokUrl").value = v ? vUrl(v) : "";
+        $("vFacebookUrl").value = v ? (v.facebook_url || "") : "";
+        $("vYoutubeUrl").value = v ? (v.youtube_url || "") : "";
         $("vTitle").value = v ? (v.title || "") : "";
         buildVideoProductOptions(v ? (v.product_slug || "") : "");
         buildVideoFolderOptions(v ? videoFolderId(v) : null);
@@ -4310,16 +4351,20 @@
         if (!cur) return true;
         if (/https?:\/\//i.test(cur)) return true;
         if (/tiktok\.com/i.test(cur)) return true;
+        if (/youtube\.com|youtu\.be/i.test(cur)) return true;
         if (cur === $("vTiktokUrl").value.trim()) return true;
+        var ytEl = $("vYoutubeUrl");
+        if (ytEl && cur === ytEl.value.trim()) return true;
         return false;
       }
-      function uploadFetchedCoverBlob(blob, videoIdForName) {
+      function uploadFetchedCoverBlob(blob, videoIdForName, sourceTag) {
+        var tag = sourceTag || "tikwm";
         var type = (blob && blob.type) || "image/jpeg";
         var ext = ".jpg";
         if (/png/i.test(type)) ext = ".png";
         else if (/webp/i.test(type)) ext = ".webp";
         else if (/gif/i.test(type)) ext = ".gif";
-        var fileName = "tikwm-cover" + ext;
+        var fileName = tag + "-cover" + ext;
         var file;
         try {
           file = new File([blob], fileName, { type: type });
@@ -4327,7 +4372,7 @@
           file = blob;
         }
         var safeId = String(videoIdForName || Date.now()).replace(/[^a-zA-Z0-9_-]+/g, "-");
-        var path = "video-covers/" + Date.now() + "-tikwm-" + safeId + ext;
+        var path = "video-covers/" + Date.now() + "-" + tag + "-" + safeId + ext;
         return storageUploadImage(path, file).then(function () {
           return storagePublicUrl(path);
         });
@@ -4418,6 +4463,86 @@
         fetchTikwmInfo($("vTiktokUrl").value, true);
       });
 
+      /* ---------- Tự lấy ảnh bìa & tiêu đề từ YouTube Shorts qua oEmbed ----------
+         Chỉ điền khi ô tiêu đề / ảnh bìa còn trống, không ghi đè nội
+         dung đã có (kể cả ảnh bìa đã lấy từ TikTok). Facebook Reels
+         không có cách lấy tự động tương tự nên giữ nhập tay. */
+      function fetchYoutubeInfo(rawUrl, isManual) {
+        var url = String(rawUrl || "").trim();
+        if (!url) {
+          if (isManual) showYoutubeFetchStatus("Chưa dán link YouTube Shorts nên chưa lấy được ảnh bìa và tiêu đề.", "warn");
+          return;
+        }
+        var ytId = extractYoutubeVideoId(url);
+        if (!ytId) {
+          if (isManual) showYoutubeFetchStatus("Link chưa đúng dạng YouTube Shorts (youtube.com/shorts/... hoặc youtu.be/...), nên chưa lấy được thông tin tự động. Bạn vẫn nhập tiêu đề và tải ảnh bìa lên tay như cũ.", "warn");
+          return;
+        }
+        if (ytFetching) return;
+        if (!isManual && url === lastYoutubeUrl) return;
+        ytFetching = true;
+        showYoutubeFetchStatus("Đang lấy ảnh bìa và tiêu đề từ YouTube, bạn đợi một chút nhé...", "warn");
+        var apiUrl = "https://www.youtube.com/oembed?url=" + encodeURIComponent(url) + "&format=json";
+        fetchWithTimeout(apiUrl, 12000).then(function (res) {
+          if (!res.ok) throw new Error("oembed " + res.status);
+          return res.json();
+        }).then(function (json) {
+          if (!json) throw new Error("oembed empty");
+          var fetchedTitle = json.title ? String(json.title).trim() : "";
+          var thumbUrl = json.thumbnail_url ? String(json.thumbnail_url).trim() : "";
+          if (!fetchedTitle && !thumbUrl) throw new Error("oembed empty");
+          lastYoutubeUrl = url;
+          var filledTitle = false;
+          if (fetchedTitle && shouldAutoFillVideoTitle()) {
+            $("vTitle").value = fetchedTitle;
+            filledTitle = true;
+          }
+          var coverEmpty = !$("vCoverUrl").value.trim() && !pendingCoverFile;
+          if (!thumbUrl || !coverEmpty) {
+            var note = filledTitle ? "Đã lấy được tiêu đề của video Shorts và điền sẵn vào ô tiêu đề. " : "";
+            if (thumbUrl && !coverEmpty) note += "Ảnh bìa đã có sẵn nên giữ nguyên.";
+            else if (!thumbUrl) note += "Video này chưa lấy được ảnh bìa, bạn tải ảnh bìa lên tay nếu cần nhé.";
+            showYoutubeFetchStatus(note || "Đã lấy được thông tin video Shorts.", "ok");
+            return null;
+          }
+          // Hiện xem trước ngay bằng ảnh bìa từ YouTube trong lúc tải về kho shop
+          setCoverPreview(thumbUrl);
+          return fetchWithTimeout(thumbUrl, 12000).then(function (res2) {
+            if (!res2.ok) throw new Error("thumb " + res2.status);
+            return res2.blob();
+          }).then(function (blob) {
+            if (!blob || !blob.size) throw new Error("thumb empty");
+            return uploadFetchedCoverBlob(blob, ytId, "youtube");
+          }).then(function (publicUrl) {
+            $("vCoverUrl").value = publicUrl;
+            setCoverPreview(publicUrl);
+            showYoutubeFetchStatus((filledTitle ? "Đã lấy được tiêu đề và điền sẵn vào ô tiêu đề. " : "") + "Đã lấy được ảnh bìa, tải về kho ảnh của shop và hiện xem trước ở mục Ảnh bìa bên dưới. Bạn kiểm tra rồi bấm Lưu video nhé.", "ok");
+          }).catch(function () {
+            // Không tải/lưu được ảnh bìa về kho shop: giữ link ảnh bìa
+            // gốc làm xem trước và điền vào ô cover_url như với TikTok.
+            $("vCoverUrl").value = thumbUrl;
+            setCoverPreview(thumbUrl);
+            showYoutubeFetchStatus((filledTitle ? "Đã lấy được tiêu đề và điền sẵn vào ô tiêu đề. " : "") + "Đã lấy được ảnh bìa nhưng chưa lưu được vào kho ảnh của shop, đang dùng link ảnh bìa gốc để xem trước. Nếu muốn chắc chắn không hết hạn, bạn tải ảnh bìa lên tay trước khi lưu nhé.", "warn");
+          });
+        }).catch(function () {
+          showYoutubeFetchStatus("Chưa lấy được ảnh bìa và tiêu đề từ YouTube (video có thể đã bị ẩn, xoá hoặc mạng đang chậm). Bạn vẫn nhập tiêu đề và tải ảnh bìa lên tay như cũ nhé.", "warn");
+        }).finally(function () {
+          ytFetching = false;
+        });
+      }
+      function scheduleYoutubeFetch() {
+        if (ytDebounceTimer) clearTimeout(ytDebounceTimer);
+        ytDebounceTimer = setTimeout(function () {
+          ytDebounceTimer = null;
+          fetchYoutubeInfo($("vYoutubeUrl").value, false);
+        }, 800);
+      }
+      $("vYoutubeUrl").addEventListener("paste", function () {
+        setTimeout(function () { fetchYoutubeInfo($("vYoutubeUrl").value, false); }, 60);
+      });
+      $("vYoutubeUrl").addEventListener("input", scheduleYoutubeFetch);
+      $("vYoutubeUrl").addEventListener("change", function () { fetchYoutubeInfo(this.value, false); });
+
       function uploadPendingCover() {
         if (!pendingCoverFile) return Promise.resolve($("vCoverUrl").value.trim() || null);
         var safeName = pendingCoverFile.name.replace(/[^a-zA-Z0-9._-]+/g, "-");
@@ -4439,6 +4564,16 @@
           return;
         }
         if (!title) { showMsg($("videoFormError"), "Chưa nhập tiêu đề video."); return; }
+        var facebookUrl = $("vFacebookUrl").value.trim();
+        var youtubeUrl = $("vYoutubeUrl").value.trim();
+        if (facebookUrl && !isValidFacebookReelUrl(facebookUrl)) {
+          showMsg($("videoFormError"), "Link Facebook Reels chưa đúng dạng (facebook.com/reel/<mã số>). Hãy mở đúng video Reels trên Facebook, sao chép liên kết đầy đủ và dán lại, hoặc để trống ô này.");
+          return;
+        }
+        if (youtubeUrl && !extractYoutubeVideoId(youtubeUrl)) {
+          showMsg($("videoFormError"), "Link YouTube Shorts chưa đúng dạng (youtube.com/shorts/<mã> hoặc youtu.be/<mã>). Hãy mở đúng video Shorts, sao chép liên kết và dán lại, hoặc để trống ô này.");
+          return;
+        }
         var btn = $("saveVideoBtn");
         btn.disabled = true; btn.textContent = "Đang lưu...";
         uploadPendingCover().then(function (coverUrl) {
@@ -4446,6 +4581,8 @@
             title: title,
             tiktok_url: tiktokUrl,
             video_id: String(videoId),
+            facebook_url: facebookUrl || null,
+            youtube_url: youtubeUrl || null,
             product_slug: $("vProductSlug").value || null,
             folder_id: (function () { var fv = $("vFolderId").value; if (!fv) return null; return /^\d+$/.test(fv) ? parseInt(fv, 10) : fv; })(),
             play_mode: $("vPlayMode").value === "priority" ? "priority" : "random",

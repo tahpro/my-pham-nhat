@@ -3815,6 +3815,59 @@
         if (v.video_id) return String(v.video_id);
         return extractTtId(v.tiktok_url);
       }
+      /* ---------- Nguon phat du phong: Facebook Reels + YouTube Shorts ----------
+         Moi video trong bang shop_videos co the mang them cot
+         facebook_url (link Reel) va youtube_url (link Shorts) ngoai
+         tiktok_url da co. Thu tu thu khi phat: TikTok truoc, khong tai
+         duoc thi Facebook Reels, roi YouTube Shorts; het nguon moi
+         hien nut xem tren nen tang nhu trang thai du phong cu. */
+      function getFacebookUrl(v) {
+        return (v && v.facebook_url) ? String(v.facebook_url).trim() : "";
+      }
+      function extractYtId(url) {
+        if (!url) return "";
+        var s = String(url);
+        var m = s.match(/\/shorts\/([A-Za-z0-9_-]{6,})/);
+        if (m) return m[1];
+        m = s.match(/youtu\.be\/([A-Za-z0-9_-]{6,})/);
+        if (m) return m[1];
+        m = s.match(/[?&]v=([A-Za-z0-9_-]{6,})/);
+        if (m) return m[1];
+        m = s.match(/\/embed\/([A-Za-z0-9_-]{6,})/);
+        if (m) return m[1];
+        return "";
+      }
+      function getYoutubeId(v) {
+        return (v && v.youtube_url) ? extractYtId(v.youtube_url) : "";
+      }
+      function fbPlayerUrl(url) {
+        return "https://www.facebook.com/plugins/video.php?href=" + encodeURIComponent(String(url)) + "&show_text=false&autoplay=true";
+      }
+      function ytPlayerUrl(id) {
+        return "https://www.youtube.com/embed/" + id + "?autoplay=1&playsinline=1&rel=0";
+      }
+      function buildVideoSources(v) {
+        var out = [];
+        var tid = getVideoId(v);
+        if (tid) out.push({ type: "tiktok", src: ttPlayerUrl(tid), url: (v && v.tiktok_url) ? String(v.tiktok_url) : "" });
+        var fb = getFacebookUrl(v);
+        if (fb) out.push({ type: "facebook", src: fbPlayerUrl(fb), url: fb });
+        var yid = getYoutubeId(v);
+        if (yid) out.push({ type: "youtube", src: ytPlayerUrl(yid), url: (v && v.youtube_url) ? String(v.youtube_url) : "" });
+        return out;
+      }
+      function videoFallbackTarget(v) {
+        var sources = buildVideoSources(v);
+        if (!sources.length) return { url: (v && v.tiktok_url) ? String(v.tiktok_url) : "#", label: "Xem trên TikTok" };
+        var s = sources[0];
+        if (s.type === "facebook") return { url: s.url || "#", label: "Xem trên Facebook" };
+        if (s.type === "youtube") return { url: s.url || "#", label: "Xem trên YouTube" };
+        return { url: s.url || ((v && v.tiktok_url) ? String(v.tiktok_url) : "#"), label: "Xem trên TikTok" };
+      }
+      window.buildVideoSources = buildVideoSources;
+      window.videoFallbackTarget = videoFallbackTarget;
+      window.getFacebookUrl = getFacebookUrl;
+      window.getYoutubeId = getYoutubeId;
       /* Tieu de hien trong o video: KHONG bao gio hien link TikTok dang chu.
          Tieu de trong co dang link (admin dan nham link vao o tieu de) thi
          coi nhu khong co tieu de va hien chu chung "Video review". */
@@ -3939,22 +3992,23 @@
         fb.className = "gal-fallback";
         var a = document.createElement("a");
         a.className = "btn btn-pink btn-sm";
-        a.textContent = "Xem trên TikTok";
-        a.href = (v && v.tiktok_url) ? v.tiktok_url : "#";
+        var tgt = videoFallbackTarget(v);
+        a.textContent = tgt.label;
+        a.href = tgt.url;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
         fb.appendChild(a);
         slide.appendChild(fb);
       }
-      function startGalVideo(slide) {
-        if (!slide || slide.classList.contains("playing")) return;
-        var v = slide._video;
-        var vid = getVideoId(v);
-        if (!vid) { showGalFallback(slide, v); return; }
-        teardownGalleryVideo();
-        slide.classList.add("playing");
+      function tryGalVideoSource(slide, v, sources, idx) {
+        if (!slide.classList.contains("playing")) return;
+        if (idx >= sources.length) {
+          slide.classList.remove("playing");
+          showGalFallback(slide, v);
+          return;
+        }
         var iframe = document.createElement("iframe");
-        iframe.src = ttPlayerUrl(vid);
+        iframe.src = sources[idx].src;
         iframe.title = displayVideoTitle(v);
         iframe.setAttribute("allow", "autoplay; encrypted-media; fullscreen");
         iframe.setAttribute("allowfullscreen", "");
@@ -3963,14 +4017,22 @@
         iframe.addEventListener("load", function () { loaded = true; clearGalVideoTimer(); });
         slide.appendChild(iframe);
         clearGalVideoTimer();
-        stopGalleryAutoplay();
         galState.videoTimer = setTimeout(function () {
           if (!loaded && slide.classList.contains("playing")) {
-            slide.classList.remove("playing");
             if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
-            showGalFallback(slide, v);
+            tryGalVideoSource(slide, v, sources, idx + 1);
           }
         }, 8000);
+      }
+      function startGalVideo(slide) {
+        if (!slide || slide.classList.contains("playing")) return;
+        var v = slide._video;
+        var sources = buildVideoSources(v);
+        if (!sources.length) { showGalFallback(slide, v); return; }
+        teardownGalleryVideo();
+        slide.classList.add("playing");
+        stopGalleryAutoplay();
+        tryGalVideoSource(slide, v, sources, 0);
       }
       function updateGalNav() {
         var track = document.getElementById("galTrack");
@@ -9773,9 +9835,15 @@
         loadPromoSetting();
       }
 
-      /* ---------- VIDEO REVIEW TIKTOK (bang shop_videos, fetch truc tiep) ----------
-         - GET rest/v1/shop_videos?is_active=eq.true&order=sort_order,
-           cot id, tiktok_url, video_id, title, cover_url, product_slug.
+      /* ---------- VIDEO REVIEW (bang shop_videos, fetch truc tiep) ----------
+         - GET rest/v1/shop_videos?is_active=eq.true&order=sort_order
+           bang select=* nen cac cot tiktok_url, video_id, facebook_url,
+           youtube_url, title, cover_url, product_slug tu ve theo.
+         - Phat theo thu tu TikTok -> Facebook Reels -> YouTube Shorts:
+           nguon nao khong tai duoc trong 8 giay (co che hen gio cu)
+           thi tu chuyen sang nguon tiep theo, het nguon moi hien
+           nut xem tren nen tang nhu trang thai du phong cu. Video chi
+           co link TikTok thi chay dung nhu truoc.
          - Dai video o trang chinh hien moi video 1 o 9:16 lam anh
            bia / nut mo: tren man hinh lon cac o xep thanh luoi ngang
            tu chia deu het chieu rong khung trang, tren dien thoai
@@ -9899,10 +9967,20 @@
         if (ttTimer) { clearTimeout(ttTimer); ttTimer = null; }
       }
       function makeTtIframe(v) {
+        var sources = ttVideoSources(v);
+        if (!sources.length) return null;
+        return makeTtIframeForSource(v, sources[0]);
+      }
+      function ttVideoSources(v) {
+        if (typeof buildVideoSources === "function") return buildVideoSources(v);
+        if (typeof window.buildVideoSources === "function") return window.buildVideoSources(v);
         var vid = (typeof getVideoId === "function") ? getVideoId(v) : "";
-        if (!vid) return null;
+        return vid ? [{ type: "tiktok", src: ttPlayerUrl(vid), url: (v && v.tiktok_url) ? String(v.tiktok_url) : "" }] : [];
+      }
+      function makeTtIframeForSource(v, source) {
+        if (!source || !source.src) return null;
         var iframe = document.createElement("iframe");
-        iframe.src = ttPlayerUrl(vid);
+        iframe.src = source.src;
         iframe.title = ttDisplayTitle(v);
         iframe.setAttribute("allow", "autoplay; encrypted-media; fullscreen");
         iframe.setAttribute("allowfullscreen", "");
@@ -9984,8 +10062,10 @@
         fb.className = "tt-fallback";
         var a = document.createElement("a");
         a.className = "btn btn-pink btn-sm";
-        a.textContent = "Xem trên TikTok";
-        a.href = (v && v.tiktok_url) ? v.tiktok_url : "#";
+        var tgt = (typeof videoFallbackTarget === "function") ? videoFallbackTarget(v)
+          : ((typeof window.videoFallbackTarget === "function") ? window.videoFallbackTarget(v) : { url: (v && v.tiktok_url) ? v.tiktok_url : "#", label: "Xem trên TikTok" });
+        a.textContent = tgt.label;
+        a.href = tgt.url;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
         fb.appendChild(a);
@@ -9995,21 +10075,43 @@
         var nav = elById("ttvNav");
         if (nav) nav.hidden = activeList().length < 2;
       }
+      function tryTtvSource(v, sources, sIdx, idx) {
+        var stage = ttvStageEl();
+        if (!stage || ttActive !== idx) return;
+        if (sIdx >= sources.length) {
+          clearTtvPlayback();
+          showTtvFallback(v);
+          return;
+        }
+        stage.querySelectorAll("iframe").forEach(function (f) { f.parentNode.removeChild(f); });
+        var iframe = makeTtIframeForSource(v, sources[sIdx]);
+        if (!iframe) { tryTtvSource(v, sources, sIdx + 1, idx); return; }
+        var loaded = false;
+        iframe.addEventListener("load", function () { loaded = true; clearTtTimer(); });
+        // Chen iframe truoc lop vuot (neu co) de lop vuot van nam tren
+        // than video nhu cu; chua co lop vuot thi cu them vao stage.
+        var touchEl = stage.querySelector(".ttv-touch");
+        if (touchEl) stage.insertBefore(iframe, touchEl);
+        else stage.appendChild(iframe);
+        clearTtTimer();
+        ttTimer = setTimeout(function () {
+          if (!loaded && ttActive === idx) {
+            tryTtvSource(v, sources, sIdx + 1, idx);
+          }
+        }, 8000);
+      }
       function playTtvCurrent() {
         var v = activeList()[ttIndex];
         var stage = ttvStageEl();
         if (!v || !stage || ttActive === ttIndex) return;
         clearTtvPlayback();
-        var iframe = makeTtIframe(v);
-        if (!iframe) { showTtvFallback(v); return; }
+        var sources = ttVideoSources(v);
+        if (!sources.length) { showTtvFallback(v); return; }
         var idx = ttIndex;
-        var loaded = false;
-        iframe.addEventListener("load", function () { loaded = true; clearTtTimer(); });
-        stage.appendChild(iframe);
         // Lop bat thao tac vuot nam tren iframe nhung chi phu phan
         // than video phia tren (CSS .ttv-touch chua lai dai duoi cho
         // thanh dieu khien cua trinh phat): vuot tren than video dang
-        // phat van chuyen video duoc (iframe TikTok khac nguon khong
+        // phat van chuyen video duoc (iframe khac nguon khong
         // truyen thao tac cham ve trang), con bam vao thanh tua / nut
         // am thanh phia duoi thi di thang vao iframe.
         var touch = document.createElement("div");
@@ -10019,12 +10121,7 @@
         var cell = stage.closest(".tt-cell");
         if (cell) cell.classList.add("playing");
         ttActive = idx;
-        ttTimer = setTimeout(function () {
-          if (!loaded && ttActive === idx) {
-            clearTtvPlayback();
-            showTtvFallback(v);
-          }
-        }, 8000);
+        tryTtvSource(v, sources, 0, idx);
       }
       function renderTtvCurrent() {
         var host = elById("ttvStageHost");
@@ -10151,7 +10248,7 @@
         if (!rows || !rows.length) return;
         var list = [];
         rows.forEach(function (v) {
-          if (v && (v.tiktok_url || v.video_id)) list.push(v);
+          if (v && (v.tiktok_url || v.video_id || v.facebook_url || v.youtube_url)) list.push(v);
         });
         if (!list.length) return;
         ttVideos = list;
@@ -10183,20 +10280,26 @@
       }
       function loadShopVideos(isRetry) {
         var base = SUPABASE_URL + "/rest/v1/shop_videos?is_active=eq.true&order=sort_order";
-        // Lan 1 doc ca cot folder_id + play_mode (phuc vu vong phat
-        // Uu tien trong trinh xem). Neu lan doc nay loi tam thoi thi
-        // thu lai 1 lan truoc khi lui ve danh sach cot cu, vi ban cot
-        // cu khong co play_mode nen video Uu tien khong phat truoc.
-        // Chi khi thu lai van loi moi dung danh sach cot cu de dai
-        // video va trinh xem van chay nhu truoc.
-        fetchVideoRows(base + "&select=id,tiktok_url,video_id,title,cover_url,product_slug,folder_id,play_mode").then(function (rows) {
+        // Doc bang select=* de cac cot moi facebook_url va
+        // youtube_url (neu co trong bang) tu ve cung cac cot cu
+        // folder_id + play_mode, khong can liet ke tung cot. Neu lan
+        // doc nay loi tam thoi thi thu lai 1 lan truoc khi lui ve
+        // danh sach cot cu, vi ban cot cu khong co play_mode nen
+        // video Uu tien khong phat truoc. Chi khi thu lai van loi
+        // moi dung danh sach cot cu (co kem facebook_url /
+        // youtube_url, roi den ban cot goc) de dai video va trinh
+        // xem van chay nhu truoc.
+        fetchVideoRows(base + "&select=*").then(function (rows) {
           if (rows) { applyVideoRows(rows); return; }
           if (!isRetry) {
             setTimeout(function () { loadShopVideos(true); }, 1200);
             return;
           }
-          fetchVideoRows(base + "&select=id,tiktok_url,video_id,title,cover_url,product_slug").then(function (rows2) {
-            if (rows2) applyVideoRows(rows2);
+          fetchVideoRows(base + "&select=id,tiktok_url,video_id,title,cover_url,product_slug,folder_id,play_mode,facebook_url,youtube_url").then(function (rows2) {
+            if (rows2) { applyVideoRows(rows2); return; }
+            fetchVideoRows(base + "&select=id,tiktok_url,video_id,title,cover_url,product_slug").then(function (rows3) {
+              if (rows3) applyVideoRows(rows3);
+            });
           });
         });
       }
