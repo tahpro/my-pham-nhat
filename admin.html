@@ -327,6 +327,28 @@
         .video-actions { justify-content: flex-start; }
       }
 
+      /* Reviews - duyệt đánh giá khách gửi từ trang khách */
+      .review-list { display: flex; flex-direction: column; gap: 10px; }
+      .review-row { background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius); padding: 14px 15px; }
+      .review-row.is-pending { border-color: var(--st-pending-border); background: color-mix(in srgb, var(--surface) 94%, var(--st-pending-bg)); }
+      .review-top { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+      .review-main { flex: 1; min-width: 200px; }
+      .review-prod { font-weight: 800; font-size: 1rem; }
+      .review-meta { font-size: .84rem; color: var(--ink-soft); margin-top: 2px; }
+      .review-hearts { color: var(--pink-deep); font-size: 1rem; letter-spacing: 2px; line-height: 1.3; }
+      .review-hearts .rv-off { color: var(--pink-mid); }
+      .review-hearts-label { font-size: .82rem; color: var(--ink-soft); font-weight: 700; letter-spacing: 0; margin-left: 6px; }
+      .review-content { font-size: .93rem; margin-top: 7px; white-space: pre-wrap; overflow-wrap: break-word; }
+      .review-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+      .badge-review-pending { background: var(--st-pending-bg); color: var(--st-pending-ink); border: 1px solid var(--st-pending-border); }
+      .badge-review-approved { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok); }
+      .review-side { flex: none; }
+      .review-actions { display: flex; gap: 7px; justify-content: flex-end; flex-wrap: wrap; }
+      @media (max-width: 560px) {
+        .review-side { width: 100%; }
+        .review-actions { justify-content: flex-start; }
+      }
+
       /* Orders */
       .order-list { display: flex; flex-direction: column; gap: 14px; }
       .order-card { background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius); padding: 16px 17px; }
@@ -574,6 +596,7 @@
           <button class="tab active" type="button" id="tabProducts">Sản phẩm</button>
           <button class="tab" type="button" id="tabOrders">Đơn hàng</button>
           <button class="tab" type="button" id="tabCustomers">Khách hàng</button>
+          <button class="tab" type="button" id="tabReviews">Đánh giá</button>
           <button class="tab" type="button" id="tabVideos">Video</button>
           <button class="tab" type="button" id="tabSettings">Cài đặt</button>
           <button class="tab" type="button" id="tabContent">Nội dung trang</button>
@@ -645,6 +668,23 @@
           <div class="loading-box" id="customerLoading">Đang tải danh sách khách hàng...</div>
           <div class="customer-list" id="customerList"></div>
           <div class="empty-box" id="customerEmpty" hidden>Chưa có khách hàng nào.</div>
+        </section>
+
+        <!-- Reviews -->
+        <section id="reviewsSection" hidden>
+          <div class="sec-head">
+            <h2>Đánh giá</h2>
+            <span class="count" id="reviewCount"></span>
+            <span class="spacer"></span>
+            <input class="search-box" type="search" id="reviewSearch" placeholder="Tìm theo tên sản phẩm hoặc tên khách..." aria-label="Tìm đánh giá" />
+          </div>
+          <p class="settings-desc" style="max-width:720px">Đánh giá khách gửi từ trang khách sẽ ở trạng thái Chờ duyệt và chưa hiện lên trang khách. Bấm Duyệt để cho hiện lên trang khách, bấm Ẩn để gỡ khỏi trang khách (đánh giá quay về Chờ duyệt), bấm Xoá để xoá hẳn. Cách duyệt trước khi hiện này giúp shop tránh bị spam vì khách không cần tài khoản cũng gửi được đánh giá.</p>
+          <div class="filter-row" id="reviewFilters" role="group" aria-label="Lọc theo trạng thái đánh giá"></div>
+          <div class="msg msg-error" id="reviewError" role="alert" hidden></div>
+          <div class="msg msg-ok" id="reviewOk" role="status" hidden></div>
+          <div class="loading-box" id="reviewLoading">Đang tải danh sách đánh giá...</div>
+          <div class="review-list" id="reviewList"></div>
+          <div class="empty-box" id="reviewEmpty" hidden>Chưa có đánh giá nào.</div>
         </section>
 
         <!-- Videos -->
@@ -1158,6 +1198,18 @@
         <div class="confirm-actions" style="margin-top:16px">
           <button class="btn btn-ghost" type="button" id="excelImportCancel">Đóng</button>
           <button class="btn btn-pink" type="button" id="excelImportConfirm">Lưu các dòng đạt</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ REVIEW DELETE CONFIRM (xoá hẳn đánh giá) ============ -->
+    <div class="overlay" id="reviewDeleteOverlay" hidden>
+      <div class="confirm-box" role="dialog" aria-modal="true" aria-labelledby="reviewDeleteText">
+        <p id="reviewDeleteText">Bạn có chắc chắn muốn xoá đánh giá này không?</p>
+        <div class="msg msg-error" id="reviewDeleteError" role="alert" hidden></div>
+        <div class="confirm-actions">
+          <button class="btn btn-ghost" type="button" id="reviewDeleteCancel">Giữ lại</button>
+          <button class="btn btn-danger" type="button" id="reviewDeleteOk">Xoá đánh giá</button>
         </div>
       </div>
     </div>
@@ -1680,6 +1732,9 @@
       var lastYoutubeUrl = "";        // link YouTube Shorts đã tự lấy bìa/tiêu đề gần nhất (tránh gọi lại)
       var ytFetching = false;         // đang gọi oEmbed YouTube hay không
       var ytDebounceTimer = null;     // hẹn giờ debounce khi dán/gõ link YouTube
+      var reviews = [];
+      var reviewFilter = "all";       // lọc tab Đánh giá: "all" | "pending" | "approved"
+      var pendingReviewDelete = null; // đánh giá chờ xác nhận xoá hẳn
       var combos = [];
       var editingComboId = null;
       var pendingComboDelete = null;
@@ -2070,6 +2125,20 @@
       function restDeleteVideo(id) {
         return sbFetch("/rest/v1/shop_videos?id=eq." + encodeURIComponent(id), { method: "DELETE" });
       }
+      /* Bảng shop_reviews: id, product_slug, reviewer_name, rating
+         (số tim 1-5), content, is_approved, created_at. Đánh giá mới
+         mặc định is_approved = false (Chờ duyệt) để chống spam; chỉ
+         khi admin duyệt (is_approved = true) mới hiện lên trang khách.
+         Admin đọc/sửa/xoá được mọi đánh giá qua policy admin. */
+      function restGetReviews() {
+        return sbFetch("/rest/v1/shop_reviews?select=*&order=is_approved.asc,created_at.desc");
+      }
+      function restSetReviewApproved(id, approved) {
+        return sbFetch("/rest/v1/shop_reviews?id=eq." + encodeURIComponent(id), { method: "PATCH", json: { is_approved: !!approved }, headers: { "Prefer": "return=representation" } });
+      }
+      function restDeleteReview(id) {
+        return sbFetch("/rest/v1/shop_reviews?id=eq." + encodeURIComponent(id), { method: "DELETE" });
+      }
       /* Bảng shop_video_folders: thư mục KOC/KOL của video.
          Đọc bằng select=* để trang vẫn hiện đúng nếu bảng có thêm cột.
          Cột hiển thị danh sách phát chuẩn là show_playlist (true = hiện). */
@@ -2260,7 +2329,7 @@
 
       $("logoutBtn").addEventListener("click", function () {
         authSignOut().then(function () {
-          products = []; orders = []; customers = []; currentUser = null; myAdminRole = "cap2";
+          products = []; orders = []; customers = []; reviews = []; currentUser = null; myAdminRole = "cap2";
           showLogin();
           toast("Đã đăng xuất.");
         });
@@ -2273,6 +2342,7 @@
         $("tabProducts").classList.toggle("active", which === "products");
         $("tabOrders").classList.toggle("active", which === "orders");
         $("tabCustomers").classList.toggle("active", which === "customers");
+        $("tabReviews").classList.toggle("active", which === "reviews");
         $("tabVideos").classList.toggle("active", which === "videos");
         $("tabSettings").classList.toggle("active", which === "settings");
         $("tabContent").classList.toggle("active", which === "content");
@@ -2281,12 +2351,14 @@
         $("productsSection").hidden = which !== "products";
         $("ordersSection").hidden = which !== "orders";
         $("customersSection").hidden = which !== "customers";
+        $("reviewsSection").hidden = which !== "reviews";
         $("videosSection").hidden = which !== "videos";
         $("settingsSection").hidden = which !== "settings";
         $("contentSection").hidden = which !== "content";
         $("faqSection").hidden = which !== "faq";
         $("chatSection").hidden = which !== "chat";
         if (which === "settings") loadSettings();
+        if (which === "reviews") loadReviews();
         if (which === "videos") loadVideos();
         if (which === "customers") loadCustomers();
         if (which === "content") loadContentSettings();
@@ -2297,11 +2369,219 @@
       $("tabProducts").addEventListener("click", function () { setTab("products"); });
       $("tabOrders").addEventListener("click", function () { setTab("orders"); });
       $("tabCustomers").addEventListener("click", function () { setTab("customers"); });
+      $("tabReviews").addEventListener("click", function () { setTab("reviews"); });
       $("tabVideos").addEventListener("click", function () { setTab("videos"); });
       $("tabSettings").addEventListener("click", function () { setTab("settings"); });
       $("tabContent").addEventListener("click", function () { setTab("content"); });
       $("tabFaq").addEventListener("click", function () { setTab("faq"); });
       $("tabChat").addEventListener("click", function () { setTab("chat"); });
+
+      /* ============================================================
+         ĐÁNH GIÁ - duyệt đánh giá khách gửi từ trang khách
+         (bảng shop_reviews, đánh giá mới mặc định Chờ duyệt)
+         - Danh sách: chờ duyệt hiện lên đầu, trong cùng trạng thái
+           thì mới nhất lên trước.
+         - Lọc theo trạng thái: Tất cả / Chờ duyệt / Đã duyệt.
+         - Tìm theo tên sản phẩm hoặc tên khách.
+         - Chờ duyệt: nút Duyệt (cho hiện lên trang khách) và Xoá.
+           Đã duyệt: nút Ẩn (gỡ khỏi trang khách, quay về Chờ duyệt)
+           và Xoá. Sau mỗi thao tác danh sách tải lại và hiện thông
+           báo rõ ràng ở đầu tab kèm toast.
+      ============================================================ */
+      function reviewIsApproved(r) { return !!(r && r.is_approved === true); }
+      function reviewProductName(r) {
+        var slug = r ? (r.product_slug || "") : "";
+        if (!slug) return "(Chưa rõ sản phẩm)";
+        for (var i = 0; i < products.length; i++) {
+          if (products[i].slug === slug) return products[i].name || slug;
+        }
+        return slug;
+      }
+      function reviewHeartsHtml(rating) {
+        var n = Number(rating);
+        if (!isFinite(n)) n = 0;
+        n = Math.max(0, Math.min(5, Math.round(n)));
+        var on = "", off = "", i;
+        for (i = 0; i < n; i++) on += "♥";
+        for (i = n; i < 5; i++) off += "♥";
+        return '<span aria-hidden="true">' + on + '</span>'
+          + (off ? '<span class="rv-off" aria-hidden="true">' + off + "</span>" : "")
+          + '<span class="review-hearts-label">' + n + " tim</span>";
+      }
+      function loadReviews() {
+        if (!$("reviewList")) return;
+        showMsg($("reviewError"), "");
+        showMsg($("reviewOk"), "");
+        $("reviewLoading").hidden = false;
+        $("reviewEmpty").hidden = true;
+        restGetReviews().then(function (data) {
+          $("reviewLoading").hidden = true;
+          reviews = Array.isArray(data) ? data : [];
+          // Chờ duyệt lên đầu; cùng trạng thái thì mới nhất lên trước.
+          reviews.sort(function (a, b) {
+            var pa = reviewIsApproved(a) ? 1 : 0;
+            var pb = reviewIsApproved(b) ? 1 : 0;
+            if (pa !== pb) return pa - pb;
+            var ta = new Date(a.created_at || 0).getTime() || 0;
+            var tb = new Date(b.created_at || 0).getTime() || 0;
+            return tb - ta;
+          });
+          buildReviewFilters();
+          renderReviews();
+        }).catch(function (err) {
+          $("reviewLoading").hidden = true;
+          showMsg($("reviewError"), friendlyError(err, "Không tải được danh sách đánh giá. Kiểm tra bảng shop_reviews đã được tạo trên Supabase chưa rồi thử lại."));
+          reviews = [];
+          buildReviewFilters();
+          renderReviews();
+        });
+      }
+      function filteredReviews() {
+        var q = ($("reviewSearch") ? $("reviewSearch").value : "").trim().toLowerCase();
+        return reviews.filter(function (r) {
+          var approved = reviewIsApproved(r);
+          if (reviewFilter === "pending" && approved) return false;
+          if (reviewFilter === "approved" && !approved) return false;
+          if (!q) return true;
+          var hay = [reviewProductName(r), r.product_slug || "", r.reviewer_name || ""].join(" ").toLowerCase();
+          return hay.indexOf(q) !== -1;
+        });
+      }
+      function buildReviewFilters() {
+        var box = $("reviewFilters");
+        if (!box) return;
+        var pendingCount = reviews.filter(function (r) { return !reviewIsApproved(r); }).length;
+        var approvedCount = reviews.length - pendingCount;
+        box.innerHTML = "";
+        [
+          { v: "all", t: "Tất cả (" + reviews.length + ")" },
+          { v: "pending", t: "Chờ duyệt (" + pendingCount + ")" },
+          { v: "approved", t: "Đã duyệt (" + approvedCount + ")" }
+        ].forEach(function (d) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "chip" + (reviewFilter === d.v ? " active" : "");
+          b.textContent = d.t;
+          b.setAttribute("aria-pressed", reviewFilter === d.v ? "true" : "false");
+          b.addEventListener("click", function () { reviewFilter = d.v; buildReviewFilters(); renderReviews(); });
+          box.appendChild(b);
+        });
+      }
+      function renderReviews() {
+        var box = $("reviewList");
+        if (!box) return;
+        var list = filteredReviews();
+        var pendingCount = reviews.filter(function (r) { return !reviewIsApproved(r); }).length;
+        $("reviewCount").textContent = reviews.length
+          ? (list.length + " / " + reviews.length + " đánh giá" + (pendingCount ? ", " + pendingCount + " đang chờ duyệt" : ""))
+          : "";
+        box.innerHTML = "";
+        list.forEach(function (r) {
+          var approved = reviewIsApproved(r);
+          var row = document.createElement("div");
+          row.className = "review-row" + (approved ? "" : " is-pending");
+          var badges = '<span class="badge ' + (approved ? "badge-review-approved" : "badge-review-pending") + '">'
+            + (approved ? "Đã duyệt" : "Chờ duyệt") + "</span>";
+          var actionsHtml = approved
+            ? '<button class="btn btn-soft btn-sm" type="button" data-act="hide">Ẩn</button>'
+              + '<button class="btn btn-danger btn-sm" type="button" data-act="del">Xoá</button>'
+            : '<button class="btn btn-pink btn-sm" type="button" data-act="approve">Duyệt</button>'
+              + '<button class="btn btn-danger btn-sm" type="button" data-act="del">Xoá</button>';
+          row.innerHTML = '<div class="review-top">'
+            + '<div class="review-main">'
+            + '<div class="review-prod"></div>'
+            + '<div class="review-meta"></div>'
+            + '<div class="review-hearts" role="img"></div>'
+            + '<div class="review-content"></div>'
+            + '<div class="review-badges">' + badges + "</div>"
+            + "</div>"
+            + '<div class="review-side"><div class="review-actions">' + actionsHtml + "</div></div>"
+            + "</div>";
+          row.querySelector(".review-prod").textContent = reviewProductName(r);
+          var metaParts = [];
+          metaParts.push("Khách: " + (r.reviewer_name || "(Chưa có tên)"));
+          if (r.product_slug) metaParts.push("slug: " + r.product_slug);
+          if (r.created_at) metaParts.push("Gửi lúc " + fmtDate(r.created_at));
+          row.querySelector(".review-meta").textContent = metaParts.join(" - ");
+          var heartsEl = row.querySelector(".review-hearts");
+          heartsEl.innerHTML = reviewHeartsHtml(r.rating);
+          var ratingNum = Math.max(0, Math.min(5, Math.round(Number(r.rating) || 0)));
+          heartsEl.setAttribute("aria-label", "Đánh giá " + ratingNum + " trên 5 tim");
+          row.querySelector(".review-content").textContent = r.content || "(Không có nội dung)";
+          var approveBtn = row.querySelector('[data-act="approve"]');
+          if (approveBtn) approveBtn.addEventListener("click", function () { approveReview(r, approveBtn); });
+          var hideBtn = row.querySelector('[data-act="hide"]');
+          if (hideBtn) hideBtn.addEventListener("click", function () { hideReview(r, hideBtn); });
+          row.querySelector('[data-act="del"]').addEventListener("click", function () { askDeleteReview(r); });
+          box.appendChild(row);
+        });
+        var hasSearch = ($("reviewSearch") && $("reviewSearch").value.trim().length > 0);
+        if (!reviews.length) $("reviewEmpty").textContent = "Chưa có đánh giá nào. Đánh giá khách gửi từ trang khách sẽ hiện ở đây để duyệt.";
+        else if (hasSearch) $("reviewEmpty").textContent = "Không tìm thấy đánh giá nào khớp với từ khoá tìm kiếm.";
+        else if (reviewFilter === "pending") $("reviewEmpty").textContent = "Không còn đánh giá nào đang chờ duyệt.";
+        else if (reviewFilter === "approved") $("reviewEmpty").textContent = "Chưa có đánh giá nào đã duyệt.";
+        else $("reviewEmpty").textContent = "Chưa có đánh giá nào.";
+        $("reviewEmpty").hidden = list.length !== 0;
+      }
+      if ($("reviewSearch")) $("reviewSearch").addEventListener("input", renderReviews);
+
+      function approveReview(r, btn) {
+        if (btn) { btn.disabled = true; btn.textContent = "Đang duyệt..."; }
+        showMsg($("reviewError"), "");
+        showMsg($("reviewOk"), "");
+        restSetReviewApproved(r.id, true).then(function () {
+          var msg = "Đã duyệt đánh giá của " + (r.reviewer_name || "khách") + " cho sản phẩm " + reviewProductName(r) + ". Đánh giá này giờ đã hiện lên trang khách.";
+          toast("Đã duyệt đánh giá.");
+          loadReviews();
+          showMsg($("reviewOk"), msg);
+        }).catch(function (err) {
+          showMsg($("reviewError"), friendlyError(err, "Duyệt đánh giá chưa thành công."));
+          if (btn) { btn.disabled = false; btn.textContent = "Duyệt"; }
+        });
+      }
+      function hideReview(r, btn) {
+        if (btn) { btn.disabled = true; btn.textContent = "Đang ẩn..."; }
+        showMsg($("reviewError"), "");
+        showMsg($("reviewOk"), "");
+        restSetReviewApproved(r.id, false).then(function () {
+          var msg = "Đã ẩn đánh giá của " + (r.reviewer_name || "khách") + " cho sản phẩm " + reviewProductName(r) + ". Đánh giá này không còn hiện trên trang khách và đã quay về trạng thái Chờ duyệt.";
+          toast("Đã ẩn đánh giá khỏi trang khách.");
+          loadReviews();
+          showMsg($("reviewOk"), msg);
+        }).catch(function (err) {
+          showMsg($("reviewError"), friendlyError(err, "Ẩn đánh giá chưa thành công."));
+          if (btn) { btn.disabled = false; btn.textContent = "Ẩn"; }
+        });
+      }
+      /* ---------- Xoá hẳn đánh giá ---------- */
+      function askDeleteReview(r) {
+        pendingReviewDelete = r;
+        showMsg($("reviewDeleteError"), "");
+        $("reviewDeleteText").textContent = "Bạn có chắc chắn muốn xoá hẳn đánh giá của \"" + (r.reviewer_name || "khách") + "\" cho sản phẩm \"" + reviewProductName(r) + "\" không? Thao tác này không khôi phục lại được.";
+        $("reviewDeleteOverlay").hidden = false;
+        $("reviewDeleteCancel").focus();
+      }
+      function closeDeleteReview() { pendingReviewDelete = null; $("reviewDeleteOverlay").hidden = true; }
+      $("reviewDeleteCancel").addEventListener("click", closeDeleteReview);
+      $("reviewDeleteOverlay").addEventListener("click", function (e) { if (e.target === this) closeDeleteReview(); });
+      $("reviewDeleteOk").addEventListener("click", function () {
+        if (!pendingReviewDelete) return;
+        var target = pendingReviewDelete;
+        var btn = this;
+        btn.disabled = true; btn.textContent = "Đang xoá...";
+        restDeleteReview(target.id).then(function () {
+          var msg = "Đã xoá hẳn đánh giá của " + (target.reviewer_name || "khách") + " cho sản phẩm " + reviewProductName(target) + ".";
+          toast("Đã xoá đánh giá.");
+          closeDeleteReview();
+          showMsg($("reviewError"), "");
+          loadReviews();
+          showMsg($("reviewOk"), msg);
+        }).catch(function (err) {
+          showMsg($("reviewDeleteError"), friendlyError(err, "Xoá đánh giá chưa thành công."));
+        }).finally(function () {
+          btn.disabled = false; btn.textContent = "Xoá đánh giá";
+        });
+      });
 
       /* ============================================================
          CÀI ĐẶT HIỆU ỨNG (bảng shop_settings, dòng key = 'effects')

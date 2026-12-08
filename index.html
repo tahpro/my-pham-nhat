@@ -4781,7 +4781,9 @@
          shop dang dung). Danh gia doc/ghi that o bang shop_reviews
          tren Supabase, loc theo slug san pham dang xem, chi hien
          danh gia da duyet (is_approved = true; RLS o may chu cung
-         chi cho khach doc cac dong da duyet). */
+         chi cho khach doc cac dong da duyet). Danh gia moi gui len
+         o trang thai cho duyet (is_approved mac dinh false) nen
+         khong hien ngay; shop duyet trong tab admin thi moi hien. */
       function productDetailUrl(key) {
         return window.location.href.split("#")[0] + "#chi-tiet-" + key;
       }
@@ -4980,6 +4982,16 @@
         }
       }
       renderRvPick();
+      /* Chong spam nhe cho form danh gia (khach khong can tai khoan
+         van danh gia duoc): danh gia moi gui len o trang thai cho
+         duyet (is_approved mac dinh false o bang shop_reviews) nen
+         khong tu hien trong danh sach; chi khi shop duyet trong tab
+         admin thi danh gia moi xuat hien o trang khach. Ngoai ra:
+         noi dung chua link thi chan ngay tai form, va moi trinh
+         duyet chi gui duoc 1 danh gia cho 1 san pham trong 60 giay
+         (luu tam thoi trong bo nho cua phien xem, khong ghi xuong
+         may khach). */
+      var rvLastSentAt = {};
       document.getElementById("rvForm").addEventListener("submit", function (ev) {
         ev.preventDefault();
         var name = document.getElementById("rvName").value.trim();
@@ -4989,6 +5001,15 @@
         if (!rvSlug) { setMsg("Nàng mở trang chi tiết sản phẩm rồi viết đánh giá nhé.", false); return; }
         if (!name) { setMsg("Nàng nhập tên của mình giúp shop nhé.", false); return; }
         if (!content) { setMsg("Nàng viết vài dòng cảm nhận về sản phẩm giúp shop nhé.", false); return; }
+        if (/https?:\/\/|www\./i.test(content)) {
+          setMsg("Nội dung đánh giá không được chứa link, nàng bỏ link ra rồi gửi lại giúp shop nhé.", false);
+          return;
+        }
+        var lastSent = rvLastSentAt[rvSlug] || 0;
+        if (Date.now() - lastSent < 60000) {
+          setMsg("Nàng vừa gửi đánh giá cho sản phẩm này rồi, chờ một lúc (khoảng 1 phút) rồi thử lại giúp shop nhé.", false);
+          return;
+        }
         if (typeof sbReady === "undefined" || !sbReady || typeof sb === "undefined" || !sb) {
           setMsg("Chưa kết nối được máy chủ, nàng thử lại sau ít phút nhé.", false);
           return;
@@ -5005,19 +5026,13 @@
           btn.disabled = false;
           btn.textContent = "Gửi đánh giá";
           if (res.error) { setMsg("Gửi đánh giá chưa được, nàng thử lại giúp shop nhé.", false); return; }
-          rvData.unshift({
-            reviewer_name: name,
-            rating: rvPick,
-            content: content,
-            created_at: new Date().toISOString()
-          });
-          renderReviews();
+          rvLastSentAt[rvSlug] = Date.now();
           document.getElementById("rvName").value = "";
           document.getElementById("rvContent").value = "";
           rvPick = 5;
           renderRvPick();
-          setMsg("Gửi thành công! Cảm ơn nàng đã đánh giá, đánh giá của nàng đã hiện trong danh sách bên trên.", true);
-          showCartToast("Đã gửi đánh giá thành công. Cảm ơn nàng nhé!");
+          setMsg("Gửi thành công! Cảm ơn nàng đã đánh giá. Đánh giá của nàng sẽ hiện trong danh sách sau khi shop duyệt nhé.", true);
+          showCartToast("Đã gửi đánh giá. Cảm ơn nàng nhé! Đánh giá sẽ hiện sau khi shop duyệt.");
         });
       });
 
