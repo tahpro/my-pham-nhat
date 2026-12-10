@@ -7485,33 +7485,12 @@
             if (c) grid.appendChild(c);
           });
         }
-        // Chong trung the theo ten: hai the co ten chuan hoa giong nhau
-        // thi chi giu 1 the (uu tien the goc co san tren trang), the
-        // thua xoa ca khoi luoi lan du lieu di kem de muc Goi y khong
-        // hien trung ten. Day la luoi an toan du phong cho moi truong
-        // hop slug / ten lech theo cach khac.
-        if (grid) {
-          var seenByName = {};
-          grid.querySelectorAll(".card").forEach(function (c) {
-            var k = c.getAttribute("data-key");
-            var pp = k ? SHOP_CONFIG.products[k] : null;
-            var h3 = c.querySelector("h3");
-            var nm = sbNormName(pp ? pp.name : (h3 ? h3.textContent : ""));
-            if (!nm) return;
-            var prev = seenByName[nm];
-            if (!prev) { seenByName[nm] = { key: k, card: c }; return; }
-            var keepPrev = !(existingSet[prev.key] !== true && existingSet[k] === true);
-            var dropCard = keepPrev ? c : prev.card;
-            var dropKey = keepPrev ? k : prev.key;
-            var keepKey = keepPrev ? prev.key : k;
-            if (dropCard && dropCard.parentNode) dropCard.parentNode.removeChild(dropCard);
-            if (!keepPrev) seenByName[nm] = { key: k, card: c };
-            if (dropKey && dropKey !== keepKey && !grid.querySelector('.card[data-key="' + dropKey + '"]')) {
-              if (SHOP_CONFIG.products[dropKey]) delete SHOP_CONFIG.products[dropKey];
-              if (typeof DETAIL_DATA !== "undefined" && DETAIL_DATA[dropKey]) delete DETAIL_DATA[dropKey];
-            }
-          });
-        }
+        // Khong chong trung the theo ten nua: san pham da duoc quy ve
+        // dung slug rieng trong sbResolveProductKey, va nhieu san pham
+        // that co ten giong nhau hop le (3 loai ma hong kem Cream Cheek
+        // pearl-type / cream-check / clear-type chi khac nhau o loai va
+        // mau trong details, khong khac ten). Khoi nay tung xoa mat
+        // 2 the cream-check va clear-type nen luoi chi hien 35/37.
         renderShop();
         if (typeof renderCombos === "function") renderCombos();
         if (typeof applyFilters === "function") applyFilters();
