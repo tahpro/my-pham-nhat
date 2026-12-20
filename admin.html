@@ -466,11 +466,47 @@
       @media (max-width: 640px) { .settings-grid { grid-template-columns: 1fr; } }
       .settings-actions { margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
+      /* Thẻ tag lọc sản phẩm: tick chọn danh mục hiện thành thẻ, Lên/Xuống để xếp thứ tự */
+      .filter-tag-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+      .filter-tag-row { display: flex; align-items: center; gap: 10px; border: 1.5px solid var(--line); border-radius: 14px; padding: 7px 12px; background: var(--surface); }
+      .filter-tag-row.is-on { background: var(--pink-bg); border-color: var(--pink-mid); }
+      .filter-tag-check { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; cursor: pointer; min-height: 44px; }
+      .filter-tag-check input[type="checkbox"] { width: 20px; height: 20px; flex: none; accent-color: var(--pink); }
+      .filter-tag-name { font-weight: 700; overflow-wrap: anywhere; }
+      .filter-tag-row .badge { flex: none; }
+      .filter-tag-move { display: flex; gap: 6px; flex: none; }
+      .filter-tag-move .btn { padding: 6px 13px; min-height: 38px; font-size: .84rem; }
+      .filter-tag-move .btn:disabled { opacity: .38; cursor: not-allowed; }
+      .filter-tag-preview { font-size: .9rem; color: var(--ink-soft); margin: 0; }
+      .filter-tag-preview b { color: var(--ink); }
+
       /* FAQ: khối lặp thêm/xóa được, thứ tự theo vị trí trong form */
       .repeat-item { border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--pink-bg); padding: 14px 15px 4px; margin-bottom: 12px; }
       .repeat-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
       .repeat-head .r-title { font-weight: 800; font-size: .95rem; flex: 1; min-width: 0; }
       .repeat-add { margin: 2px 0 6px; }
+
+      /* Danh mục: chọn icon có sẵn hoặc gắn ảnh cho ô danh mục ở trang khách */
+      .cat-visual { border-top: 1.5px dashed var(--line); margin: 2px 0 10px; padding-top: 6px; }
+      .cat-visual > summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; min-height: 52px; padding: 6px 2px; border-radius: 12px; }
+      .cat-visual > summary::-webkit-details-marker { display: none; }
+      .cat-visual > summary:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+      .cat-visual-thumb { position: relative; width: 44px; height: 44px; border-radius: 12px; background: var(--surface); border: 1.5px solid var(--line); display: flex; align-items: center; justify-content: center; color: var(--pink-deep); flex: none; overflow: hidden; }
+      .cat-visual-thumb svg { width: 24px; height: 24px; }
+      .cat-visual-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      .cat-visual-text { flex: 1; min-width: 0; }
+      .cat-visual-title { display: block; font-weight: 800; font-size: .92rem; }
+      .cat-visual-status { display: block; font-size: .82rem; color: var(--ink-soft); line-height: 1.45; }
+      .cat-visual-chevron { flex: none; color: var(--ink-soft); display: flex; transition: transform .18s ease; }
+      .cat-visual[open] .cat-visual-chevron { transform: rotate(180deg); }
+      .cat-visual-body { padding: 6px 2px 8px; }
+      .cat-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 8px; margin-bottom: 16px; }
+      .cat-icon-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 64px; padding: 8px 4px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink-soft); font-family: inherit; font-size: .72rem; font-weight: 700; line-height: 1.25; cursor: pointer; text-align: center; }
+      .cat-icon-btn svg { width: 26px; height: 26px; flex: none; }
+      .cat-icon-btn:hover { border-color: var(--pink); color: var(--pink-deep); }
+      .cat-icon-btn.is-selected { border-color: var(--pink); background: var(--pink-soft); color: var(--pink-deep); box-shadow: inset 0 0 0 1px var(--pink); }
+      .cat-icon-btn:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+      .cat-img-preview { width: 92px; height: 92px; }
 
       /* Thông báo: form tạo mới ở trên, danh sách đã đăng chỉ xem và xóa ở dưới */
       .notif-create { border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--pink-bg); padding: 16px 15px 6px; margin-bottom: 8px; }
@@ -729,7 +765,7 @@
             <h2>Cài đặt</h2>
           </div>
           <div class="settings-card">
-            <p class="settings-desc">Chỉnh hiệu ứng hiển thị, link social và chế độ trưng bày trên trang khách. Bấm Lưu thì cài đặt mới áp dụng cho trang khách ở lần tải tiếp theo.</p>
+            <p class="settings-desc">Chỉnh hiệu ứng hiển thị, link social, chế độ trưng bày và thẻ tag lọc sản phẩm trên trang khách. Bấm Lưu thì cài đặt mới áp dụng cho trang khách ở lần tải tiếp theo.</p>
             <div class="msg msg-error" id="settingsError" role="alert" hidden></div>
             <div class="msg msg-ok" id="settingsOk" role="status" hidden></div>
             <div class="loading-box" id="settingsLoading" hidden>Đang tải cài đặt...</div>
@@ -813,6 +849,11 @@
               </div>
               <p class="settings-desc" style="margin-top:14px">Khi bật, trang khách ẩn ô Tài khoản, khách không đăng ký và không đăng nhập được, không tạo được đơn hàng trên hệ thống (việc chặn tạo đơn đã được thực hiện ở tầng máy chủ). Khách vẫn xem được sản phẩm và đặt hàng qua chat với shop. Khi tắt, shop chạy như cũ: khách đăng ký, đăng nhập và đặt hàng trên hệ thống bình thường. Việc đăng nhập quản trị và mọi chức năng admin khác giữ nguyên như cũ, không thay đổi.</p>
               <div class="msg msg-warn" role="alert">Cảnh báo: khi chế độ trưng bày đang bật, hệ thống không tạo được tài khoản mới nào, kể cả tài khoản admin tạo trong Supabase Dashboard, cho tới khi tắt chế độ này. Hãy tắt chế độ trưng bày trước khi cần tạo tài khoản mới.</div>
+              <h3 class="settings-sub">Thẻ tag lọc sản phẩm</h3>
+              <p class="settings-desc">Mấy nút lọc trên đầu lưới sản phẩm ở trang khách. Tick chọn danh mục nào hiện thành thẻ tag, dùng nút Lên / Xuống để xếp thứ tự hiển thị, rồi bấm Lưu cài đặt ở dưới. Thẻ Tất cả luôn hiện đầu tiên ở trang khách nên không cần tick. Danh sách dưới đây lấy từ mục Danh mục ở tab Nội dung trang: muốn thêm hoặc đổi tên danh mục thì sửa ở đó trước, rồi quay lại đây tick chọn. Tên thẻ chính là tên danh mục, khách bấm vào thẻ sẽ lọc đúng các sản phẩm thuộc danh mục đó.</p>
+              <div class="filter-tag-list" id="filterTagList"></div>
+              <div class="empty-box" id="filterTagEmpty" hidden>Chưa có danh mục nào để chọn làm thẻ tag. Thêm danh mục ở tab Nội dung trang trước nhé.</div>
+              <p class="filter-tag-preview" id="filterTagPreview"></p>
               <div class="settings-actions">
                 <button class="btn btn-pink" type="button" id="saveSettingsBtn">Lưu cài đặt</button>
               </div>
@@ -884,7 +925,7 @@
               </label>
 
               <h3 class="settings-sub">Danh mục</h3>
-              <p class="settings-desc">Danh sách danh mục sản phẩm của shop. Mỗi danh mục sửa được tên, mô tả, thứ tự hiển thị và bật/tắt hiện. Thêm danh mục mới hoặc xóa danh mục rồi bấm Lưu nội dung trang ở dưới để lưu chung với các mục khác.</p>
+              <p class="settings-desc">Danh sách danh mục sản phẩm của shop, hiện thành các ô ở mục "Nàng đang tìm món nào?" trên trang khách. Mỗi danh mục sửa được tên, mô tả, thứ tự hiển thị, bật/tắt hiện, chọn icon có sẵn hoặc gắn ảnh riêng cho ô danh mục. Thêm danh mục mới hoặc xóa danh mục rồi bấm Lưu nội dung trang ở dưới để lưu chung với các mục khác.</p>
               <div id="catList"></div>
               <div class="repeat-add">
                 <button class="btn btn-ghost btn-sm" type="button" id="addCatBtn">Thêm danh mục</button>
@@ -2686,12 +2727,166 @@
           return insertFn(value);
         });
       }
+      /* ============================================================
+         THẺ TAG LỌC SẢN PHẨM (bảng shop_settings, dòng key =
+         'filter_tags')
+         value là mảng tên danh mục theo thứ tự hiển thị, ví dụ:
+         ["Son môi", "Kẻ mắt", "Phấn phủ", "Má hồng"]. Tên danh mục
+         cũng chính là khóa lọc sản phẩm: ô danh mục ở trang khách
+         lọc theo đúng tên này và trường category của sản phẩm cũng
+         lưu tên này, nên thẻ tag dùng chung một khóa. Thẻ Tất cả
+         luôn hiện đầu tiên ở trang khách, không lưu trong mảng.
+         Danh sách để tick lấy từ key 'categories' (mục Danh mục ở
+         tab Nội dung trang). Chưa từng lưu filter_tags thì tick sẵn
+         4 nhóm đang hiện cố định trên trang khách. Đã lưu rồi thì
+         tôn trọng đúng mảng đã lưu, kể cả mảng rỗng (trang khách
+         chỉ còn thẻ Tất cả). Thẻ đã lưu mà danh mục không còn nữa
+         vẫn liệt kê kèm nhãn cảnh báo để admin tự bỏ tick, không
+         tự xóa lặng lẽ.
+      ============================================================ */
+      var DEFAULT_FILTER_TAGS = ["Son môi", "Kẻ mắt", "Phấn phủ", "Má hồng"];
+      var filterTagState = []; // [{ name, checked, inCategories, catVisible }] theo thứ tự đang xếp
+      // Trả về null khi chưa từng lưu (không có dòng, hoặc value
+      // không phải mảng) để phân biệt với mảng rỗng đã lưu thật.
+      function normalizeFilterTags(raw) {
+        var v = raw;
+        if (typeof v === "string") { try { v = JSON.parse(v); } catch (e) { v = null; } }
+        var arr = null;
+        if (Array.isArray(v)) arr = v;
+        else if (v && typeof v === "object") {
+          var altKeys = ["items", "tags", "list"];
+          for (var i = 0; i < altKeys.length; i++) {
+            if (Array.isArray(v[altKeys[i]])) { arr = v[altKeys[i]]; break; }
+          }
+        }
+        if (!arr) return null;
+        var out = [];
+        arr.forEach(function (it) {
+          var name = "";
+          if (typeof it === "string") name = it.trim();
+          else if (it && typeof it === "object") name = pickStr(it, ["name", "key", "value", "label", "category"]);
+          if (name && name !== "Tất cả" && out.indexOf(name) === -1) out.push(name);
+        });
+        return out;
+      }
+      function buildFilterTagState(categories, savedTags) {
+        var cats = [];
+        (categories || []).slice().sort(function (a, b) { return a.order - b.order; }).forEach(function (c) {
+          if (c && c.name && !cats.some(function (x) { return x.name === c.name; })) cats.push(c);
+        });
+        function catOf(name) {
+          for (var i = 0; i < cats.length; i++) { if (cats[i].name === name) return cats[i]; }
+          return null;
+        }
+        var selected;
+        if (savedTags === null) {
+          selected = DEFAULT_FILTER_TAGS.filter(function (name) { return !!catOf(name); });
+        } else {
+          selected = savedTags.slice();
+        }
+        var state = selected.map(function (name) {
+          var cat = catOf(name);
+          return { name: name, checked: true, inCategories: !!cat, catVisible: cat ? cat.visible !== false : true };
+        });
+        cats.forEach(function (c) {
+          if (selected.indexOf(c.name) === -1) {
+            state.push({ name: c.name, checked: false, inCategories: true, catVisible: c.visible !== false });
+          }
+        });
+        return state;
+      }
+      function collectFilterTagsFromForm() {
+        return filterTagState.filter(function (t) { return t.checked; }).map(function (t) { return t.name; });
+      }
+      function renderFilterTags(focusName, focusKind) {
+        var box = $("filterTagList");
+        box.innerHTML = "";
+        var focusEl = null;
+        var pos = 0;
+        filterTagState.forEach(function (tag, idx) {
+          if (tag.checked) pos++;
+          var row = document.createElement("div");
+          row.className = "filter-tag-row" + (tag.checked ? " is-on" : "");
+          var label = document.createElement("label");
+          label.className = "filter-tag-check";
+          var check = document.createElement("input");
+          check.type = "checkbox";
+          check.checked = tag.checked;
+          check.setAttribute("aria-label", "Hiện thẻ tag " + tag.name);
+          check.addEventListener("change", function () {
+            tag.checked = check.checked;
+            renderFilterTags(tag.name, "check");
+          });
+          if (focusName === tag.name && focusKind === "check") focusEl = check;
+          var nameEl = document.createElement("span");
+          nameEl.className = "filter-tag-name";
+          nameEl.textContent = tag.name;
+          label.appendChild(check);
+          label.appendChild(nameEl);
+          row.appendChild(label);
+          if (tag.checked) {
+            var posBadge = document.createElement("span");
+            posBadge.className = "badge badge-vis";
+            posBadge.textContent = "Thẻ " + pos;
+            row.appendChild(posBadge);
+          }
+          if (!tag.inCategories) {
+            var goneBadge = document.createElement("span");
+            goneBadge.className = "badge badge-unverified";
+            goneBadge.textContent = "Không còn trong danh mục";
+            row.appendChild(goneBadge);
+          } else if (!tag.catVisible) {
+            var hidBadge = document.createElement("span");
+            hidBadge.className = "badge badge-hid";
+            hidBadge.textContent = "Ô danh mục đang ẩn";
+            row.appendChild(hidBadge);
+          }
+          var move = document.createElement("div");
+          move.className = "filter-tag-move";
+          [["up", "Lên", -1], ["down", "Xuống", 1]].forEach(function (cfg) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn btn-ghost";
+            btn.textContent = cfg[1];
+            btn.disabled = idx + cfg[2] < 0 || idx + cfg[2] >= filterTagState.length;
+            btn.setAttribute("aria-label", "Đưa thẻ " + tag.name + " " + (cfg[0] === "up" ? "lên" : "xuống"));
+            btn.addEventListener("click", function () {
+              var other = idx + cfg[2];
+              if (other < 0 || other >= filterTagState.length) return;
+              var tmp = filterTagState[idx];
+              filterTagState[idx] = filterTagState[other];
+              filterTagState[other] = tmp;
+              renderFilterTags(tag.name, cfg[0]);
+            });
+            if (focusName === tag.name && focusKind === cfg[0] && !btn.disabled) focusEl = btn;
+            move.appendChild(btn);
+          });
+          row.appendChild(move);
+          box.appendChild(row);
+        });
+        $("filterTagEmpty").hidden = filterTagState.length !== 0;
+        var preview = $("filterTagPreview");
+        preview.innerHTML = "";
+        var picked = collectFilterTagsFromForm();
+        preview.appendChild(document.createTextNode("Trang khách sẽ hiện: "));
+        var strong = document.createElement("b");
+        strong.textContent = ["Tất cả"].concat(picked).join(" · ");
+        preview.appendChild(strong);
+        if (!picked.length) {
+          preview.appendChild(document.createTextNode(" (chưa tick thẻ nào, khách chỉ thấy thẻ Tất cả)"));
+        }
+        if (focusEl) focusEl.focus();
+      }
       function loadSettings() {
         showMsg($("settingsError"), "");
         showMsg($("settingsOk"), "");
         $("settingsLoading").hidden = false;
-        Promise.all([restGetEffectsSettings(), restGetSocialSettings(), restGetShowcaseSettings()]).then(function (results) {
+        // Chưa tải xong thì chưa cho lưu, tránh ghi đè cài đặt đã
+        // lưu bằng giá trị mặc định đang hiện tạm trong form.
+        $("saveSettingsBtn").disabled = true;
+        Promise.all([restGetEffectsSettings(), restGetSocialSettings(), restGetShowcaseSettings(), restGetSettingByKey("categories"), restGetSettingByKey("filter_tags")]).then(function (results) {
           $("settingsLoading").hidden = true;
+          $("saveSettingsBtn").disabled = false;
           var fxRows = Array.isArray(results[0]) ? results[0] : (results[0] ? [results[0]] : []);
           if (fxRows.length && fxRows[0] && fxRows[0].value != null) {
             applyEffectsToForm(normalizeEffects(fxRows[0].value));
@@ -2710,11 +2905,21 @@
           } else {
             applyShowcaseToForm(normalizeShowcase(DEFAULT_SHOWCASE));
           }
+          var catRows = Array.isArray(results[3]) ? results[3] : (results[3] ? [results[3]] : []);
+          var tagRows = Array.isArray(results[4]) ? results[4] : (results[4] ? [results[4]] : []);
+          filterTagState = buildFilterTagState(
+            normalizeCategories(catRows.length && catRows[0] ? catRows[0].value : null),
+            tagRows.length && tagRows[0] ? normalizeFilterTags(tagRows[0].value) : null
+          );
+          renderFilterTags();
         }).catch(function (err) {
           $("settingsLoading").hidden = true;
+          $("saveSettingsBtn").disabled = false;
           applyEffectsToForm(normalizeEffects(DEFAULT_EFFECTS));
           applySocialToForm(normalizeSocial(DEFAULT_SOCIAL));
           applyShowcaseToForm(normalizeShowcase(DEFAULT_SHOWCASE));
+          filterTagState = buildFilterTagState(normalizeCategories(null), null);
+          renderFilterTags();
           showMsg($("settingsError"), friendlyError(err, "Không tải được cài đặt. Đang hiển thị giá trị mặc định."));
         });
       }
@@ -2723,19 +2928,27 @@
         var fxValue = collectEffectsFromForm();
         var socialValue = collectSocialFromForm();
         var showcaseValue = collectShowcaseFromForm();
+        var filterTagsValue = collectFilterTagsFromForm();
         showMsg($("settingsError"), "");
         showMsg($("settingsOk"), "");
         btn.disabled = true; btn.textContent = "Đang lưu...";
-        // Lưu cả 3 dòng cùng 1 nút: effects, social rồi showcase_mode,
-        // mỗi dòng upsert bằng fetch trực tiếp (PATCH trước, chưa có
-        // dòng thì POST), đúng kiểu của mục hiệu ứng và link social.
+        // Lưu cả 4 dòng cùng 1 nút: effects, social, showcase_mode
+        // rồi filter_tags, mỗi dòng upsert bằng fetch trực tiếp
+        // (PATCH trước, chưa có dòng thì POST), đúng kiểu của mục
+        // hiệu ứng và link social.
         upsertSettingsRow(restPatchEffectsSettings, restInsertEffectsSettings, fxValue).then(function () {
           return upsertSettingsRow(restPatchSocialSettings, restInsertSocialSettings, socialValue);
         }).then(function () {
           return upsertSettingsRow(restPatchShowcaseSettings, restInsertShowcaseSettings, showcaseValue);
         }).then(function () {
-          showMsg($("settingsOk"), "Đã lưu cài đặt hiệu ứng, link social và chế độ trưng bày của shop");
-          toast("Đã lưu cài đặt hiệu ứng, link social và chế độ trưng bày của shop");
+          return upsertSettingsRow(
+            function (v) { return restPatchSettingByKey("filter_tags", v); },
+            function (v) { return restInsertSettingByKey("filter_tags", v); },
+            filterTagsValue
+          );
+        }).then(function () {
+          showMsg($("settingsOk"), "Đã lưu cài đặt hiệu ứng, link social, chế độ trưng bày và thẻ tag lọc sản phẩm của shop");
+          toast("Đã lưu cài đặt hiệu ứng, link social, chế độ trưng bày và thẻ tag lọc sản phẩm của shop");
         }).catch(function (err) {
           showMsg($("settingsError"), friendlyError(err, "Lưu cài đặt chưa thành công. Kiểm tra lại quyền quản trị rồi thử lại."));
         }).finally(function () {
@@ -3251,9 +3464,18 @@
          NỘI DUNG TRANG (bảng shop_settings, 5 dòng key)
          - key 'shop':       { name, slogan, logo_url }
          - key 'hero':       { title, title_dark, desc, trust: [3 dòng] }
-         - key 'categories': mảng [{ name, desc, order, visible }]
-                             theo thứ tự hiển thị, chỉnh trong mục
-                             Danh mục ngay dưới phần Hero.
+         - key 'categories': mảng [{ name, desc, order, visible,
+                             icon, image }] theo thứ tự hiển thị,
+                             chỉnh trong mục Danh mục ngay dưới phần
+                             Hero. icon là khóa icon đã chọn trong bộ
+                             icon có sẵn (CAT_ICONS bên dưới, ví dụ
+                             "lipstick", "mascara", "cream-jar"), image
+                             là đường dẫn ảnh gắn cho ô danh mục. Có
+                             image thì trang khách hiện ảnh thay cho
+                             icon; không có image thì hiện icon đã
+                             chọn; cả hai đều trống thì trang khách
+                             giữ icon mặc định như trước. Dữ liệu cũ
+                             chưa có icon/image vẫn đọc bình thường.
          - key 'brands':     { title, desc, items: [{ name, desc }] }
                              đúng cấu trúc trang khách đang đọc cho
                              mục Thương hiệu, chỉnh ngay dưới Danh mục.
@@ -3278,11 +3500,51 @@
         ]
       };
       var DEFAULT_CATEGORIES = [
-        { name: "Son môi", desc: "KATE Lip Monster - 15 màu", order: 1, visible: true },
-        { name: "Kẻ mắt", desc: "CANMAKE và KISSME - 2 dòng", order: 2, visible: true },
-        { name: "Phấn phủ", desc: "CANMAKE - 3 dòng bán chạy", order: 3, visible: true },
-        { name: "Má hồng", desc: "CANMAKE Cream Cheek - 5 màu", order: 4, visible: true }
+        { name: "Son môi", desc: "KATE Lip Monster - 15 màu", order: 1, visible: true, icon: "", image: "" },
+        { name: "Kẻ mắt", desc: "CANMAKE và KISSME - 2 dòng", order: 2, visible: true, icon: "", image: "" },
+        { name: "Phấn phủ", desc: "CANMAKE - 3 dòng bán chạy", order: 3, visible: true, icon: "", image: "" },
+        { name: "Má hồng", desc: "CANMAKE Cream Cheek - 5 màu", order: 4, visible: true, icon: "", image: "" }
       ];
+      // Bộ icon có sẵn cho ô danh mục: khóa lưu vào trường icon của
+      // từng danh mục, nhãn hiện trong lưới chọn ở admin, svg là nét
+      // vẽ trong khung 24x24 (stroke currentColor). Trang khách dùng
+      // đúng các khóa này để vẽ icon tương ứng.
+      var CAT_ICONS = [
+        { key: "lipstick", label: "Son thỏi", svg: '<path d="M10 10V6.2L14 3.8V10"/><rect x="9" y="10" width="6" height="3.5"/><path d="M8.2 13.5h7.6V20a1 1 0 0 1-1 1H9.2a1 1 0 0 1-1-1v-6.5Z"/>' },
+        { key: "eyeliner", label: "Kẻ mắt", svg: '<path d="M2.5 12S6 5.5 12 5.5c2.2 0 4 .9 5.5 2.1L21 5"/><path d="M2.5 12S6 18.5 12 18.5s9.5-6.5 9.5-6.5"/><circle cx="12" cy="12" r="3"/>' },
+        { key: "mascara", label: "Mascara", svg: '<rect x="4" y="10" width="5" height="11" rx="1"/><path d="M4 14h5"/><path d="M16.5 21v-7.5"/><path d="M16.5 13.5V3.5"/><path d="M14 5.2h5M14.3 7.8h4.4M14.6 10.4h3.8"/>' },
+        { key: "eyeshadow", label: "Phấn mắt", svg: '<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="7.5" cy="10.5" r="1.8"/><circle cx="12" cy="10.5" r="1.8"/><circle cx="16.5" cy="10.5" r="1.8"/><path d="M5.5 15.8h13"/>' },
+        { key: "powder", label: "Phấn phủ", svg: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/>' },
+        { key: "blush", label: "Má hồng", svg: '<circle cx="12" cy="12" r="8.5"/><circle cx="9.3" cy="10" r=".7" fill="currentColor" stroke="none"/><circle cx="14.7" cy="10" r=".7" fill="currentColor" stroke="none"/><circle cx="12" cy="14.6" r=".7" fill="currentColor" stroke="none"/>' },
+        { key: "cushion", label: "Cushion", svg: '<rect x="4" y="5" width="16" height="14" rx="3.5"/><circle cx="12" cy="12" r="4"/>' },
+        { key: "eyebrow", label: "Kẻ mày", svg: '<path d="M3 15c3-4.5 7-6.5 11-6.5 2.6 0 5 .8 7 2.3-2.8-1-5.6-1.3-8.3-.7C9 10.8 5.8 12.6 3 15Z"/><path d="M5 19.5c2.2 1.3 4.6 2 7 2s4.8-.7 7-2"/>' },
+        { key: "brush", label: "Cọ trang điểm", svg: '<path d="M12 2.8c2.2 1.8 3.4 4 3.4 6.2 0 1.1-.3 2.1-.9 2.8h-5c-.6-.7-.9-1.7-.9-2.8 0-2.2 1.2-4.4 3.4-6.2Z"/><path d="M9.5 11.8h5l-.6 3H10.1l-.6-3Z"/><path d="M10.6 14.8h2.8V20a1.4 1.4 0 0 1-2.8 0v-5.2Z"/>' },
+        { key: "cream-jar", label: "Hũ kem", svg: '<rect x="5" y="6" width="14" height="3.5" rx="1"/><path d="M6 9.5h12V18a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V9.5Z"/>' },
+        { key: "pump-bottle", label: "Chai bơm", svg: '<rect x="8" y="11" width="8" height="10" rx="2"/><path d="M10.5 11V8.5h3V11"/><path d="M12 8.5V5"/><path d="M12 5H7.8v2"/>' },
+        { key: "serum", label: "Serum", svg: '<path d="M9 21v-8.5A2.5 2.5 0 0 1 11.5 10h1A2.5 2.5 0 0 1 15 12.5V21"/><path d="M8 21h8"/><rect x="10" y="6.5" width="4" height="3.5"/><path d="M12 6.5V4.4"/><circle cx="12" cy="3.2" r="1.1"/><path d="M12 14.2c.9 1.1 1.4 2 1.4 2.8a1.4 1.4 0 1 1-2.8 0c0-.8.5-1.7 1.4-2.8Z"/>' },
+        { key: "mist", label: "Xịt khoáng", svg: '<rect x="10" y="10" width="6" height="11" rx="2"/><path d="M13 10V7.5"/><path d="M10.5 7.5h5V5h-3.2"/><path d="M12.3 5H9"/><circle cx="5" cy="3.8" r=".7" fill="currentColor" stroke="none"/><circle cx="3.8" cy="6.2" r=".7" fill="currentColor" stroke="none"/><circle cx="5.4" cy="8.4" r=".7" fill="currentColor" stroke="none"/>' },
+        { key: "cream-tube", label: "Tuýp kem", svg: '<path d="M8.5 4h7l-.8 12H9.3L8.5 4Z"/><path d="M9.3 16h5.4v3.2a1.8 1.8 0 0 1-1.8 1.8h-1.8a1.8 1.8 0 0 1-1.8-1.8V16Z"/><path d="M8.8 8h6.4"/>' },
+        { key: "sunscreen", label: "Chống nắng", svg: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/>' },
+        { key: "mask", label: "Mặt nạ", svg: '<path d="M12 3c4.4 0 7 3.2 7 8 0 5.5-3.1 10-7 10s-7-4.5-7-10c0-4.8 2.6-8 7-8Z"/><path d="M8 10.5c.8-.7 2-.7 2.8 0M13.2 10.5c.8-.7 2-.7 2.8 0"/><path d="M10 16.2c1.2.8 2.8.8 4 0"/>' },
+        { key: "nail-polish", label: "Sơn móng", svg: '<rect x="10.2" y="2.8" width="3.6" height="5.4" rx="1"/><path d="M12 8.2V11"/><rect x="6.8" y="11" width="10.4" height="10" rx="3"/>' },
+        { key: "perfume", label: "Nước hoa", svg: '<rect x="7" y="10" width="10" height="11" rx="2"/><path d="M10.5 10V7.5h3V10"/><rect x="9.8" y="3.5" width="4.4" height="4" rx="1"/><circle cx="12" cy="15.5" r="2.2"/>' },
+        { key: "mirror", label: "Gương", svg: '<circle cx="12" cy="9" r="6"/><path d="M8.8 7.2a4.4 4.4 0 0 1 2-2"/><path d="M12 15v4.2"/><path d="M10.2 21h3.6l-.7-1.8h-2.2L10.2 21Z"/>' },
+        { key: "sparkles", label: "Lấp lánh", svg: '<path d="M11 4l1.6 4.9L17.5 10.5l-4.9 1.6L11 17l-1.6-4.9L4.5 10.5l4.9-1.6L11 4Z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/>' },
+        { key: "heart", label: "Trái tim", svg: '<path d="M12 20.5S4 15.3 4 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.9-8 10.9Z"/>' },
+        { key: "sakura", label: "Hoa anh đào", svg: '<circle cx="12" cy="7.4" r="3"/><circle cx="16.4" cy="10.6" r="3"/><circle cx="14.7" cy="15.7" r="3"/><circle cx="9.3" cy="15.7" r="3"/><circle cx="7.6" cy="10.6" r="3"/><circle cx="12" cy="12" r="1.6"/>' },
+        { key: "gift", label: "Quà tặng", svg: '<rect x="4" y="10" width="16" height="4"/><path d="M6 14v7h12v-7"/><path d="M12 10v11"/><path d="M12 10c-4 0-5.5-1.6-5.5-3.2C6.5 5 8 4 9.4 4.6 11 5.3 12 7.5 12 10Zm0 0c4 0 5.5-1.6 5.5-3.2C17.5 5 16 4 14.6 4.6 13 5.3 12 7.5 12 10Z"/>' },
+        { key: "moisturizer", label: "Dưỡng ẩm", svg: '<path d="M12 3.2c3.4 4 5.8 7.3 5.8 10.6a5.8 5.8 0 1 1-11.6 0C6.2 10.5 8.6 7.2 12 3.2Z"/>' },
+        { key: "tag", label: "Thẻ tag", svg: '<path d="M3.5 12.5v-9h9L21 12l-8.5 8.5L3.5 12.5Z"/><circle cx="8" cy="8" r="1.6"/>' }
+      ];
+      function catIconByKey(key) {
+        for (var i = 0; i < CAT_ICONS.length; i++) if (CAT_ICONS[i].key === key) return CAT_ICONS[i];
+        return null;
+      }
+      function catIconSvg(key) {
+        var found = catIconByKey(key);
+        var inner = found ? found.svg : '<path d="M3.5 12.5v-9h9L21 12l-8.5 8.5L3.5 12.5Z"/><circle cx="8" cy="8" r="1.6"/>';
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+      }
       var DEFAULT_BRANDS_CONTENT = {
         title: "3 hãng đang có trong kho",
         desc: "Shop nhận order thêm nhiều hãng nội địa Nhật khác ngoài danh sách này, nàng cứ gửi ảnh hoặc link món cần tìm qua mục Liên hệ nhé.",
@@ -3347,12 +3609,14 @@
               name: name,
               desc: pickStr(it, ["desc", "description", "text"]),
               order: order,
-              visible: it.visible !== false && it.visible !== "false" && it.hidden !== true
+              visible: it.visible !== false && it.visible !== "false" && it.hidden !== true,
+              icon: pickStr(it, ["icon"]),
+              image: pickStr(it, ["image", "image_url", "img"])
             });
           });
         }
         return out.length ? out : DEFAULT_CATEGORIES.map(function (d) {
-          return { name: d.name, desc: d.desc, order: d.order, visible: d.visible };
+          return { name: d.name, desc: d.desc, order: d.order, visible: d.visible, icon: d.icon || "", image: d.image || "" };
         });
       }
       function normalizeBrandsContent(raw) {
@@ -3437,6 +3701,31 @@
           return storagePublicUrl(path);
         });
       }
+      // Tải lần lượt ảnh danh mục đang chờ (file đã chọn trong từng ô
+      // danh mục) lên bucket product-images, thư mục categories/, rồi
+      // điền đường dẫn công khai vào ô link ảnh của danh mục đó trước
+      // khi collectCategoriesFromForm đọc form. Ảnh nào tải lỗi thì
+      // dừng lưu và báo lỗi, file vẫn giữ nguyên để bấm Lưu thử lại.
+      function uploadPendingCategoryImages() {
+        var rows = $("catList").querySelectorAll(".repeat-item");
+        var chain = Promise.resolve();
+        Array.prototype.forEach.call(rows, function (wrap, idx) {
+          if (!wrap._catPendingFile) return;
+          chain = chain.then(function () {
+            var file = wrap._catPendingFile;
+            if (!file) return null;
+            var safeName = file.name.replace(/[^a-zA-Z0-9._-]+/g, "-");
+            var path = "categories/" + Date.now() + "-" + idx + "-" + safeName;
+            return storageUploadImage(path, file).then(function () {
+              wrap._catPendingFile = null;
+              wrap.querySelector(".cat-image-url").value = storagePublicUrl(path);
+              wrap.querySelector(".cat-image-file").value = "";
+              refreshCatVisual(wrap);
+            });
+          });
+        });
+        return chain;
+      }
       function upsertContentKey(key, value) {
         return upsertSettingsRow(
           function (v) { return restPatchSettingByKey(key, v); },
@@ -3449,15 +3738,19 @@
         showMsg($("contentError"), "");
         showMsg($("contentOk"), "");
         btn.disabled = true; btn.textContent = "Đang lưu...";
+        var savedLogoUrl = "";
         uploadPendingLogo().then(function (logoUrl) {
-          $("cLogoUrl").value = logoUrl || "";
+          savedLogoUrl = logoUrl || "";
+          $("cLogoUrl").value = savedLogoUrl;
           pendingLogoFile = null;
           $("cLogoFile").value = "";
-          setLogoPreview(logoUrl);
+          setLogoPreview(savedLogoUrl);
+          return uploadPendingCategoryImages();
+        }).then(function () {
           var shopValue = {
             name: $("cShopName").value.trim(),
             slogan: $("cShopSlogan").value.trim(),
-            logo_url: logoUrl || ""
+            logo_url: savedLogoUrl
           };
           var heroValue = {
             title: $("cHeroTitle").value.trim(),
@@ -3695,7 +3988,47 @@
           showMsg($("notifError"), friendlyError(err, "Xóa thông báo chưa thành công. Kiểm tra lại quyền quản trị rồi thử lại."));
         });
       }
+      // Cập nhật xem trước icon/ảnh của một ô danh mục: nút icon đang
+      // chọn, ảnh xem trước, nút gỡ ảnh, hình thu nhỏ và dòng trạng
+      // thái ở đầu mục gập mở. Ưu tiên hiển thị giống trang khách:
+      // có ảnh thì hiện ảnh, không có ảnh thì hiện icon đã chọn,
+      // chưa chọn gì thì icon thẻ mặc định.
+      function refreshCatVisual(wrap) {
+        var iconKey = wrap.querySelector(".cat-icon").value;
+        var imageUrl = wrap.querySelector(".cat-image-url").value.trim();
+        var pending = wrap._catPendingFile || null;
+        var btns = wrap.querySelectorAll(".cat-icon-btn");
+        for (var i = 0; i < btns.length; i++) {
+          var on = btns[i].getAttribute("data-icon") === iconKey;
+          btns[i].classList.toggle("is-selected", on);
+          btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+        }
+        var previewSrc = pending ? (wrap._catPreviewUrl || "") : imageUrl;
+        var preview = wrap.querySelector(".cat-image-preview");
+        if (previewSrc) { preview.src = previewSrc; preview.hidden = false; }
+        else { preview.removeAttribute("src"); preview.hidden = true; }
+        wrap.querySelector(".cat-image-remove").hidden = !pending && !imageUrl;
+        wrap.querySelector(".cat-visual-thumb-icon").innerHTML = catIconSvg(iconKey);
+        var thumbImg = wrap.querySelector(".cat-visual-thumb-img");
+        if (previewSrc) { thumbImg.src = previewSrc; thumbImg.hidden = false; }
+        else { thumbImg.removeAttribute("src"); thumbImg.hidden = true; }
+        var found = catIconByKey(iconKey);
+        var status;
+        if (pending) status = "Ảnh mới sẽ tải lên kho ảnh của shop khi bấm Lưu nội dung trang";
+        else if (imageUrl) status = "Đang dùng ảnh gắn cho ô danh mục";
+        else if (found) status = "Icon: " + found.label;
+        else if (iconKey) status = "Icon: " + iconKey;
+        else status = "Chưa chọn icon hay ảnh, trang khách hiện icon mặc định như hiện tại";
+        wrap.querySelector(".cat-visual-status").textContent = status;
+      }
       function addCategoryRow(item) {
+        var iconBtns = '<button class="cat-icon-btn" type="button" data-icon="" aria-pressed="false" title="Mặc định">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg>' +
+          '<span>Mặc định</span></button>';
+        CAT_ICONS.forEach(function (ic) {
+          iconBtns += '<button class="cat-icon-btn" type="button" data-icon="' + ic.key + '" aria-pressed="false" title="' + ic.label + '">' +
+            catIconSvg(ic.key) + '<span>' + ic.label + '</span></button>';
+        });
         var wrap = makeRepeatItem($("catList"), "Danh mục",
           '<label class="field"><span>Tên danh mục</span><input type="text" class="cat-name" placeholder="Ví dụ: Son môi" /></label>' +
           '<label class="field"><span>Mô tả</span><input type="text" class="cat-desc" placeholder="Dòng mô tả ngắn dưới tên danh mục" /></label>' +
@@ -3703,11 +4036,63 @@
           '<label class="field" style="margin-bottom:10px;max-width:150px"><span>Thứ tự</span><input type="number" class="cat-order" min="1" step="1" /></label>' +
           '<div class="field" style="margin-bottom:10px"><span>Hiện danh mục</span>' +
           '<span style="display:flex;align-items:center;min-height:2.75rem"><label class="switch"><input type="checkbox" class="cat-visible" /><span class="slider" aria-hidden="true"></span></label></span></div>' +
-          '</div>');
+          '</div>' +
+          '<details class="cat-visual">' +
+          '<summary><span class="cat-visual-thumb"><span class="cat-visual-thumb-icon"></span><img class="cat-visual-thumb-img" alt="" hidden /></span>' +
+          '<span class="cat-visual-text"><span class="cat-visual-title">Icon và ảnh ô danh mục</span>' +
+          '<span class="cat-visual-status"></span></span>' +
+          '<span class="cat-visual-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></summary>' +
+          '<div class="cat-visual-body">' +
+          '<p class="field-label">Chọn icon có sẵn</p>' +
+          '<div class="cat-icon-grid">' + iconBtns + '</div>' +
+          '<input type="hidden" class="cat-icon" />' +
+          '<p class="field-label">Hoặc gắn ảnh cho ô danh mục</p>' +
+          '<div class="img-row">' +
+          '<img class="img-preview cat-img-preview cat-image-preview" alt="Ảnh ô danh mục xem trước" hidden />' +
+          '<div class="grow">' +
+          '<label class="field"><span>Chọn file ảnh để tải lên</span>' +
+          '<input type="file" class="cat-image-file" accept="image/*" />' +
+          '<span class="hint">Ảnh được tải lên kho ảnh của shop (bucket product-images) khi bấm Lưu nội dung trang, đường dẫn công khai sẽ tự điền vào ô link bên dưới. Có ảnh thì trang khách hiện ảnh thay cho icon, gỡ ảnh đi thì quay lại icon đã chọn.</span></label>' +
+          '<label class="field" style="margin-bottom:10px"><span>Hoặc dán link ảnh</span>' +
+          '<input type="text" class="cat-image-url" placeholder="Đường dẫn ảnh công khai cho ô danh mục" /></label>' +
+          '<button class="btn btn-danger btn-sm cat-image-remove" type="button" hidden>Gỡ ảnh</button>' +
+          '</div></div>' +
+          '</div></details>');
         wrap.querySelector(".cat-name").value = item.name || "";
         wrap.querySelector(".cat-desc").value = item.desc || "";
         wrap.querySelector(".cat-order").value = item.order != null ? item.order : "";
         wrap.querySelector(".cat-visible").checked = item.visible !== false;
+        wrap.querySelector(".cat-icon").value = item.icon || "";
+        wrap.querySelector(".cat-image-url").value = item.image || "";
+        wrap._catPendingFile = null;
+        wrap._catPreviewUrl = "";
+        var btns = wrap.querySelectorAll(".cat-icon-btn");
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].addEventListener("click", function () {
+            wrap.querySelector(".cat-icon").value = this.getAttribute("data-icon") || "";
+            refreshCatVisual(wrap);
+          });
+        }
+        wrap.querySelector(".cat-image-file").addEventListener("change", function () {
+          wrap._catPendingFile = this.files && this.files[0] ? this.files[0] : null;
+          if (wrap._catPreviewUrl) URL.revokeObjectURL(wrap._catPreviewUrl);
+          wrap._catPreviewUrl = wrap._catPendingFile ? URL.createObjectURL(wrap._catPendingFile) : "";
+          refreshCatVisual(wrap);
+        });
+        wrap.querySelector(".cat-image-url").addEventListener("input", function () {
+          if (!wrap._catPendingFile) refreshCatVisual(wrap);
+        });
+        wrap.querySelector(".cat-image-remove").addEventListener("click", function () {
+          wrap._catPendingFile = null;
+          if (wrap._catPreviewUrl) URL.revokeObjectURL(wrap._catPreviewUrl);
+          wrap._catPreviewUrl = "";
+          wrap.querySelector(".cat-image-file").value = "";
+          wrap.querySelector(".cat-image-url").value = "";
+          refreshCatVisual(wrap);
+        });
+        wrap.querySelector(".cat-image-preview").addEventListener("error", function () { this.hidden = true; });
+        wrap.querySelector(".cat-visual-thumb-img").addEventListener("error", function () { this.hidden = true; });
+        refreshCatVisual(wrap);
       }
       function applyCategoriesToForm(categories) {
         $("catList").innerHTML = "";
@@ -3725,7 +4110,9 @@
             name: name,
             desc: rows[i].querySelector(".cat-desc").value.trim(),
             order: order,
-            visible: rows[i].querySelector(".cat-visible").checked
+            visible: rows[i].querySelector(".cat-visible").checked,
+            icon: rows[i].querySelector(".cat-icon").value,
+            image: rows[i].querySelector(".cat-image-url").value.trim()
           });
         }
         out.sort(function (a, b) { return a.order - b.order; });
@@ -3797,7 +4184,7 @@
       }
       $("addFaqBtn").addEventListener("click", function () { addFaqRow({ q: "", a: "" }); });
       $("addCatBtn").addEventListener("click", function () {
-        addCategoryRow({ name: "", desc: "", order: $("catList").querySelectorAll(".repeat-item").length + 1, visible: true });
+        addCategoryRow({ name: "", desc: "", order: $("catList").querySelectorAll(".repeat-item").length + 1, visible: true, icon: "", image: "" });
       });
       $("addBrandBtn").addEventListener("click", function () { addBrandRow({ name: "", desc: "" }); });
       $("postNotifBtn").addEventListener("click", function () {

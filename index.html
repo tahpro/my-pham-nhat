@@ -437,8 +437,7 @@
         .hero-badge { left: 10px; right: 10px; bottom: 12px; max-width: calc(100% - 20px); }
         .petal.p1 { display: none; }
         section.block { padding-top: 44px; }
-        .grid, .cat-grid, .brand-grid, .why-grid, .suggest-grid, .steps, .soc-grid { grid-template-columns: minmax(0, 1fr); }
-        .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .grid, .brand-grid, .why-grid, .suggest-grid, .steps, .soc-grid { grid-template-columns: minmax(0, 1fr); }
         .suggest-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .combo-txt { padding: 24px 20px; }
         .order-box { padding: 24px 18px; }
@@ -472,38 +471,137 @@
       .see-all { font-weight: 800; font-size: .92rem; color: var(--pink-deep); text-decoration: none; white-space: nowrap; }
       .see-all:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-      /* Category tiles */
-      .cat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
-      @media (max-width: 860px) { .cat-grid { grid-template-columns: repeat(2, 1fr); } }
+      /* Category tiles: dai cuon ngang, moi "trang" gom 6 o.
+         May tinh: 1 trang la 2 cot x 3 hang nhu khung cu, trang ke
+         tiep lo ra mot mau o mep phai kem nut bam tron de cuon.
+         Dien thoai: 1 trang la 3 cot x 2 hang gon nhu Shopee, vuot
+         ngang de xem tiep, co thanh chi vi tri o duoi. */
+      .cat-strip-wrap { position: relative; min-width: 0; display: flex; flex-direction: column; }
+      .cat-grid {
+        display: flex; gap: 18px; flex: 1 1 auto; min-height: 0; min-width: 0;
+        overflow-x: auto; overflow-y: hidden;
+        scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none; -ms-overflow-style: none;
+        padding: 4px 2px 6px;
+      }
+      .cat-grid::-webkit-scrollbar { display: none; }
+      .cat-grid:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; border-radius: var(--radius); }
+      .cat-page {
+        flex: 0 0 calc(100% - 54px); min-width: 0;
+        display: grid; gap: 18px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: repeat(3, minmax(0, 1fr));
+        scroll-snap-align: start;
+      }
+      /* Chi co 1 trang (khong cuon duoc) thi trang gian het be ngang,
+         khong chua khoang trong o mep phai. */
+      .cat-strip-wrap.cat-no-scroll .cat-page { flex-basis: 100%; }
       .cat-tile {
+        position: relative;
         border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer;
-        padding: 24px 18px 20px; text-align: center; font-family: inherit; color: var(--ink);
-        display: flex; flex-direction: column; align-items: center; gap: 6px;
+        padding: 20px 16px 18px; text-align: center; font-family: inherit; color: var(--ink);
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+        min-width: 0; overflow: hidden;
         transition: transform .15s ease, border-color .15s ease;
       }
+      /* O danh muc co anh (admin gan o truong image): anh phu kin
+         ca o thay khoi mau pastel, ten danh muc nam o day o tren
+         lop phu mo dan de de doc tren moi anh. Kich thuoc o giu
+         nguyen nhu o icon. */
+      .cat-tile.has-img {
+        padding: 0; gap: 0; text-align: left; min-height: 160px;
+        align-items: stretch; justify-content: flex-end;
+      }
+      .cat-tile .cat-img {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        object-fit: cover; display: block; -webkit-user-drag: none;
+      }
+      .cat-tile .cat-img-shade {
+        position: absolute; inset: 0; pointer-events: none;
+        background: linear-gradient(180deg, rgba(58, 18, 34, 0) 40%, rgba(58, 18, 34, .52) 100%);
+      }
+      .cat-tile .cat-img-label {
+        position: relative; z-index: 1; display: block;
+        padding: 28px 16px 14px; color: #fff;
+      }
+      .cat-tile .cat-img-label h3 { text-shadow: 0 1px 8px rgba(40, 8, 22, .45); }
+      .cat-tile .cat-img-label p { color: rgba(255, 255, 255, .9); text-shadow: 0 1px 6px rgba(40, 8, 22, .45); }
       .cat-tile:hover { transform: translateY(-3px); border-color: var(--pink); }
+      .cat-tile:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
       .cat-tile.t1 { background: var(--pink-bg); }
       .cat-tile.t2 { background: var(--peach); }
       .cat-tile.t3 { background: var(--mint-bg); }
       .cat-tile.t4 { background: var(--sun-bg); }
       .cat-tile .ic {
-        width: 62px; height: 62px; border-radius: 50%; background: var(--surface);
+        width: 62px; height: 62px; border-radius: 50%; background: var(--surface); flex: none;
         display: grid; place-items: center; color: var(--pink-deep);
         box-shadow: 0 4px 12px rgba(150, 50, 90, .14); margin-bottom: 6px;
       }
       .cat-tile h3 { font-size: 1.02rem; font-weight: 800; }
-      .cat-tile p { margin: 0; font-size: .85rem; color: var(--ink-soft); }
+      .cat-tile p {
+        margin: 0; font-size: .85rem; color: var(--ink-soft);
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      }
+      /* Nut bam cuon ngang tren may tinh, nam de len mau o lo ra o
+         mep phai (nut lui nam o mep trai khi da cuon qua trang dau). */
+      .cat-nav {
+        position: absolute; top: calc(50% - 8px); transform: translateY(-50%); z-index: 3;
+        width: 44px; height: 44px; min-height: 44px; border-radius: 50%; padding: 0;
+        display: grid; place-items: center; cursor: pointer;
+        background: var(--surface); color: var(--pink-deep); border: 1px solid var(--line);
+        box-shadow: 0 10px 24px -10px rgba(150, 50, 90, .45);
+        transition: background .15s ease, color .15s ease, border-color .15s ease;
+      }
+      .cat-nav:hover { background: var(--btn-bg); color: var(--btn-ink); border-color: var(--btn-bg); }
+      .cat-nav:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+      .cat-nav-prev { left: 2px; }
+      .cat-nav-next { right: 2px; }
+      .cat-nav[hidden] { display: none !important; }
+      /* Thanh chi vi tri cuon kieu Shopee o duoi dai danh muc */
+      .cat-progress {
+        width: 64px; height: 4px; border-radius: 999px; flex: none;
+        background: var(--pink-soft); margin: 8px auto 0; position: relative;
+      }
+      .cat-progress[hidden] { display: none; }
+      .cat-progress span {
+        position: absolute; top: 0; bottom: 0; left: 0; width: 30%;
+        border-radius: 999px; background: var(--pink);
+      }
 
-      /* Bo cuc muc Danh muc tren may tinh: luoi danh muc ben trai,
-         1 o video duy nhat co dinh ben phai. Dien thoai giu nguyen:
-         luoi danh muc o tren, o video o duoi nhu cu. */
+      /* Bo cuc muc Danh muc tren may tinh: dai danh muc ben trai,
+         1 o video duy nhat co dinh ben phai, dai cao bang o video.
+         Dien thoai: dai danh muc o tren, o video o duoi nhu cu. */
       .cat-video[hidden] { display: none !important; }
       .cat-video { margin-top: 0; }
-      /* Dien thoai: luoi danh muc 2 cot, cac o cao bang nhau, o tren;
-         o video nam duoi nhu cu. */
       @media (max-width: 860px) {
-        .cat-layout .cat-grid { grid-auto-rows: 1fr; }
-        .cat-layout .cat-tile { height: 100%; justify-content: center; }
+        /* Dien thoai: dai tran sat hai mep man hinh nhu Shopee,
+           1 trang 3 cot x 2 hang, o gon lai chi con icon + ten,
+           vuot ngang de xem tiep nen an nut bam. */
+        .cat-grid {
+          gap: 12px; margin: 0 -20px; padding: 4px 20px 6px;
+          scroll-padding-left: 20px;
+        }
+        .cat-page {
+          flex-basis: calc(100% - 30px); gap: 12px;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          grid-template-rows: repeat(2, minmax(0, 1fr));
+        }
+        .cat-tile { padding: 14px 6px 12px; border-radius: 16px; gap: 4px; }
+        .cat-tile:hover { transform: none; }
+        .cat-tile .ic { width: 46px; height: 46px; margin-bottom: 2px; }
+        .cat-tile .ic svg { width: 22px; height: 22px; }
+        .cat-tile h3 { font-size: .84rem; line-height: 1.3; }
+        .cat-tile p { display: none; }
+        .cat-tile.has-img { padding: 0; min-height: 116px; }
+        .cat-tile .cat-img-label { padding: 20px 10px 10px; }
+        .cat-nav { display: none !important; }
+      }
+      @media (max-width: 560px) {
+        .cat-grid { margin: 0 -16px; padding-left: 16px; padding-right: 16px; scroll-padding-left: 16px; }
+      }
+      @media (max-width: 400px) {
+        .cat-grid { margin: 0 -14px; padding-left: 14px; padding-right: 14px; scroll-padding-left: 14px; }
       }
       @media (min-width: 861px) {
         .cat-layout {
@@ -511,12 +609,12 @@
           grid-template-columns: minmax(0, 1fr) 320px;
         }
         .cat-layout:has(> .cat-video[hidden]) { grid-template-columns: minmax(0, 1fr); }
-        .cat-layout:has(> .cat-video[hidden]) .cat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-        .cat-layout .cat-grid {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          grid-auto-rows: 1fr; height: 100%;
-        }
-        .cat-layout .cat-tile { justify-content: center; }
+        /* Chua co video thi dai gian het be ngang: hien 2 trang
+           (4 cot x 3 hang) kem mau trang ke tiep lo ra o mep phai. */
+        .cat-layout:has(> .cat-video[hidden]) .cat-page { flex-basis: calc(50% - 35px); }
+        /* Chi co 1 trang thi van gian het be ngang nhu trang thai
+           khong cuon, ke ca khi o video dang an. */
+        .cat-layout .cat-strip-wrap.cat-no-scroll .cat-page { flex-basis: 100%; }
         .cat-layout .cat-video {
           margin-top: 0; padding: 0; width: 320px; max-width: 320px;
           justify-self: end;
@@ -524,6 +622,11 @@
         .cat-video .tt-single { max-width: none; margin: 0; }
         .cat-video #ttStageHost { display: block; }
         .cat-video #ttStageHost .tt-cell:nth-child(n+2) { display: none; }
+      }
+      @media print {
+        .cat-grid { overflow: visible; flex-wrap: wrap; }
+        .cat-page { flex-basis: 100%; }
+        .cat-nav, .cat-progress { display: none !important; }
       }
 
       /* Brand cards */
@@ -2223,7 +2326,9 @@
             <p>Bấm vào một ô để xem ngay nhóm sản phẩm tương ứng trong kho.</p>
           </div>
           <div class="cat-layout">
-          <div class="cat-grid">
+          <div class="cat-strip-wrap">
+          <div class="cat-grid" id="catGrid" tabindex="0" role="region" aria-label="Danh mục sản phẩm - cuộn ngang để xem thêm">
+            <div class="cat-page">
             <button class="cat-tile t1" type="button" data-catgo="son-moi">
               <span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 11.5v9h5v-9"/><path d="M9.5 11.5h5V7.8c0-1.5-1.1-2.6-2.5-2.6s-2.5 1.1-2.5 2.6v3.7Z"/><path d="M10.8 5.4V3.6c0-.6.5-1.1 1.2-1.1s1.2.5 1.2 1.1v1.8"/></svg></span>
               <h3>Son môi</h3>
@@ -2244,8 +2349,13 @@
               <h3>Má hồng</h3>
               <p>CANMAKE Cream Cheek - 5 màu</p>
             </button>
+            </div>
           </div>
-          <!-- VIDEO REVIEW: 1 o video duy nhat. Tren may tinh nam co dinh ben phai luoi danh muc, tren dien thoai nam duoi luoi nhu cu; an han khi chua co video -->
+          <button class="cat-nav cat-nav-prev" id="catPrev" type="button" aria-label="Xem các danh mục trước" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg></button>
+          <button class="cat-nav cat-nav-next" id="catNext" type="button" aria-label="Xem thêm danh mục" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></button>
+          <div class="cat-progress" id="catProgress" aria-hidden="true" hidden><span id="catProgressThumb"></span></div>
+          </div>
+          <!-- VIDEO REVIEW: 1 o video duy nhat. Tren may tinh nam co dinh ben phai dai danh muc, tren dien thoai nam duoi dai nhu cu; an han khi chua co video -->
           <div class="video-strip cat-video" id="video-review" hidden aria-label="Video review">
             <div class="tt-single" id="ttSingle">
               <div id="ttStageHost"></div>
@@ -2266,7 +2376,7 @@
             </div>
           </div>
 
-          <div class="filters" role="group" aria-label="Lọc sản phẩm theo nhóm">
+          <div class="filters" id="filterTags" role="group" aria-label="Lọc sản phẩm theo nhóm">
             <button class="chip active" data-filter="all" type="button">Tất cả</button>
             <button class="chip" data-filter="son-moi" type="button">Son môi</button>
             <button class="chip" data-filter="ke-mat" type="button">Kẻ mắt</button>
@@ -3287,9 +3397,17 @@
         applyFilters();
       }
       (function () {
-        document.querySelectorAll(".chip").forEach(function (chip) {
-          chip.addEventListener("click", function () { setFilter(chip.getAttribute("data-filter")); });
-        });
+        // Gan theo kieu uy quyen tren hang the tag de cac the ve dong
+        // tu key "filter_tags" (script duoi) cung bam duoc nhu 5 the
+        // viet san.
+        var filtersEl = document.querySelector(".filters");
+        if (filtersEl) {
+          filtersEl.addEventListener("click", function (ev) {
+            var chip = (ev.target && ev.target.closest) ? ev.target.closest(".chip") : null;
+            if (!chip || !filtersEl.contains(chip)) return;
+            setFilter(chip.getAttribute("data-filter"));
+          });
+        }
         // Bam o danh muc: loc san pham theo danh muc do roi cuon toi
         // muc San pham. Gan theo kieu uy quyen tren luoi danh muc de
         // cac o ve dong tu key "categories" (script duoi) cung bam
@@ -3303,6 +3421,67 @@
             document.getElementById("san-pham").scrollIntoView({ behavior: "smooth" });
           });
         }
+        // Dai danh muc cuon ngang: nut bam tren may tinh cuon tung
+        // trang (6 o), dien thoai vuot ngang. Nut lui/tien va thanh
+        // chi vi tri o duoi tu an/hien theo vi tri cuon; chi co 1
+        // trang thi an het va trang gian het be ngang.
+        var catWrapEl = catGridEl && catGridEl.closest ? catGridEl.closest(".cat-strip-wrap") : null;
+        var catPrevEl = document.getElementById("catPrev");
+        var catNextEl = document.getElementById("catNext");
+        var catProgEl = document.getElementById("catProgress");
+        var catProgThumbEl = document.getElementById("catProgressThumb");
+        function updateCatStrip() {
+          if (!catGridEl) return;
+          var max = Math.max(0, catGridEl.scrollWidth - catGridEl.clientWidth);
+          var x = catGridEl.scrollLeft;
+          var noScroll = max <= 4;
+          if (catWrapEl) catWrapEl.classList.toggle("cat-no-scroll", noScroll);
+          if (catPrevEl) catPrevEl.hidden = noScroll || x <= 4;
+          if (catNextEl) catNextEl.hidden = noScroll || x >= max - 4;
+          if (catProgEl) {
+            catProgEl.hidden = noScroll;
+            if (!noScroll && catProgThumbEl) {
+              var thumbW = Math.max(14, (catGridEl.clientWidth / catGridEl.scrollWidth) * 100);
+              catProgThumbEl.style.width = thumbW + "%";
+              catProgThumbEl.style.left = (max > 0 ? (x / max) * (100 - thumbW) : 0) + "%";
+            }
+          }
+        }
+        var catNavIdx = null, catNavAt = 0;
+        function catScrollByPage(dir) {
+          if (!catGridEl) return;
+          var page = catGridEl.querySelector(".cat-page");
+          var gap = parseFloat(window.getComputedStyle(catGridEl).columnGap) || 18;
+          var step = page ? page.offsetWidth + gap : catGridEl.clientWidth;
+          // Bam lien tuc khi dai dang truot: tinh tu trang dich cua
+          // lan bam truoc, khong tinh tu vi tri dang truot do dang.
+          var now = Date.now();
+          var idx = (catNavIdx !== null && now - catNavAt < 1600)
+            ? catNavIdx
+            : Math.round(catGridEl.scrollLeft / step);
+          catNavIdx = Math.max(0, idx + dir);
+          catNavAt = now;
+          var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          catGridEl.scrollTo({ left: catNavIdx * step, behavior: reduce ? "auto" : "smooth" });
+        }
+        if (catPrevEl) catPrevEl.addEventListener("click", function () { catScrollByPage(-1); });
+        if (catNextEl) catNextEl.addEventListener("click", function () { catScrollByPage(1); });
+        if (catGridEl) {
+          var catTick = false;
+          catGridEl.addEventListener("scroll", function () {
+            if (catTick) return;
+            catTick = true;
+            window.requestAnimationFrame(function () { catTick = false; updateCatStrip(); });
+          }, { passive: true });
+          window.addEventListener("resize", updateCatStrip);
+          // O video hien/an lam doi be ngang dai, ve lai danh muc
+          // cung doi do dai dai: theo doi kich thuoc de cap nhat nut.
+          if ("ResizeObserver" in window) new ResizeObserver(updateCatStrip).observe(catGridEl);
+          updateCatStrip();
+          window.requestAnimationFrame(updateCatStrip);
+        }
+        // renderCategories (script duoi) goi lai sau khi ve o moi.
+        window.__updateCatStrip = updateCatStrip;
         var toggle = document.getElementById("searchToggle");
         var bar = document.getElementById("searchBar");
         var input = document.getElementById("searchInput");
@@ -7089,20 +7268,68 @@
          viet san trong HTML; admin luu key "categories" thi
          applyCategoriesSetting thay ca danh sach nay (xem o duoi, canh
          applyBrandsSetting). Moi danh muc: { slug, name, desc, order,
-         visible } - visible === false thi khong ve o danh muc. */
+         visible, icon, image } - visible === false thi khong ve o
+         danh muc; icon la khoa icon admin chon, image la link anh
+         phu kin o (co anh thi anh thang icon). */
       var SHOP_CATEGORIES = [
         { slug: "son-moi", name: "Son môi", desc: "KATE Lip Monster - 15 màu", order: 0, visible: true },
         { slug: "ke-mat", name: "Kẻ mắt", desc: "CANMAKE và KISSME - 2 dòng", order: 1, visible: true },
         { slug: "phan-phu", name: "Phấn phủ", desc: "CANMAKE - 3 dòng bán chạy", order: 2, visible: true },
         { slug: "ma-hong", name: "Má hồng", desc: "CANMAKE Cream Cheek - 5 màu", order: 3, visible: true }
       ];
-      var CAT_ICONS = {
-        "son-moi": '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 11.5v9h5v-9"/><path d="M9.5 11.5h5V7.8c0-1.5-1.1-2.6-2.5-2.6s-2.5 1.1-2.5 2.6v3.7Z"/><path d="M10.8 5.4V3.6c0-.6.5-1.1 1.2-1.1s1.2.5 1.2 1.1v1.8"/></svg>',
-        "ke-mat": '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17.5c4.5.8 8.5-.6 11.5-3.6L20 8.4a2.05 2.05 0 0 0-2.9-2.9l-5.5 5.5C8.6 14 7.2 18 8 22.5" transform="translate(-1.5 -1.5) scale(.95)"/><path d="M14.5 6.5l3 3"/></svg>',
-        "phan-phu": '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.6"/></svg>',
-        "ma-hong": '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M8.5 5.8c1.2-1.4 5.8-1.4 7 0"/></svg>'
+      /* Icon o danh muc: net manh 1.9, khung 24, cung phong cach
+         4 icon goc. CAT_ICON_BY_KEY la bo 25 khoa icon dung chung
+         voi admin (admin chon icon thi luu khoa vao truong icon
+         cua danh muc trong key "categories"); CAT_ICONS la icon
+         tao san cua 4 danh muc goc theo slug, dung khi danh muc
+         chua duoc chon icon. */
+      function catIconSvg(paths) {
+        return '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + "</svg>";
+      }
+      var CAT_ICON_BY_KEY = {
+        "lipstick": catIconSvg('<path d="M9.5 11.5v9h5v-9"/><path d="M9.5 11.5h5V7.8c0-1.5-1.1-2.6-2.5-2.6s-2.5 1.1-2.5 2.6v3.7Z"/><path d="M10.8 5.4V3.6c0-.6.5-1.1 1.2-1.1s1.2.5 1.2 1.1v1.8"/>'),
+        "eyeliner": catIconSvg('<path d="M3 17.5c4.5.8 8.5-.6 11.5-3.6L20 8.4a2.05 2.05 0 0 0-2.9-2.9l-5.5 5.5C8.6 14 7.2 18 8 22.5" transform="translate(-1.5 -1.5) scale(.95)"/><path d="M14.5 6.5l3 3"/>'),
+        "mascara": catIconSvg('<path d="M12 3v8.5"/><path d="M9.3 4.6h5.4M9.6 6.7h4.8M10 8.8h4"/><path d="M8.8 12.5h6.4v7a1.5 1.5 0 0 1-1.5 1.5h-3.4a1.5 1.5 0 0 1-1.5-1.5Z"/><path d="M8.8 15h6.4"/>'),
+        "eyeshadow": catIconSvg('<rect x="3.8" y="5.2" width="16.4" height="13.6" rx="2.2"/><circle cx="8.6" cy="9.6" r="2"/><circle cx="15.4" cy="9.6" r="2"/><circle cx="8.6" cy="14.9" r="2"/><circle cx="15.4" cy="14.9" r="2"/>'),
+        "powder": catIconSvg('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.6"/>'),
+        "blush": catIconSvg('<circle cx="12" cy="13" r="7.5"/><path d="M8.5 5.8c1.2-1.4 5.8-1.4 7 0"/>'),
+        "cushion": catIconSvg('<path d="M4.6 13.8C4.2 7.6 7.6 3.8 12 3.8s7.8 3.8 7.4 10"/><ellipse cx="12" cy="15.6" rx="8.2" ry="4.9"/><ellipse cx="12" cy="15.6" rx="4.4" ry="2.4"/>'),
+        "eyebrow": catIconSvg('<path d="M3.6 7.6c4.8-3.4 11.6-3.9 16.8-1.4"/><path d="M4.6 20.4l.9-3.9 9.7-6.4a2 2 0 0 1 2.7.6l.5.8a2 2 0 0 1-.6 2.7l-9.4 6.2Z"/><path d="M13.4 12.2l3 3"/>'),
+        "brush": catIconSvg('<path d="M12 2.8c2.2 2.4 3.4 4.6 3.4 6.7a3.4 3.4 0 1 1-6.8 0c0-2.1 1.2-4.3 3.4-6.7Z"/><path d="M9.7 13h4.6v3H9.7Z"/><path d="M10.6 16h2.8l-.5 5.2h-1.8Z"/>'),
+        "cream-jar": catIconSvg('<path d="M9.2 6.2c0-1.9 5.6-1.9 5.6 0"/><path d="M6 6.2h12v3.3H6Z"/><path d="M5.2 9.5h13.6v7.8a3.2 3.2 0 0 1-3.2 3.2H8.4a3.2 3.2 0 0 1-3.2-3.2Z"/>'),
+        "pump-bottle": catIconSvg('<path d="M12 9V4.6h5.8"/><path d="M9.4 9h5.2v2.6H9.4Z"/><path d="M9.4 11.6c-1.4.8-2.4 2-2.4 3.8v4.1a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5v-4.1c0-1.8-1-3-2.4-3.8"/><path d="M7 16.4h10"/>'),
+        "serum": catIconSvg('<rect x="10" y="2.8" width="4" height="4.4" rx="2"/><path d="M12 7.2v3.3"/><path d="M8.6 10.5h6.8v8.8a1.7 1.7 0 0 1-1.7 1.7h-3.4a1.7 1.7 0 0 1-1.7-1.7Z"/><path d="M12 13.6c.9 1.2 1.5 2.1 1.5 3a1.5 1.5 0 1 1-3 0c0-.9.6-1.8 1.5-3Z"/>'),
+        "mist": catIconSvg('<path d="M8.2 10V4.6h7.6l1.2 2.6h-5.8V10"/><path d="M7.2 10h7.2v9.3a1.7 1.7 0 0 1-1.7 1.7H8.9a1.7 1.7 0 0 1-1.7-1.7Z"/><path d="M19.3 3.6l1.3-1.1M19.9 6.2h1.7M19.3 8.8l1.3 1.1"/>'),
+        "cream-tube": catIconSvg('<path d="M8.2 3.8h7.6l-1 13.2H9.2Z"/><path d="M8.5 6.4h7"/><path d="M9.4 17h5.2v3.2a.8.8 0 0 1-.8.8h-3.6a.8.8 0 0 1-.8-.8Z"/>'),
+        "sunscreen": catIconSvg('<circle cx="12" cy="10.6" r="3.8"/><path d="M12 3.4v1.8M12 16v1.8M4.8 10.6h1.8M17.4 10.6h1.8M6.9 5.5l1.3 1.3M15.8 14.4l1.3 1.3M17.1 5.5l-1.3 1.3M8.2 14.4l-1.3 1.3"/><path d="M3.8 20.8c2.7-1.8 5.5-1.8 8.2 0s5.5 1.8 8.2 0"/>'),
+        "mask": catIconSvg('<path d="M12 3.2c4.4 0 6.9 2.9 6.9 7.3 0 5.6-3 10.3-6.9 10.3S5.1 16.1 5.1 10.5c0-4.4 2.5-7.3 6.9-7.3Z"/><ellipse cx="9" cy="10.4" rx="1.6" ry="1"/><ellipse cx="15" cy="10.4" rx="1.6" ry="1"/><ellipse cx="12" cy="15.9" rx="2" ry="1.2"/>'),
+        "nail-polish": catIconSvg('<path d="M10.1 3h3.8v6.4h-3.8Z"/><path d="M8.6 9.4h6.8"/><path d="M6.6 11.6a2.2 2.2 0 0 1 2.2-2.2h6.4a2.2 2.2 0 0 1 2.2 2.2v7a2.4 2.4 0 0 1-2.4 2.4H9a2.4 2.4 0 0 1-2.4-2.4Z"/><path d="M6.6 15.6c3.6-1.7 7.2 1.7 10.8 0"/>'),
+        "perfume": catIconSvg('<rect x="9.4" y="3.4" width="5.2" height="4" rx="1"/><path d="M10.6 7.4h2.8v3.1h-2.8Z"/><rect x="6.8" y="10.5" width="10.4" height="10.1" rx="2"/><circle cx="12" cy="15.6" r="2.2"/>'),
+        "mirror": catIconSvg('<circle cx="12" cy="9.8" r="6.6"/><path d="M9.2 7.2a4.4 4.4 0 0 1 2.4-1.7"/><path d="M10.7 16.1l-.9 4.9h4.4l-.9-4.9"/>'),
+        "sparkles": catIconSvg('<path d="M10.8 3.2l1.6 5.2 5.2 1.6-5.2 1.6-1.6 5.2-1.6-5.2L4 10l5.2-1.6Z"/><path d="M18.4 14.6l.9 2.5 2.5.9-2.5.9-.9 2.5-.9-2.5-2.5-.9 2.5-.9Z"/>'),
+        "heart": catIconSvg('<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>'),
+        "sakura": catIconSvg('<path d="M12 12.4c-1.9-2.1-2.1-5.2 0-7.8 2.1 2.6 1.9 5.7 0 7.8Z"/><path d="M12 12.4c-1.9-2.1-2.1-5.2 0-7.8 2.1 2.6 1.9 5.7 0 7.8Z" transform="rotate(72 12 12)"/><path d="M12 12.4c-1.9-2.1-2.1-5.2 0-7.8 2.1 2.6 1.9 5.7 0 7.8Z" transform="rotate(144 12 12)"/><path d="M12 12.4c-1.9-2.1-2.1-5.2 0-7.8 2.1 2.6 1.9 5.7 0 7.8Z" transform="rotate(216 12 12)"/><path d="M12 12.4c-1.9-2.1-2.1-5.2 0-7.8 2.1 2.6 1.9 5.7 0 7.8Z" transform="rotate(288 12 12)"/><circle cx="12" cy="12" r="1.3"/>'),
+        "gift": catIconSvg('<path d="M12 6.6c-2.8.3-4.7-.7-4.7-2.3C7.3 2.7 9.4 2.1 10.6 3c.9.8 1.4 2.1 1.4 3.6Zm0 0c2.8.3 4.7-.7 4.7-2.3 0-1.6-2.1-2.2-3.3-1.3-.9.8-1.4 2.1-1.4 3.6Z"/><path d="M3.6 6.6h16.8v3.6H3.6Z"/><path d="M5 10.2h14v9.3a1.1 1.1 0 0 1-1.1 1.1H6.1A1.1 1.1 0 0 1 5 19.5Z"/><path d="M12 6.6v14"/>'),
+        "moisturizer": catIconSvg('<path d="M12 3.2c3 4.1 5.9 7.4 5.9 10.7a5.9 5.9 0 1 1-11.8 0C6.1 10.6 9 7.3 12 3.2Z"/><path d="M9.3 14.3a2.8 2.8 0 0 0 1.9 3.3"/>'),
+        "tag": catIconSvg('<path d="M20.6 13.4 11.7 4.5A2 2 0 0 0 10.3 3.9H4.5a1.5 1.5 0 0 0-1.5 1.5v5.8c0 .6.2 1.1.6 1.5l8.9 8.9a2 2 0 0 0 2.8 0l5.3-5.3a2 2 0 0 0 0-2.8Z"/><circle cx="7.6" cy="7.6" r="1.3"/>')
       };
-      var CAT_ICON_FALLBACK = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 11.7 4.5A2 2 0 0 0 10.3 3.9H4.5a1.5 1.5 0 0 0-1.5 1.5v5.8c0 .6.2 1.1.6 1.5l8.9 8.9a2 2 0 0 0 2.8 0l5.3-5.3a2 2 0 0 0 0-2.8Z"/><circle cx="7.6" cy="7.6" r="1.3"/></svg>';
+      var CAT_ICONS = {
+        "son-moi": CAT_ICON_BY_KEY["lipstick"],
+        "ke-mat": CAT_ICON_BY_KEY["eyeliner"],
+        "phan-phu": CAT_ICON_BY_KEY["powder"],
+        "ma-hong": CAT_ICON_BY_KEY["blush"]
+      };
+      var CAT_ICON_FALLBACK = CAT_ICON_BY_KEY["tag"];
+      /* Icon cua 1 o danh muc khi khong co anh: icon admin da chon
+         (truong icon) truoc, chua chon thi icon tao san cua danh
+         muc goc theo slug, danh muc them sau chua chon thi icon
+         the mac dinh. Khoa icon la (khong nam trong bo 25 khoa)
+         coi nhu chua chon. */
+      function catTileIcon(c) {
+        var key = (c && c.icon) ? String(c.icon).trim().toLowerCase() : "";
+        if (key && CAT_ICON_BY_KEY[key]) return CAT_ICON_BY_KEY[key];
+        return CAT_ICONS[c.slug] || CAT_ICON_FALLBACK;
+      }
       /* Gan danh muc cho 1 chuoi category tho cua san pham:
          1) khop truoc voi danh sach SHOP_CATEGORIES: slug da chuan hoa
             bang slug, hoac ten danh muc da chuan hoa (bo dau, thuong
@@ -7485,12 +7712,33 @@
             if (c) grid.appendChild(c);
           });
         }
-        // Khong chong trung the theo ten nua: san pham da duoc quy ve
-        // dung slug rieng trong sbResolveProductKey, va nhieu san pham
-        // that co ten giong nhau hop le (3 loai ma hong kem Cream Cheek
-        // pearl-type / cream-check / clear-type chi khac nhau o loai va
-        // mau trong details, khong khac ten). Khoi nay tung xoa mat
-        // 2 the cream-check va clear-type nen luoi chi hien 35/37.
+        // Chong trung the theo ten: hai the co ten chuan hoa giong nhau
+        // thi chi giu 1 the (uu tien the goc co san tren trang), the
+        // thua xoa ca khoi luoi lan du lieu di kem de muc Goi y khong
+        // hien trung ten. Day la luoi an toan du phong cho moi truong
+        // hop slug / ten lech theo cach khac.
+        if (grid) {
+          var seenByName = {};
+          grid.querySelectorAll(".card").forEach(function (c) {
+            var k = c.getAttribute("data-key");
+            var pp = k ? SHOP_CONFIG.products[k] : null;
+            var h3 = c.querySelector("h3");
+            var nm = sbNormName(pp ? pp.name : (h3 ? h3.textContent : ""));
+            if (!nm) return;
+            var prev = seenByName[nm];
+            if (!prev) { seenByName[nm] = { key: k, card: c }; return; }
+            var keepPrev = !(existingSet[prev.key] !== true && existingSet[k] === true);
+            var dropCard = keepPrev ? c : prev.card;
+            var dropKey = keepPrev ? k : prev.key;
+            var keepKey = keepPrev ? prev.key : k;
+            if (dropCard && dropCard.parentNode) dropCard.parentNode.removeChild(dropCard);
+            if (!keepPrev) seenByName[nm] = { key: k, card: c };
+            if (dropKey && dropKey !== keepKey && !grid.querySelector('.card[data-key="' + dropKey + '"]')) {
+              if (SHOP_CONFIG.products[dropKey]) delete SHOP_CONFIG.products[dropKey];
+              if (typeof DETAIL_DATA !== "undefined" && DETAIL_DATA[dropKey]) delete DETAIL_DATA[dropKey];
+            }
+          });
+        }
         renderShop();
         if (typeof renderCombos === "function") renderCombos();
         if (typeof applyFilters === "function") applyFilters();
@@ -8242,7 +8490,7 @@
       /* ---------- BO NHO DEM CAI DAT SHOP (localStorage) ----------
          - Khoa "shopSettingsCacheV1": toan bo gia tri tho (value) cua
            cac key trong bang shop_settings ma trang khach doc (shop,
-           hero, why, brands, categories, faq, notifications,
+           hero, why, brands, categories, filter_tags, faq, notifications,
            chat_topics, combos, promos, promo, social, effects,
            showcase_mode), luu dang { key: value }.
          - Dau trang (script trong the head) da doc san bo nho dem nay
@@ -8292,7 +8540,9 @@
         addTarget(document.querySelector(".combo-img"), "r", 130);
         // Cac muc con lai: truot so le trai / phai theo vi tri trong nhom,
         // tre dan theo tung o de tao nhip so le khi cuon toi
-        var singles = document.querySelectorAll("main .sec-head, main .card, main .cat-tile, main .brand-card, main .why-card, main .soc-card, main .chat-cta, main .faq details");
+        // O danh muc khong truot vao: nam trong dai cuon ngang, o lo
+        // ra o mep phai phai hien ro ngay de khach biet con danh muc.
+        var singles = document.querySelectorAll("main .sec-head, main .card, main .brand-card, main .why-card, main .soc-card, main .chat-cta, main .faq details");
         singles.forEach(function (el) {
           var idx = 0;
           if (el.parentNode) idx = Array.prototype.indexOf.call(el.parentNode.children, el);
@@ -8480,12 +8730,21 @@
              muc Thuong hieu; so hang khong gioi han, hang nao ghi
              visible: false thi an. Cung chap nhan mang dat o truong
              brands thay cho items.
-         - key "categories": [{ slug, name, desc, order, visible }]
-             (hoac { items: [...] } / { categories: [...] }); muc
-             Danh muc "Nang dang tim mon nao?" ve lai cac o tu danh
-             sach nay va san pham tu Supabase gan danh muc bang cach
-             khop ten danh muc da chuan hoa truoc, roi moi khop tu
-             khoa cu. Chua co key thi giu 4 o viet san.
+         - key "categories": [{ slug, name, desc, order, visible,
+             icon, image }] (hoac { items: [...] } /
+             { categories: [...] }); muc Danh muc "Nang dang tim mon
+             nao?" ve lai cac o tu danh sach nay: co image thi anh
+             phu kin o, khong thi icon admin chon o truong icon
+             (chua chon thi icon tao san cua danh muc goc, danh muc
+             them sau thi icon the). San pham tu Supabase gan danh
+             muc bang cach khop ten danh muc da chuan hoa truoc, roi
+             moi khop tu khoa cu. Chua co key thi giu 4 o viet san.
+         - key "filter_tags": mang TEN danh muc theo thu tu hien thi
+             the tag loc tren dau luoi san pham (ten that co dau, dung
+             ten trong key "categories" va truong category cua san
+             pham); trang ve "Tat ca" o dau roi toi cac the do, ten
+             the hien dung ten danh muc. Chua co key hoac mang rong
+             thi giu 4 the mac dinh Son moi, Ke mat, Phan phu, Ma hong.
          - key "faq":  [{ q, a }] (hoac { items: [...] })
              muc Cau hoi thuong gap o cuoi trang; q la cau hoi, a la
              cau tra loi. Cung chap nhan truong question / answer.
@@ -8614,17 +8873,73 @@
       }
       /* Ve lai cac o danh muc tu SHOP_CATEGORIES: chi ve danh muc
          dang bat hien, xep theo thu tu (order), mau nen xoay vong
-         t1 - t4 nhu 4 o viet san. Bam o van loc san pham + cuon toi
-         muc San pham nho listener uy quyen tren .cat-grid. */
+         t1 - t4 nhu 4 o viet san. Cac o chia thanh tung trang 6 o
+         trong dai cuon ngang (may tinh 2 cot x 3 hang, dien thoai
+         3 cot x 2 hang) de thu tu o tren man hinh dau giu nguyen
+         nhu luoi cu. Bam o van loc san pham + cuon toi muc San
+         pham nho listener uy quyen tren .cat-grid.
+         Mat o theo thu tu uu tien: co image thi anh phu kin o, ten
+         danh muc (va mo ta neu co) nam o day o tren lop phu mo;
+         khong co anh thi icon trong vong tron trang tren nen
+         pastel nhu cu, icon lay theo catTileIcon (icon admin chon,
+         chua chon thi icon tao san cua danh muc goc, danh muc them
+         sau chua chon thi icon the). Anh tai loi thi o tu quay ve
+         dang icon de khong de o trong. */
       function renderCategories() {
         var grid = document.querySelector(".cat-grid");
         if (!grid) return;
         var items = SHOP_CATEGORIES.filter(function (c) { return c && c.slug && c.name && c.visible !== false; });
-        grid.innerHTML = items.map(function (c, i) {
-          return '<button class="cat-tile t' + ((i % 4) + 1) + '" type="button" data-catgo="' + faqEsc(c.slug) + '">' +
-            '<span class="ic">' + (CAT_ICONS[c.slug] || CAT_ICON_FALLBACK) + "</span>" +
-            "<h3>" + faqEsc(c.name) + "</h3><p>" + faqEsc(c.desc) + "</p></button>";
-        }).join("");
+        var pages = [];
+        for (var i = 0; i < items.length; i += 6) {
+          var chunk = items.slice(i, i + 6);
+          pages.push('<div class="cat-page">' + chunk.map(function (c, j) {
+            var idx = i + j;
+            var open = '<button class="cat-tile t' + ((idx % 4) + 1) + (c.image ? " has-img" : "") +
+              '" type="button" data-catgo="' + faqEsc(c.slug) + '">';
+            if (c.image) {
+              return open +
+                '<img class="cat-img" src="' + faqEsc(c.image) + '" alt="" loading="lazy" decoding="async" draggable="false" />' +
+                '<span class="cat-img-shade" aria-hidden="true"></span>' +
+                '<span class="cat-img-label"><h3>' + faqEsc(c.name) + "</h3>" +
+                (c.desc ? "<p>" + faqEsc(c.desc) + "</p>" : "") + "</span></button>";
+            }
+            return open +
+              '<span class="ic">' + catTileIcon(c) + "</span>" +
+              "<h3>" + faqEsc(c.name) + "</h3><p>" + faqEsc(c.desc) + "</p></button>";
+          }).join("") + "</div>");
+        }
+        grid.innerHTML = pages.join("");
+        /* Anh danh muc tai loi (link hong, anh bi xoa): bo anh va
+           lop phu, chen lai vong icon nhu o thuong. */
+        var tiles = grid.querySelectorAll(".cat-tile.has-img");
+        tiles.forEach(function (tile) {
+          var img = tile.querySelector(".cat-img");
+          if (!img) return;
+          var cat = null;
+          for (var m = 0; m < items.length; m++) {
+            if (items[m].slug === tile.getAttribute("data-catgo")) { cat = items[m]; break; }
+          }
+          var fallback = function () {
+            if (!tile.classList.contains("has-img")) return;
+            tile.classList.remove("has-img");
+            var shade = tile.querySelector(".cat-img-shade");
+            if (shade) shade.remove();
+            img.remove();
+            var label = tile.querySelector(".cat-img-label");
+            var ic = document.createElement("span");
+            ic.className = "ic";
+            ic.innerHTML = cat ? catTileIcon(cat) : CAT_ICON_FALLBACK;
+            if (label) tile.insertBefore(ic, label);
+            else tile.insertBefore(ic, tile.firstChild);
+            if (label) {
+              while (label.firstChild) tile.insertBefore(label.firstChild, label);
+              label.remove();
+            }
+          };
+          img.addEventListener("error", fallback);
+          if (img.complete && img.naturalWidth === 0) fallback();
+        });
+        if (window.__updateCatStrip) window.__updateCatStrip();
       }
       function normWhyCard(raw) {
         if (typeof raw === "string") return { title: raw.trim(), text: "" };
@@ -8740,11 +9055,21 @@
          { items: [...] } / { categories: [...] } / { list: [...] }.
          Moi danh muc: { slug, name (hoac title / ten), desc (hoac
          description / mo_ta), order (hoac sort_order / thu_tu, so
-         nho dung truoc), visible (false thi an o danh muc) }.
+         nho dung truoc), visible (false thi an o danh muc), icon
+         (khoa icon admin chon trong bo 25 khoa CAT_ICON_BY_KEY),
+         image (link anh phu kin o danh muc) }.
          Chua co key, key rong hoac khong co danh muc hop le thi giu
          nguyen 4 o viet san trong HTML, khong doi gi ca. */
+      /* Link anh danh muc chi nhan http(s), data:image hoac duong
+         dan assets/ cua trang; dang khac coi nhu chua gan anh. */
+      function catImageUrl(v) {
+        var s = cfgStr(v);
+        if (!s) return "";
+        if (/^https?:\/\//i.test(s) || /^data:image\//i.test(s) || s.indexOf("assets/") === 0) return s;
+        return "";
+      }
       function normCategory(raw, idx) {
-        if (typeof raw === "string") return { slug: sbNormSlug(sbNormName(raw)), name: raw.trim(), desc: "", order: idx, visible: true };
+        if (typeof raw === "string") return { slug: sbNormSlug(sbNormName(raw)), name: raw.trim(), desc: "", order: idx, visible: true, icon: "", image: "" };
         if (!raw || typeof raw !== "object") return null;
         var name = cfgPick(raw, ["name", "title", "ten", "label"]);
         var slug = sbNormSlug(cfgPick(raw, ["slug", "id", "key", "code"]));
@@ -8756,7 +9081,9 @@
           name: name,
           desc: cfgPick(raw, ["desc", "description", "mo_ta", "text", "sub"]),
           order: ordNum,
-          visible: cfgVisible(raw)
+          visible: cfgVisible(raw),
+          icon: cfgPick(raw, ["icon", "icon_key", "iconKey"]).toLowerCase(),
+          image: catImageUrl(cfgPick(raw, ["image", "image_url", "imageUrl", "img", "photo", "anh"]))
         };
       }
       function applyCategoriesSetting(raw) {
@@ -8776,9 +9103,76 @@
         });
         SHOP_CATEGORIES = norm.map(function (x) { return x.cat; });
         renderCategories();
+        // Khoa loc cua the tag suy tu ten danh muc: danh muc vua tai
+        // xong thi ve lai the tag de khoa khop dung o danh muc moi.
+        renderFilterTags();
         // San pham co the da tai xong truoc key nay: gan lai danh muc
         // cho cac the da ve theo danh sach moi.
         sbRecheckCardCategories();
+      }
+
+      /* ---------- THE TAG LOC (key "filter_tags" trong shop_settings) ----------
+         Admin chon nhom nao hien thanh the tag tren dau luoi san pham
+         va thu tu ra sao trong muc Cai dat. Value la mang TEN danh
+         muc theo dung thu tu hien thi (ten that co dau), vi ten danh
+         muc la khoa loc chung: key "categories" chi co
+         name/desc/order/visible/icon/image va truong category cua san pham cung
+         ghi ten danh muc. Trang hien dung ten do tren the. Khoa loc
+         noi bo cua the (data-filter) suy ra tu ten bang dung cach
+         normCategory suy slug cho o danh muc
+         (sbNormSlug(sbNormName(ten))), va san pham duoc gan cung slug
+         do khi category khop ten danh muc (sbMatchCategory), nen bam
+         the loc dung san pham cua danh muc do nhu bam o danh muc,
+         bam o danh muc thi the tuong ung sang len qua setFilter. Neu
+         danh muc trong SHOP_CATEGORIES co slug rieng khac slug suy ra
+         tu ten thi lay slug do. Trang ve the "Tat ca" o dau roi toi
+         cac the theo thu tu da chon. Chua co key, mang rong hoac
+         khong co ten hop le thi giu nguyen 4 the mac dinh: Son moi,
+         Ke mat, Phan phu, Ma hong. Bam the van loc nhu cu (listener
+         uy quyen tren .filters o script tren). */
+      var FILTER_TAG_DEFAULTS = ["Son môi", "Kẻ mắt", "Phấn phủ", "Má hồng"];
+      var filterTagNames = null;
+      function filterTagKey(name) {
+        var norm = sbNormName(name);
+        for (var i = 0; i < SHOP_CATEGORIES.length; i++) {
+          var c = SHOP_CATEGORIES[i];
+          if (c && c.slug && sbNormName(c.name) === norm) return c.slug;
+        }
+        return sbNormSlug(norm);
+      }
+      function renderFilterTags() {
+        var box = document.getElementById("filterTags");
+        if (!box) return;
+        var names = (filterTagNames && filterTagNames.length) ? filterTagNames : FILTER_TAG_DEFAULTS;
+        var cur = (typeof currentFilter !== "undefined" && currentFilter) ? currentFilter : "all";
+        var html = '<button class="chip' + (cur === "all" ? " active" : "") + '" data-filter="all" type="button">Tất cả</button>';
+        names.forEach(function (name) {
+          var key = filterTagKey(name);
+          if (!key) return;
+          html += '<button class="chip' + (cur === key ? " active" : "") + '" data-filter="' + faqEsc(key) + '" type="button">' + faqEsc(name) + "</button>";
+        });
+        box.innerHTML = html;
+      }
+      function applyFilterTagsSetting(raw) {
+        var items = null;
+        if (Array.isArray(raw)) items = raw;
+        else if (raw && typeof raw === "object") items = raw.items || raw.tags || raw.list || null;
+        if (!Array.isArray(items)) return;
+        var names = [];
+        var seen = {};
+        items.forEach(function (it) {
+          var v = "";
+          if (typeof it === "string") v = it;
+          else if (it && typeof it === "object") v = cfgPick(it, ["name", "title", "label", "ten"]);
+          var name = String(v == null ? "" : v).trim();
+          var norm = sbNormName(name);
+          if (!name || !norm || norm === "all" || norm === "tat ca") return;
+          if (seen[norm]) return;
+          seen[norm] = true;
+          names.push(name);
+        });
+        filterTagNames = names.length ? names : null;
+        renderFilterTags();
       }
 
       /* ---------- FAQ + THONG BAO (cai dat tu bang shop_settings) ----------
@@ -10321,6 +10715,7 @@
         loadOneSetting("why", applyWhySetting);
         loadOneSetting("brands", applyBrandsSetting);
         loadOneSetting("categories", applyCategoriesSetting);
+        loadOneSetting("filter_tags", applyFilterTagsSetting);
         loadOneSetting("faq", applyFaqSetting);
         loadOneSetting("notifications", applyNotificationsSetting);
         loadOneSetting("chat_topics", applyChatTopicsSetting);
@@ -10341,6 +10736,7 @@
         if (c.why && typeof c.why === "object") { applyWhySetting(c.why); settingsAppliedFromCache.why = true; }
         if (c.brands && typeof c.brands === "object") { applyBrandsSetting(c.brands); settingsAppliedFromCache.brands = true; }
         if (c.categories != null && typeof c.categories === "object") { applyCategoriesSetting(c.categories); settingsAppliedFromCache.categories = true; }
+        if (c.filter_tags != null && typeof c.filter_tags === "object") { applyFilterTagsSetting(c.filter_tags); settingsAppliedFromCache.filter_tags = true; }
         if (c.faq != null && typeof c.faq === "object") { applyFaqSetting(c.faq); settingsAppliedFromCache.faq = true; }
         if (c.notifications != null && typeof c.notifications === "object") { applyNotificationsSetting(c.notifications); settingsAppliedFromCache.notifications = true; }
         if (c.chat_topics != null && typeof c.chat_topics === "object") { applyChatTopicsSetting(c.chat_topics); settingsAppliedFromCache.chat_topics = true; }
