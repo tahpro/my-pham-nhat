@@ -437,7 +437,7 @@
         .hero-badge { left: 10px; right: 10px; bottom: 12px; max-width: calc(100% - 20px); }
         .petal.p1 { display: none; }
         section.block { padding-top: 44px; }
-        .grid, .brand-grid, .why-grid, .suggest-grid, .steps, .soc-grid { grid-template-columns: minmax(0, 1fr); }
+        .grid, .why-grid, .suggest-grid, .steps, .soc-grid { grid-template-columns: minmax(0, 1fr); }
         .suggest-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .combo-txt { padding: 24px 20px; }
         .order-box { padding: 24px 18px; }
@@ -471,11 +471,12 @@
       .see-all { font-weight: 800; font-size: .92rem; color: var(--pink-deep); text-decoration: none; white-space: nowrap; }
       .see-all:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-      /* Category tiles: dai cuon ngang, moi "trang" gom 6 o.
-         May tinh: 1 trang la 2 cot x 3 hang nhu khung cu, trang ke
-         tiep lo ra mot mau o mep phai kem nut bam tron de cuon.
-         Dien thoai: 1 trang la 3 cot x 2 hang gon nhu Shopee, vuot
-         ngang de xem tiep, co thanh chi vi tri o duoi. */
+      /* Category tiles: dai cuon ngang theo tung "trang".
+         May tinh: 1 trang gom 6 o xep 2 cot x 3 hang nhu khung cu,
+         trang ke tiep lo ra mot mau o mep phai kem nut bam tron de
+         cuon. Dien thoai: 1 trang gom 3 o xep 3 cot x 1 hang duy
+         nhat cho gon, vuot ngang de xem tiep. Duoi dai la cham tron
+         chi vi tri kieu carousel, moi luot cuon mot cham. */
       .cat-strip-wrap { position: relative; min-width: 0; display: flex; flex-direction: column; }
       .cat-grid {
         display: flex; gap: 18px; flex: 1 1 auto; min-height: 0; min-width: 0;
@@ -558,16 +559,29 @@
       .cat-nav-prev { left: 2px; }
       .cat-nav-next { right: 2px; }
       .cat-nav[hidden] { display: none !important; }
-      /* Thanh chi vi tri cuon kieu Shopee o duoi dai danh muc */
-      .cat-progress {
-        width: 64px; height: 4px; border-radius: 999px; flex: none;
-        background: var(--pink-soft); margin: 8px auto 0; position: relative;
+      /* Cham tron chi vi tri kieu carousel o duoi dai danh muc:
+         moi luot cuon mot cham, cham cua luot dang xem hong dam
+         noi bat, cac cham con lai mo nhat, bam cham de cuon toi
+         luot do. Vung bam cua moi cham rong hon cham hien thi de
+         de bam tren dien thoai. */
+      .cat-dots {
+        display: flex; justify-content: center; align-items: center;
+        flex: none; margin: 6px auto 0;
       }
-      .cat-progress[hidden] { display: none; }
-      .cat-progress span {
-        position: absolute; top: 0; bottom: 0; left: 0; width: 30%;
-        border-radius: 999px; background: var(--pink);
+      .cat-dots[hidden] { display: none; }
+      .cat-dot {
+        width: 22px; height: 22px; min-height: 22px; padding: 0;
+        border: 0; background: transparent; cursor: pointer;
+        display: grid; place-items: center; border-radius: 50%;
       }
+      .cat-dot::after {
+        content: ""; width: 8px; height: 8px; border-radius: 50%;
+        background: var(--pink-mid);
+        transition: background .15s ease, transform .15s ease;
+      }
+      .cat-dot:hover::after { background: var(--pink); }
+      .cat-dot.active::after { background: var(--pink-deep); transform: scale(1.25); }
+      .cat-dot:focus-visible { outline: 2px solid var(--pink); outline-offset: 1px; }
 
       /* Bo cuc muc Danh muc tren may tinh: dai danh muc ben trai,
          1 o video duy nhat co dinh ben phai, dai cao bang o video.
@@ -576,8 +590,9 @@
       .cat-video { margin-top: 0; }
       @media (max-width: 860px) {
         /* Dien thoai: dai tran sat hai mep man hinh nhu Shopee,
-           1 trang 3 cot x 2 hang, o gon lai chi con icon + ten,
-           vuot ngang de xem tiep nen an nut bam. */
+           1 trang 3 cot x 1 hang duy nhat cho gon (kich thuoc o
+           giu nguyen nhu ban 2 hang truoc), o gon lai chi con
+           icon + ten, vuot ngang de xem tiep nen an nut bam. */
         .cat-grid {
           gap: 12px; margin: 0 -20px; padding: 4px 20px 6px;
           scroll-padding-left: 20px;
@@ -585,7 +600,7 @@
         .cat-page {
           flex-basis: calc(100% - 30px); gap: 12px;
           grid-template-columns: repeat(3, minmax(0, 1fr));
-          grid-template-rows: repeat(2, minmax(0, 1fr));
+          grid-template-rows: minmax(0, 1fr);
         }
         .cat-tile { padding: 14px 6px 12px; border-radius: 16px; gap: 4px; }
         .cat-tile:hover { transform: none; }
@@ -626,15 +641,85 @@
       @media print {
         .cat-grid { overflow: visible; flex-wrap: wrap; }
         .cat-page { flex-basis: 100%; }
-        .cat-nav, .cat-progress { display: none !important; }
+        .cat-nav, .cat-dots { display: none !important; }
       }
 
-      /* Brand cards */
-      .brand-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-      @media (max-width: 820px) { .brand-grid { grid-template-columns: 1fr; } }
-      .brand-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px 22px; }
+      /* Brand cards: mot hang truot ngang duy nhat nhu dai danh
+         muc. May tinh moi luot hien 3 the tron, the ke tiep lo ra
+         mot mau o mep phai kem nut bam tron cuon tung luot o hai
+         mep; chi co 3 the tro xuong (khong cuon duoc) thi 3 the
+         gian het be ngang nhu luoi cu. Dien thoai vuot ngang, moi
+         the rong khoang 82% khung de the ke tiep lo ra goi y vuot.
+         Duoi dai la cham tron chi vi tri, moi luot mot cham. */
+      .brand-strip-wrap { position: relative; min-width: 0; display: flex; flex-direction: column; }
+      .brand-grid {
+        display: flex; gap: 18px; min-width: 0;
+        overflow-x: auto; overflow-y: hidden;
+        scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none; -ms-overflow-style: none;
+        padding: 4px 2px 6px;
+      }
+      .brand-grid::-webkit-scrollbar { display: none; }
+      .brand-grid:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; border-radius: var(--radius); }
+      .brand-card {
+        flex: 0 0 calc((100% - 90px) / 3); min-width: 0;
+        scroll-snap-align: start;
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px 22px;
+      }
+      .brand-strip-wrap.brand-no-scroll .brand-card { flex-basis: calc((100% - 36px) / 3); }
       .brand-card .bname { font-size: 1.3rem; font-weight: 900; letter-spacing: .04em; color: var(--pink-deep); margin-bottom: 6px; }
       .brand-card p { margin: 0; color: var(--ink-soft); font-size: .93rem; }
+      /* Nut bam cuon tung luot tren may tinh, nam de len mau the
+         lo ra o mep phai (nut lui nam o mep trai khi da cuon qua
+         luot dau), cung kieu nut cua dai danh muc. */
+      .brand-nav {
+        position: absolute; top: calc(50% - 8px); transform: translateY(-50%); z-index: 3;
+        width: 44px; height: 44px; min-height: 44px; border-radius: 50%; padding: 0;
+        display: grid; place-items: center; cursor: pointer;
+        background: var(--surface); color: var(--pink-deep); border: 1px solid var(--line);
+        box-shadow: 0 10px 24px -10px rgba(150, 50, 90, .45);
+        transition: background .15s ease, color .15s ease, border-color .15s ease;
+      }
+      .brand-nav:hover { background: var(--btn-bg); color: var(--btn-ink); border-color: var(--btn-bg); }
+      .brand-nav:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+      .brand-nav-prev { left: 2px; }
+      .brand-nav-next { right: 2px; }
+      .brand-nav[hidden] { display: none !important; }
+      /* Cham tron chi vi tri kieu carousel o duoi dai thuong hieu:
+         moi luot cuon mot cham, cham cua luot dang xem hong dam,
+         cac cham con lai mo nhat, bam cham de cuon toi luot do. */
+      .brand-dots {
+        display: flex; justify-content: center; align-items: center;
+        flex: none; margin: 6px auto 0;
+      }
+      .brand-dots[hidden] { display: none; }
+      .brand-dot {
+        width: 22px; height: 22px; min-height: 22px; padding: 0;
+        border: 0; background: transparent; cursor: pointer;
+        display: grid; place-items: center; border-radius: 50%;
+      }
+      .brand-dot::after {
+        content: ""; width: 8px; height: 8px; border-radius: 50%;
+        background: var(--pink-mid);
+        transition: background .15s ease, transform .15s ease;
+      }
+      .brand-dot:hover::after { background: var(--pink); }
+      .brand-dot.active::after { background: var(--pink-deep); transform: scale(1.25); }
+      .brand-dot:focus-visible { outline: 2px solid var(--pink); outline-offset: 1px; }
+      @media (max-width: 820px) {
+        /* Dien thoai: vuot ngang, moi the rong 82% khung, an nut
+           bam, chi giu cham tron chi vi tri o duoi. */
+        .brand-grid { gap: 14px; }
+        .brand-card,
+        .brand-strip-wrap.brand-no-scroll .brand-card { flex-basis: 82%; }
+        .brand-nav { display: none !important; }
+      }
+      @media print {
+        .brand-grid { overflow: visible; flex-wrap: wrap; }
+        .brand-card { flex-basis: calc((100% - 36px) / 3); }
+        .brand-nav, .brand-dots { display: none !important; }
+      }
 
       /* Why */
       .why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
@@ -658,14 +743,110 @@
       @media (max-width: 900px) { .why-duo { grid-template-columns: 1fr; gap: 52px; } }
 
       /* Products */
-      .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; }
-      .chip {
-        border: 2px solid var(--line); background: var(--surface); color: var(--ink-soft);
-        font-family: inherit; font-size: .88rem; font-weight: 700;
-        padding: 8px 16px; border-radius: 999px; cursor: pointer; min-height: 40px;
+      /* Hang loc gom o tim san pham rong ben trai va nut Bo loc
+         ben phai, ca hai bo tron tong hong dong bo: go vao o tim
+         kiem la loc san pham theo ten va thong tin san pham, bam
+         nut Bo loc xo list cac nhom de loc theo nhom, hai dieu
+         kien ket hop voi nhau. Dien thoai giu nguyen mot hang
+         gon: o tim kiem co gian, nut Bo loc hep lai ben phai.
+         Bang list neo duoi nut Bo loc o mep phai hang loc. */
+      .filters {
+        position: relative; z-index: 30; margin-bottom: 26px;
+        display: flex; flex-wrap: nowrap; gap: 12px; align-items: stretch;
       }
-      .chip:hover { border-color: var(--pink); color: var(--pink-deep); }
-      .chip.active { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-ink); }
+      .filter-select { flex: 0 1 300px; min-width: 190px; }
+      .filter-select-btn {
+        width: 100%; min-height: 52px; cursor: pointer;
+        display: flex; align-items: center; gap: 10px;
+        border: 2px solid var(--line); border-radius: 999px;
+        background: var(--surface); color: var(--ink);
+        font-family: inherit; padding: 6px 8px 6px 20px; text-align: left;
+        transition: border-color .15s ease;
+      }
+      .filter-select-btn:hover { border-color: var(--pink); }
+      .filter-select-btn:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+      .filter-select-value {
+        flex: 1 1 auto; min-width: 0; font-size: .98rem; font-weight: 800;
+        color: var(--pink-deep); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .filter-select-arrow {
+        flex: none; width: 38px; height: 38px; border-radius: 50%;
+        display: grid; place-items: center;
+        background: var(--btn-bg); color: var(--btn-ink);
+        transition: transform .18s ease;
+      }
+      .filter-select.open .filter-select-arrow { transform: rotate(180deg); }
+      .filter-select-list {
+        position: absolute; top: calc(100% + 8px); right: 0;
+        width: min(360px, 100%);
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 18px; padding: 8px;
+        box-shadow: 0 18px 40px -14px rgba(150, 50, 90, .38);
+      }
+      .filter-select-list[hidden] { display: none; }
+      /* O tim san pham ben trai, chiem phan rong con lai cua
+         hang: go chu la loc san pham ngay, khong phan biet hoa
+         thuong va dau tieng Viet. */
+      .filter-search {
+        flex: 1 1 auto; min-width: 0; min-height: 52px;
+        display: flex; align-items: center; gap: 8px;
+        border: 2px solid var(--line); border-radius: 999px;
+        padding: 0 18px; color: var(--pink-deep);
+        background: var(--surface);
+        transition: border-color .15s ease, box-shadow .15s ease;
+      }
+      .filter-search:hover { border-color: var(--pink); }
+      /* Bam vao o tim kiem chi doi mau vien duy nhat cua khung
+         ngoai kem bong nhe, khong ve them vien thu hai. */
+      .filter-search:focus-within {
+        border-color: var(--pink);
+        box-shadow: 0 0 0 3px var(--pink-bg);
+      }
+      .filter-search-input {
+        flex: 1 1 auto; min-width: 0; min-height: 44px; width: auto;
+        border: 0; border-radius: 0; padding: 0;
+        background: transparent; color: var(--ink);
+        font-family: inherit; font-size: 1rem; outline: none;
+        -webkit-appearance: none; appearance: none;
+      }
+      /* Quy tac focus chung cua trang (input:focus) ve outline
+         quanh o nhap ben trong, chong len vien khung ngoai
+         thanh vien doi nhu hop trong hop; tat han o day de o
+         tim kiem chi con mot vien dong bo voi nut Bo loc. */
+      .filter-search-input:focus {
+        outline: none; border-color: transparent; box-shadow: none;
+      }
+      .filter-search-input::placeholder { color: var(--ink-soft); }
+      .filter-options {
+        max-height: min(46vh, 330px); overflow-y: auto;
+        scrollbar-width: thin;
+      }
+      .filter-option {
+        width: 100%; min-height: 48px; cursor: pointer;
+        display: flex; align-items: center; gap: 8px;
+        border: 0; border-radius: 12px; background: transparent;
+        color: var(--ink); font-family: inherit;
+        font-size: .95rem; font-weight: 600; text-align: left;
+        padding: 12px 14px;
+      }
+      .filter-option:hover { background: var(--pink-bg); }
+      .filter-option:focus-visible { outline: 2px solid var(--pink); outline-offset: -2px; }
+      .filter-option.active { background: var(--pink-bg); color: var(--pink-deep); font-weight: 800; }
+      .filter-option.active::after {
+        content: "\2713"; margin-left: auto; flex: none;
+        font-size: 1rem; font-weight: 900; color: var(--pink-deep);
+      }
+      @media (max-width: 640px) {
+        .filters { gap: 8px; }
+        .filter-select { flex: 0 1 172px; min-width: 150px; }
+        .filter-select-btn { padding: 6px 6px 6px 12px; gap: 4px; }
+        .filter-select-value { font-size: .86rem; }
+        .filter-select-arrow { width: 30px; height: 30px; }
+        .filter-search { flex: 1 1 0; padding: 0 12px; gap: 6px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .filter-select-arrow, .filter-search, .cat-dot::after, .brand-dot::after { transition: none; }
+      }
       .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
       @media (max-width: 960px) { .grid { grid-template-columns: repeat(2, 1fr); } }
       @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
@@ -2353,7 +2534,7 @@
           </div>
           <button class="cat-nav cat-nav-prev" id="catPrev" type="button" aria-label="Xem các danh mục trước" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg></button>
           <button class="cat-nav cat-nav-next" id="catNext" type="button" aria-label="Xem thêm danh mục" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></button>
-          <div class="cat-progress" id="catProgress" aria-hidden="true" hidden><span id="catProgressThumb"></span></div>
+          <div class="cat-dots" id="catDots" role="group" aria-label="Vị trí dải danh mục" hidden></div>
           </div>
           <!-- VIDEO REVIEW: 1 o video duy nhat. Tren may tinh nam co dinh ben phai dai danh muc, tren dien thoai nam duoi dai nhu cu; an han khi chua co video -->
           <div class="video-strip cat-video" id="video-review" hidden aria-label="Video review">
@@ -2376,12 +2557,26 @@
             </div>
           </div>
 
-          <div class="filters" id="filterTags" role="group" aria-label="Lọc sản phẩm theo nhóm">
-            <button class="chip active" data-filter="all" type="button">Tất cả</button>
-            <button class="chip" data-filter="son-moi" type="button">Son môi</button>
-            <button class="chip" data-filter="ke-mat" type="button">Kẻ mắt</button>
-            <button class="chip" data-filter="phan-phu" type="button">Phấn phủ</button>
-            <button class="chip" data-filter="ma-hong" type="button">Má hồng</button>
+          <div class="filters" id="filterTags">
+            <div class="filter-search">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+              <input class="filter-search-input" id="filterSearchInput" type="search" placeholder="Tìm sản phẩm..." aria-label="Tìm sản phẩm" autocomplete="off" />
+            </div>
+            <div class="filter-select" id="filterSelect">
+              <button class="filter-select-btn" id="filterSelectBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="filterSelectList" aria-label="Bộ lọc sản phẩm theo nhóm">
+                <span class="filter-select-value" id="filterSelectValue">Bộ lọc</span>
+                <span class="filter-select-arrow" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5.5 9.5 6.5 6.5 6.5-6.5"/></svg></span>
+              </button>
+            </div>
+            <div class="filter-select-list" id="filterSelectList" hidden>
+              <div class="filter-options" id="filterOptions" role="listbox" aria-label="Bộ lọc theo nhóm sản phẩm">
+                <button class="filter-option active" data-filter="all" type="button" role="option" aria-selected="true" tabindex="-1">Tất cả</button>
+                <button class="filter-option" data-filter="son-moi" type="button" role="option" aria-selected="false" tabindex="-1">Son môi</button>
+                <button class="filter-option" data-filter="ke-mat" type="button" role="option" aria-selected="false" tabindex="-1">Kẻ mắt</button>
+                <button class="filter-option" data-filter="phan-phu" type="button" role="option" aria-selected="false" tabindex="-1">Phấn phủ</button>
+                <button class="filter-option" data-filter="ma-hong" type="button" role="option" aria-selected="false" tabindex="-1">Má hồng</button>
+              </div>
+            </div>
           </div>
 
           <div class="grid" id="productGrid">
@@ -2716,7 +2911,8 @@
             <h2 data-brands-title>3 hãng đang có trong kho</h2>
             <p data-brands-desc>Shop nhận order thêm nhiều hãng nội địa Nhật khác ngoài danh sách này, nàng cứ gửi ảnh hoặc link món cần tìm qua mục Liên hệ nhé.</p>
           </div>
-          <div class="brand-grid">
+          <div class="brand-strip-wrap">
+          <div class="brand-grid" id="brandGrid" tabindex="0" role="region" aria-label="Thương hiệu - cuộn ngang để xem thêm">
             <div class="brand-card">
               <p class="bname" data-brand-name="0">KATE</p>
               <p data-brand-desc="0">Hãng makeup của Kanebo, nổi tiếng với dòng son Lip Monster bám màu lâu và bảng màu hợp da châu Á. Trong kho hiện có son thỏi Lip Monster đủ 15 màu.</p>
@@ -2729,6 +2925,10 @@
               <p class="bname" data-brand-name="2">KISSME</p>
               <p data-brand-desc="2">Thương hiệu của Isehan, gắn liền với dòng Heroine Make chuyên makeup bền màu. Trong kho có kẻ mắt nước Prime Liquid Eyeliner Rich Keep đầu cọ 0.1mm với 3 màu.</p>
             </div>
+          </div>
+          <button class="brand-nav brand-nav-prev" id="brandPrev" type="button" aria-label="Xem các thương hiệu trước" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg></button>
+          <button class="brand-nav brand-nav-next" id="brandNext" type="button" aria-label="Xem thêm thương hiệu" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></button>
+          <div class="brand-dots" id="brandDots" role="group" aria-label="Vị trí dải thương hiệu" hidden></div>
           </div>
         </div>
       </section>
@@ -3361,19 +3561,48 @@
         });
       }
 
-      // Unified filter: category chips + header search + category tiles
+      // Unified filter: nut Bo loc theo nhom (list tha xuong) +
+      // o tim san pham tren dau luoi + o tim kiem tren header +
+      // o danh muc. Tim kiem va loc nhom ket hop: dang loc mot
+      // nhom ma go tim kiem thi chi tim trong nhom do, xoa chu
+      // tim kiem thi hien lai du san pham cua nhom.
       var currentFilter = "all";
+      var currentFilterLabel = "Tất cả";
       var currentQuery = "";
       function applyFilters() {
         var cards = document.querySelectorAll("#productGrid .card");
         var visible = 0;
+        var q = filterNormText(currentQuery);
+        var tokens = q ? q.split(" ") : [];
+        var entries = [];
         cards.forEach(function (card) {
           var okCat = currentFilter === "all" || card.getAttribute("data-cat") === currentFilter;
-          var hay = card.textContent.toLowerCase();
-          if (typeof DETAIL_DATA !== "undefined" && DETAIL_DATA[card.getAttribute("data-key")]) { hay += " " + DETAIL_DATA[card.getAttribute("data-key")].shades.map(function (s) { return s.v; }).join(" ").toLowerCase(); }
-          var okQ = !currentQuery || hay.indexOf(currentQuery) !== -1;
-          var show = okCat && okQ;
-          card.classList.toggle("hidden", !show);
+          // Tim theo ten va thong tin san pham: chu tren the
+          // (nhom, hang, ten, mo ta ngan, gia) cong thong tin
+          // chi tiet (mo ta, quy cach, hop voi ai, thanh phan,
+          // diem noi bat, bang mau) neu co.
+          var hay = card.textContent;
+          var det = (typeof DETAIL_DATA !== "undefined") ? DETAIL_DATA[card.getAttribute("data-key")] : null;
+          if (det) {
+            hay += " " + [det.desc, det.spec, det.fit, det.ingredients, det.key, det.refill].join(" ");
+            if (Array.isArray(det.highlights)) hay += " " + det.highlights.join(" ");
+            if (Array.isArray(det.shades)) hay += " " + det.shades.map(function (sh) { return sh && sh.v ? sh.v : ""; }).join(" ");
+          }
+          hay = filterNormText(hay);
+          entries.push({
+            card: card, okCat: okCat,
+            phrase: !!q && hay.indexOf(q) !== -1,
+            tokens: tokens.every(function (t) { return hay.indexOf(t) !== -1; })
+          });
+        });
+        // Uu tien khop nguyen cum chu ("ma hong" chi ra Ma hong,
+        // khong lan sang san pham chua roi rac hai chu do); khong
+        // san pham nao khop nguyen cum thi moi khop tung chu
+        // ("son kate" van ra son cua KATE).
+        var anyPhrase = entries.some(function (e) { return e.okCat && e.phrase; });
+        entries.forEach(function (e) {
+          var show = e.okCat && (!q || (anyPhrase ? e.phrase : e.tokens));
+          e.card.classList.toggle("hidden", !show);
           if (show) visible++;
         });
         var nr = document.getElementById("noResult");
@@ -3389,23 +3618,175 @@
           }
         }
       }
-      function setFilter(f) {
-        currentFilter = f;
-        document.querySelectorAll(".chip").forEach(function (c) {
-          c.classList.toggle("active", c.getAttribute("data-filter") === f);
+      // Chuan hoa chu de tim san pham: bo dau tieng Viet va ha
+      // chu thuong, go "ma hong" van ra san pham Ma hong, go
+      // "son kate" ra son cua KATE du hai chu khong lien nhau
+      // tren the.
+      function filterNormText(s) {
+        return String(s == null ? "" : s).toLowerCase()
+          .replace(/đ/g, "d")
+          .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+          .replace(/\s+/g, " ").trim();
+      }
+      // Dong bo nut Bo loc voi nhom dang loc: chua loc nhom nao
+      // thi nut hien "Bo loc", da chon mot nhom thi hien
+      // "Bo loc: ten nhom", dong tuong ung trong list sang len. Neu nhom dang
+      // loc (bam tu o danh muc) khong nam trong list the admin da
+      // cai thi them tam mot dong o cuoi list mang ten nhom do de
+      // o chon van hien dung ten va chon lai duoc; cac dong theo
+      // thu tu admin giu nguyen o tren.
+      function syncFilterSelect() {
+        var valueEl = document.getElementById("filterSelectValue");
+        var optionsEl = document.getElementById("filterOptions");
+        if (!optionsEl) return;
+        var foundMain = null, extra = null;
+        optionsEl.querySelectorAll(".filter-option").forEach(function (opt) {
+          if (opt.getAttribute("data-extra") === "1") extra = opt;
+          else if (opt.getAttribute("data-filter") === currentFilter) foundMain = opt;
         });
+        if (extra && (foundMain || extra.getAttribute("data-filter") !== currentFilter)) {
+          extra.remove();
+          extra = null;
+        }
+        if (!foundMain && !extra && currentFilter !== "all") {
+          extra = document.createElement("button");
+          extra.className = "filter-option";
+          extra.type = "button";
+          extra.setAttribute("data-filter", currentFilter);
+          extra.setAttribute("data-extra", "1");
+          extra.setAttribute("role", "option");
+          extra.setAttribute("tabindex", "-1");
+          extra.textContent = currentFilterLabel || currentFilter;
+          optionsEl.appendChild(extra);
+        }
+        if (foundMain) currentFilterLabel = foundMain.textContent.trim();
+        var btnText = (currentFilter === "all" || !currentFilterLabel)
+          ? "Bộ lọc" : "Bộ lọc: " + currentFilterLabel;
+        if (valueEl) valueEl.textContent = btnText;
+        var btnEl = document.getElementById("filterSelectBtn");
+        if (btnEl) btnEl.title = btnText;
+        optionsEl.querySelectorAll(".filter-option").forEach(function (opt) {
+          var on = opt.getAttribute("data-filter") === currentFilter;
+          opt.classList.toggle("active", on);
+          opt.setAttribute("aria-selected", on ? "true" : "false");
+        });
+      }
+      // renderFilterTags (script duoi) goi lai sau khi ve list moi
+      // tu key "filter_tags".
+      window.__syncFilterSelect = syncFilterSelect;
+      function setFilter(f, label) {
+        currentFilter = f;
+        if (label) currentFilterLabel = label;
+        else if (f === "all") currentFilterLabel = "Tất cả";
+        // Chon mot nhom (trong list hay bam o danh muc) thi giu
+        // nguyen chu dang tim kiem de hai dieu kien ket hop:
+        // chi tim trong nhom vua chon.
+        syncFilterSelect();
         applyFilters();
       }
       (function () {
-        // Gan theo kieu uy quyen tren hang the tag de cac the ve dong
-        // tu key "filter_tags" (script duoi) cung bam duoc nhu 5 the
+        // Hang loc gom o tim san pham ben trai va nut Bo loc ben
+        // phai: go vao o tim kiem la loc san pham theo chu ngay
+        // (khong mo list nhom), bam nut Bo loc xo list day du cac
+        // nhom theo thu tu the admin da cai, "Tat ca" o dau. Bam
+        // mot dong thi loc dung nhom do roi dong list, chu tim
+        // kiem giu nguyen de hai dieu kien ket hop. Gan theo kieu
+        // uy quyen tren .filters de cac dong ve dong tu key
+        // "filter_tags" (script duoi) cung bam duoc nhu cac dong
         // viet san.
         var filtersEl = document.querySelector(".filters");
+        var filterSelectEl = document.getElementById("filterSelect");
+        var filterBtnEl = document.getElementById("filterSelectBtn");
+        var filterListEl = document.getElementById("filterSelectList");
+        var filterOptionsEl = document.getElementById("filterOptions");
+        var filterSearchEl = document.getElementById("filterSearchInput");
+        function filterListOpen() {
+          return !!(filterListEl && !filterListEl.hidden);
+        }
+        function closeFilterList() {
+          if (!filterListOpen()) return;
+          filterListEl.hidden = true;
+          if (filterBtnEl) filterBtnEl.setAttribute("aria-expanded", "false");
+          if (filterSelectEl) filterSelectEl.classList.remove("open");
+        }
+        function openFilterList() {
+          if (!filterListEl || filterListOpen()) return;
+          filterListEl.hidden = false;
+          if (filterBtnEl) filterBtnEl.setAttribute("aria-expanded", "true");
+          if (filterSelectEl) filterSelectEl.classList.add("open");
+          // Cuon list toi dong dang chon de thay ngay nhom hien tai.
+          if (filterOptionsEl) {
+            var active = filterOptionsEl.querySelector(".filter-option.active");
+            if (active) filterOptionsEl.scrollTop = Math.max(0, active.offsetTop - filterOptionsEl.offsetTop - 6);
+          }
+        }
+        function visibleFilterOptions() {
+          if (!filterOptionsEl) return [];
+          return Array.prototype.slice.call(
+            filterOptionsEl.querySelectorAll(".filter-option"));
+        }
         if (filtersEl) {
           filtersEl.addEventListener("click", function (ev) {
-            var chip = (ev.target && ev.target.closest) ? ev.target.closest(".chip") : null;
-            if (!chip || !filtersEl.contains(chip)) return;
-            setFilter(chip.getAttribute("data-filter"));
+            var opt = (ev.target && ev.target.closest) ? ev.target.closest(".filter-option") : null;
+            if (opt && filtersEl.contains(opt)) {
+              setFilter(opt.getAttribute("data-filter"), opt.textContent.trim());
+              closeFilterList();
+              if (filterBtnEl) filterBtnEl.focus();
+              return;
+            }
+            var btn = (ev.target && ev.target.closest) ? ev.target.closest("#filterSelectBtn") : null;
+            if (btn && filtersEl.contains(btn)) {
+              if (filterListOpen()) closeFilterList();
+              else openFilterList();
+            }
+          });
+          filtersEl.addEventListener("keydown", function (ev) {
+            if (ev.key === "Escape" && filterListOpen()) {
+              closeFilterList();
+              if (filterBtnEl) filterBtnEl.focus();
+              return;
+            }
+            // Enter trong o tim san pham: ket qua da loc theo tung
+            // chu go nen chi can dong ban phim tren dien thoai.
+            if (ev.key === "Enter" && ev.target === filterSearchEl) {
+              ev.preventDefault();
+              filterSearchEl.blur();
+              return;
+            }
+            if (ev.key !== "ArrowDown" && ev.key !== "ArrowUp") return;
+            // Mui ten len/xuong chi dieu huong list nhom khi dang
+            // o nut Bo loc hoac trong list, khong gianh phim cua
+            // o tim san pham.
+            if (ev.target === filterSearchEl) return;
+            ev.preventDefault();
+            if (!filterListOpen()) { openFilterList(); return; }
+            var opts = visibleFilterOptions();
+            if (!opts.length) return;
+            var idx = opts.indexOf(document.activeElement);
+            if (ev.key === "ArrowDown") {
+              if (idx < 0) opts[0].focus();
+              else if (idx < opts.length - 1) opts[idx + 1].focus();
+            } else {
+              if (idx > 0) opts[idx - 1].focus();
+              else if (filterBtnEl) filterBtnEl.focus();
+            }
+          });
+          document.addEventListener("click", function (ev) {
+            if (filterListOpen() && !filtersEl.contains(ev.target)) closeFilterList();
+          });
+        }
+        if (filterSearchEl) {
+          // Go vao o tim kiem la tim san pham theo chu, ket hop
+          // voi nhom dang loc o nut Bo loc; xoa het chu thi hien
+          // lai du san pham cua nhom do. Dong bo chu sang o tim
+          // kiem tren header de hai o khong lech nhau.
+          filterSearchEl.addEventListener("input", function () {
+            currentQuery = filterSearchEl.value.trim();
+            var headerInput = document.getElementById("searchInput");
+            if (headerInput && headerInput.value !== filterSearchEl.value) {
+              headerInput.value = filterSearchEl.value;
+            }
+            applyFilters();
           });
         }
         // Bam o danh muc: loc san pham theo danh muc do roi cuon toi
@@ -3417,55 +3798,125 @@
           catGridEl.addEventListener("click", function (ev) {
             var tile = (ev.target && ev.target.closest) ? ev.target.closest("[data-catgo]") : null;
             if (!tile || !catGridEl.contains(tile)) return;
-            setFilter(tile.getAttribute("data-catgo"));
+            var tileName = tile.querySelector("h3");
+            setFilter(tile.getAttribute("data-catgo"), tileName ? tileName.textContent.trim() : "");
             document.getElementById("san-pham").scrollIntoView({ behavior: "smooth" });
           });
         }
-        // Dai danh muc cuon ngang: nut bam tren may tinh cuon tung
-        // trang (6 o), dien thoai vuot ngang. Nut lui/tien va thanh
-        // chi vi tri o duoi tu an/hien theo vi tri cuon; chi co 1
-        // trang thi an het va trang gian het be ngang.
+        // Dai danh muc cuon ngang theo tung trang: may tinh 1 trang
+        // 6 o (2 cot x 3 hang) kem nut bam cuon, dien thoai 1 trang
+        // 3 o (3 cot x 1 hang) vuot ngang. Duoi dai la cham tron
+        // kieu carousel: moi luot cuon mot cham, cham cua luot dang
+        // xem hong dam, bam cham cuon toi luot do. Chi co 1 trang
+        // thi an nut va cham, trang gian het be ngang.
         var catWrapEl = catGridEl && catGridEl.closest ? catGridEl.closest(".cat-strip-wrap") : null;
         var catPrevEl = document.getElementById("catPrev");
         var catNextEl = document.getElementById("catNext");
-        var catProgEl = document.getElementById("catProgress");
-        var catProgThumbEl = document.getElementById("catProgressThumb");
+        var catDotsEl = document.getElementById("catDots");
+        var catDotCount = 0;
+        var catNavIdx = null, catNavAt = 0;
+        function catPerPage() {
+          return (window.matchMedia && window.matchMedia("(max-width: 860px)").matches) ? 3 : 6;
+        }
+        function catStep() {
+          var page = catGridEl.querySelector(".cat-page");
+          var gap = parseFloat(window.getComputedStyle(catGridEl).columnGap) || 18;
+          return page ? page.offsetWidth + gap : catGridEl.clientWidth;
+        }
+        // renderCategories (script duoi) chia san trang 6 o; tren
+        // dien thoai chia lai thanh trang 3 o de dai chi con 1 hang,
+        // thu tu o va kich thuoc o giu nguyen. Xoay ngang may hoac
+        // doi be ngang qua moc 860px thi chia lai theo kho o moi,
+        // giu o dau dang xem van nam trong trang hien thi.
+        function ensureCatChunking() {
+          var tiles = Array.prototype.slice.call(catGridEl.querySelectorAll(".cat-tile"));
+          if (!tiles.length) return;
+          var per = catPerPage();
+          var pages = catGridEl.querySelectorAll(".cat-page");
+          var ok = pages.length === Math.ceil(tiles.length / per);
+          if (ok) {
+            for (var i = 0; i < pages.length; i++) {
+              var want = (i < pages.length - 1) ? per : tiles.length - per * (pages.length - 1);
+              if (pages[i].children.length !== want) { ok = false; break; }
+            }
+          }
+          if (ok) return;
+          var oldPer = (pages.length && pages[0].children.length) ? pages[0].children.length : per;
+          var stepOld = catStep();
+          var firstTile = stepOld > 0 ? Math.round(catGridEl.scrollLeft / stepOld) * oldPer : 0;
+          firstTile = Math.max(0, Math.min(firstTile, tiles.length - 1));
+          catGridEl.innerHTML = "";
+          for (var j = 0; j < tiles.length; j += per) {
+            var pageEl = document.createElement("div");
+            pageEl.className = "cat-page";
+            tiles.slice(j, j + per).forEach(function (tile) { pageEl.appendChild(tile); });
+            catGridEl.appendChild(pageEl);
+          }
+          catNavIdx = null;
+          catGridEl.scrollLeft = Math.floor(firstTile / per) * catStep();
+        }
         function updateCatStrip() {
           if (!catGridEl) return;
+          ensureCatChunking();
           var max = Math.max(0, catGridEl.scrollWidth - catGridEl.clientWidth);
           var x = catGridEl.scrollLeft;
           var noScroll = max <= 4;
           if (catWrapEl) catWrapEl.classList.toggle("cat-no-scroll", noScroll);
           if (catPrevEl) catPrevEl.hidden = noScroll || x <= 4;
           if (catNextEl) catNextEl.hidden = noScroll || x >= max - 4;
-          if (catProgEl) {
-            catProgEl.hidden = noScroll;
-            if (!noScroll && catProgThumbEl) {
-              var thumbW = Math.max(14, (catGridEl.clientWidth / catGridEl.scrollWidth) * 100);
-              catProgThumbEl.style.width = thumbW + "%";
-              catProgThumbEl.style.left = (max > 0 ? (x / max) * (100 - thumbW) : 0) + "%";
+          if (catDotsEl) {
+            var step = catStep();
+            // So luot cuon toi duoc tu dau toi cuoi dai; o trang
+            // thai thuong moi luot dung mot trang danh muc.
+            var turns = (noScroll || step <= 0) ? 0 : Math.round(max / step) + 1;
+            if (turns < 2) turns = 0;
+            if (turns !== catDotCount) {
+              catDotCount = turns;
+              var html = "";
+              for (var i = 0; i < turns; i++) {
+                html += '<button class="cat-dot" type="button" data-page="' + i +
+                  '" aria-label="Xem danh mục lượt ' + (i + 1) + '"></button>';
+              }
+              catDotsEl.innerHTML = html;
+            }
+            catDotsEl.hidden = turns < 2;
+            if (turns >= 2) {
+              var active = (x >= max - 4) ? turns - 1
+                : Math.max(0, Math.min(turns - 1, Math.round(x / step)));
+              catDotsEl.querySelectorAll(".cat-dot").forEach(function (dot, i) {
+                dot.classList.toggle("active", i === active);
+                if (i === active) dot.setAttribute("aria-current", "true");
+                else dot.removeAttribute("aria-current");
+              });
             }
           }
         }
-        var catNavIdx = null, catNavAt = 0;
+        function catScrollToPage(idx) {
+          if (!catGridEl) return;
+          catNavIdx = Math.max(0, idx);
+          catNavAt = Date.now();
+          var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          catGridEl.scrollTo({ left: catNavIdx * catStep(), behavior: reduce ? "auto" : "smooth" });
+        }
         function catScrollByPage(dir) {
           if (!catGridEl) return;
-          var page = catGridEl.querySelector(".cat-page");
-          var gap = parseFloat(window.getComputedStyle(catGridEl).columnGap) || 18;
-          var step = page ? page.offsetWidth + gap : catGridEl.clientWidth;
           // Bam lien tuc khi dai dang truot: tinh tu trang dich cua
           // lan bam truoc, khong tinh tu vi tri dang truot do dang.
           var now = Date.now();
           var idx = (catNavIdx !== null && now - catNavAt < 1600)
             ? catNavIdx
-            : Math.round(catGridEl.scrollLeft / step);
-          catNavIdx = Math.max(0, idx + dir);
-          catNavAt = now;
-          var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-          catGridEl.scrollTo({ left: catNavIdx * step, behavior: reduce ? "auto" : "smooth" });
+            : Math.round(catGridEl.scrollLeft / catStep());
+          catScrollToPage(idx + dir);
         }
         if (catPrevEl) catPrevEl.addEventListener("click", function () { catScrollByPage(-1); });
         if (catNextEl) catNextEl.addEventListener("click", function () { catScrollByPage(1); });
+        if (catDotsEl) {
+          catDotsEl.addEventListener("click", function (ev) {
+            var dot = (ev.target && ev.target.closest) ? ev.target.closest(".cat-dot") : null;
+            if (!dot || !catDotsEl.contains(dot)) return;
+            catScrollToPage(parseInt(dot.getAttribute("data-page"), 10) || 0);
+          });
+        }
         if (catGridEl) {
           var catTick = false;
           catGridEl.addEventListener("scroll", function () {
@@ -3482,6 +3933,115 @@
         }
         // renderCategories (script duoi) goi lai sau khi ve o moi.
         window.__updateCatStrip = updateCatStrip;
+        // Dai thuong hieu truot ngang mot hang nhu dai danh muc:
+        // may tinh moi luot 3 the kem nut bam tron o hai mep, dien
+        // thoai moi luot 1 the rong 82% khung vuot ngang. Duoi dai
+        // la cham tron chi vi tri: moi luot mot cham, cham dang xem
+        // hong dam, bam cham cuon toi luot do. Khong cuon duoc
+        // (may tinh tu 3 the tro xuong, dien thoai 1 the) thi an
+        // nut va cham.
+        var brandGridEl = document.getElementById("brandGrid");
+        var brandWrapEl = brandGridEl && brandGridEl.closest ? brandGridEl.closest(".brand-strip-wrap") : null;
+        var brandPrevEl = document.getElementById("brandPrev");
+        var brandNextEl = document.getElementById("brandNext");
+        var brandDotsEl = document.getElementById("brandDots");
+        var brandDotCount = 0;
+        var brandNavIdx = null, brandNavAt = 0;
+        function brandPerTurn() {
+          return (window.matchMedia && window.matchMedia("(max-width: 820px)").matches) ? 1 : 3;
+        }
+        function brandStep() {
+          if (!brandGridEl) return 0;
+          var cards = brandGridEl.querySelectorAll(".brand-card");
+          var per = brandPerTurn();
+          if (cards.length > per) return cards[per].offsetLeft - cards[0].offsetLeft;
+          if (cards.length > 1) return (cards[1].offsetLeft - cards[0].offsetLeft) * per;
+          return brandGridEl.clientWidth;
+        }
+        function updateBrandStrip() {
+          if (!brandGridEl) return;
+          var max = Math.max(0, brandGridEl.scrollWidth - brandGridEl.clientWidth);
+          var x = brandGridEl.scrollLeft;
+          var noScroll = max <= 4;
+          if (brandWrapEl) brandWrapEl.classList.toggle("brand-no-scroll", noScroll);
+          if (brandPrevEl) brandPrevEl.hidden = noScroll || x <= 4;
+          if (brandNextEl) brandNextEl.hidden = noScroll || x >= max - 4;
+          if (brandDotsEl) {
+            var count = brandGridEl.querySelectorAll(".brand-card").length;
+            var turns = noScroll ? 0 : Math.ceil(count / brandPerTurn());
+            if (turns < 2) turns = 0;
+            if (turns !== brandDotCount) {
+              brandDotCount = turns;
+              var html = "";
+              for (var i = 0; i < turns; i++) {
+                html += '<button class="brand-dot" type="button" data-page="' + i +
+                  '" aria-label="Xem thương hiệu lượt ' + (i + 1) + '"></button>';
+              }
+              brandDotsEl.innerHTML = html;
+            }
+            brandDotsEl.hidden = turns < 2;
+            if (turns >= 2) {
+              var step = brandStep();
+              var active = (x >= max - 4) ? turns - 1
+                : Math.max(0, Math.min(turns - 1, step > 0 ? Math.round(x / step) : 0));
+              brandDotsEl.querySelectorAll(".brand-dot").forEach(function (dot, i) {
+                dot.classList.toggle("active", i === active);
+                if (i === active) dot.setAttribute("aria-current", "true");
+                else dot.removeAttribute("aria-current");
+              });
+            }
+          }
+        }
+        function brandScrollToTurn(idx) {
+          if (!brandGridEl) return;
+          brandNavIdx = Math.max(0, idx);
+          brandNavAt = Date.now();
+          var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          brandGridEl.scrollTo({ left: brandNavIdx * brandStep(), behavior: reduce ? "auto" : "smooth" });
+        }
+        function brandScrollByTurn(dir) {
+          if (!brandGridEl) return;
+          // Bam lien tuc khi dai dang truot: tinh tu luot dich cua
+          // lan bam truoc, khong tinh tu vi tri dang truot do dang.
+          var now = Date.now();
+          var step = brandStep();
+          var idx = (brandNavIdx !== null && now - brandNavAt < 1600)
+            ? brandNavIdx
+            : (step > 0 ? Math.round(brandGridEl.scrollLeft / step) : 0);
+          // Dang o cuoi dai thi luot hien tai la luot cuoi, ke ca
+          // khi vi tri cuon toi da chua tron mot buoc.
+          var max = Math.max(0, brandGridEl.scrollWidth - brandGridEl.clientWidth);
+          if (dir < 0 && brandGridEl.scrollLeft >= max - 4) {
+            var turns = Math.ceil(brandGridEl.querySelectorAll(".brand-card").length / brandPerTurn());
+            idx = Math.max(idx, turns - 1);
+          }
+          brandScrollToTurn(idx + dir);
+        }
+        if (brandPrevEl) brandPrevEl.addEventListener("click", function () { brandScrollByTurn(-1); });
+        if (brandNextEl) brandNextEl.addEventListener("click", function () { brandScrollByTurn(1); });
+        if (brandDotsEl) {
+          brandDotsEl.addEventListener("click", function (ev) {
+            var dot = (ev.target && ev.target.closest) ? ev.target.closest(".brand-dot") : null;
+            if (!dot || !brandDotsEl.contains(dot)) return;
+            brandScrollToTurn(parseInt(dot.getAttribute("data-page"), 10) || 0);
+          });
+        }
+        if (brandGridEl) {
+          var brandTick = false;
+          brandGridEl.addEventListener("scroll", function () {
+            if (brandTick) return;
+            brandTick = true;
+            window.requestAnimationFrame(function () { brandTick = false; updateBrandStrip(); });
+          }, { passive: true });
+          window.addEventListener("resize", updateBrandStrip);
+          // Ve lai the thuong hieu tu admin lam doi do dai dai:
+          // theo doi kich thuoc de cap nhat nut va cham.
+          if ("ResizeObserver" in window) new ResizeObserver(updateBrandStrip).observe(brandGridEl);
+          updateBrandStrip();
+          window.requestAnimationFrame(updateBrandStrip);
+        }
+        // renderBrands (script duoi) goi lai sau khi ve the moi.
+        window.__updateBrandStrip = updateBrandStrip;
         var toggle = document.getElementById("searchToggle");
         var bar = document.getElementById("searchBar");
         var input = document.getElementById("searchInput");
@@ -3490,7 +4050,10 @@
           if (bar.classList.contains("open")) input.focus();
         });
         input.addEventListener("input", function () {
-          currentQuery = input.value.trim().toLowerCase();
+          currentQuery = input.value.trim();
+          if (filterSearchEl && filterSearchEl.value !== input.value) {
+            filterSearchEl.value = input.value;
+          }
           applyFilters();
           if (currentQuery) document.getElementById("san-pham").scrollIntoView({ behavior: "smooth" });
         });
@@ -8540,9 +9103,10 @@
         addTarget(document.querySelector(".combo-img"), "r", 130);
         // Cac muc con lai: truot so le trai / phai theo vi tri trong nhom,
         // tre dan theo tung o de tao nhip so le khi cuon toi
-        // O danh muc khong truot vao: nam trong dai cuon ngang, o lo
-        // ra o mep phai phai hien ro ngay de khach biet con danh muc.
-        var singles = document.querySelectorAll("main .sec-head, main .card, main .brand-card, main .why-card, main .soc-card, main .chat-cta, main .faq details");
+        // O danh muc va the thuong hieu khong truot vao: nam trong
+        // dai cuon ngang, phan lo ra o mep phai phai hien ro ngay
+        // de khach biet con muc nua o phia sau.
+        var singles = document.querySelectorAll("main .sec-head, main .card, main .why-card, main .soc-card, main .chat-cta, main .faq details");
         singles.forEach(function (el) {
           var idx = 0;
           if (el.parentNode) idx = Array.prototype.indexOf.call(el.parentNode.children, el);
@@ -8870,13 +9434,17 @@
           return '<div class="brand-card"><p class="bname" data-brand-name="' + i + '">' + faqEsc(b.name) + "</p>" +
             '<p data-brand-desc="' + i + '">' + faqEsc(b.desc) + "</p></div>";
         }).join("");
+        // The moi ve xong thi cap nhat nut cuon va cham tron cua
+        // dai thuong hieu theo so hang hien tai.
+        if (window.__updateBrandStrip) window.__updateBrandStrip();
       }
       /* Ve lai cac o danh muc tu SHOP_CATEGORIES: chi ve danh muc
          dang bat hien, xep theo thu tu (order), mau nen xoay vong
          t1 - t4 nhu 4 o viet san. Cac o chia thanh tung trang 6 o
-         trong dai cuon ngang (may tinh 2 cot x 3 hang, dien thoai
-         3 cot x 2 hang) de thu tu o tren man hinh dau giu nguyen
-         nhu luoi cu. Bam o van loc san pham + cuon toi muc San
+         trong dai cuon ngang (may tinh 2 cot x 3 hang; dien thoai
+         script tren chia lai thanh trang 3 o xep 3 cot x 1 hang)
+         de thu tu o tren man hinh dau giu nguyen nhu luoi cu.
+         Bam o van loc san pham + cuon toi muc San
          pham nho listener uy quyen tren .cat-grid.
          Mat o theo thu tu uu tien: co image thi anh phu kin o, ten
          danh muc (va mo ta neu co) nam o day o tren lop phu mo;
@@ -9112,24 +9680,27 @@
       }
 
       /* ---------- THE TAG LOC (key "filter_tags" trong shop_settings) ----------
-         Admin chon nhom nao hien thanh the tag tren dau luoi san pham
-         va thu tu ra sao trong muc Cai dat. Value la mang TEN danh
-         muc theo dung thu tu hien thi (ten that co dau), vi ten danh
-         muc la khoa loc chung: key "categories" chi co
-         name/desc/order/visible/icon/image va truong category cua san pham cung
-         ghi ten danh muc. Trang hien dung ten do tren the. Khoa loc
-         noi bo cua the (data-filter) suy ra tu ten bang dung cach
+         Admin chon nhom nao hien trong o chon list tha xuong tren
+         dau luoi san pham va thu tu ra sao trong muc Cai dat.
+         Value la mang TEN danh muc theo dung thu tu hien thi (ten
+         that co dau), vi ten danh muc la khoa loc chung: key
+         "categories" chi co name/desc/order/visible/icon/image va
+         truong category cua san pham cung ghi ten danh muc. Trang
+         hien dung ten do tren tung dong cua list. Khoa loc noi bo
+         cua dong (data-filter) suy ra tu ten bang dung cach
          normCategory suy slug cho o danh muc
          (sbNormSlug(sbNormName(ten))), va san pham duoc gan cung slug
-         do khi category khop ten danh muc (sbMatchCategory), nen bam
-         the loc dung san pham cua danh muc do nhu bam o danh muc,
-         bam o danh muc thi the tuong ung sang len qua setFilter. Neu
-         danh muc trong SHOP_CATEGORIES co slug rieng khac slug suy ra
-         tu ten thi lay slug do. Trang ve the "Tat ca" o dau roi toi
-         cac the theo thu tu da chon. Chua co key, mang rong hoac
-         khong co ten hop le thi giu nguyen 4 the mac dinh: Son moi,
-         Ke mat, Phan phu, Ma hong. Bam the van loc nhu cu (listener
-         uy quyen tren .filters o script tren). */
+         do khi category khop ten danh muc (sbMatchCategory), nen
+         chon dong trong list loc dung san pham cua danh muc do nhu
+         bam o danh muc, bam o danh muc thi o chon nhay theo nhom
+         do qua setFilter (nhom khong nam trong list thi o chon van
+         hien ten nhom, xem syncFilterSelect o script tren). Neu
+         danh muc trong SHOP_CATEGORIES co slug rieng khac slug suy
+         ra tu ten thi lay slug do. List ve dong "Tat ca" o dau roi
+         toi cac dong theo thu tu da chon. Chua co key, mang rong
+         hoac khong co ten hop le thi giu nguyen 4 dong mac dinh:
+         Son moi, Ke mat, Phan phu, Ma hong. Chon dong van loc nhu
+         cu (listener uy quyen tren .filters o script tren). */
       var FILTER_TAG_DEFAULTS = ["Son môi", "Kẻ mắt", "Phấn phủ", "Má hồng"];
       var filterTagNames = null;
       function filterTagKey(name) {
@@ -9141,17 +9712,19 @@
         return sbNormSlug(norm);
       }
       function renderFilterTags() {
-        var box = document.getElementById("filterTags");
+        var box = document.getElementById("filterOptions");
         if (!box) return;
         var names = (filterTagNames && filterTagNames.length) ? filterTagNames : FILTER_TAG_DEFAULTS;
-        var cur = (typeof currentFilter !== "undefined" && currentFilter) ? currentFilter : "all";
-        var html = '<button class="chip' + (cur === "all" ? " active" : "") + '" data-filter="all" type="button">Tất cả</button>';
+        var html = '<button class="filter-option" data-filter="all" type="button" role="option" aria-selected="false" tabindex="-1">Tất cả</button>';
         names.forEach(function (name) {
           var key = filterTagKey(name);
           if (!key) return;
-          html += '<button class="chip' + (cur === key ? " active" : "") + '" data-filter="' + faqEsc(key) + '" type="button">' + faqEsc(name) + "</button>";
+          html += '<button class="filter-option" data-filter="' + faqEsc(key) + '" type="button" role="option" aria-selected="false" tabindex="-1">' + faqEsc(name) + "</button>";
         });
         box.innerHTML = html;
+        // Danh dau dong dang chon, hien ten nhom tren o chon va
+        // giu dong tam neu nhom dang loc khong nam trong list.
+        if (window.__syncFilterSelect) window.__syncFilterSelect();
       }
       function applyFilterTagsSetting(raw) {
         var items = null;
