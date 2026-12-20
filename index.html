@@ -561,9 +561,11 @@
       .cat-nav[hidden] { display: none !important; }
       /* Cham tron chi vi tri kieu carousel o duoi dai danh muc:
          moi luot cuon mot cham, cham cua luot dang xem hong dam
-         noi bat, cac cham con lai mo nhat, bam cham de cuon toi
-         luot do. Vung bam cua moi cham rong hon cham hien thi de
-         de bam tren dien thoai. */
+         va to hon cac cham con lai nho mo, bam cham de cuon toi
+         luot do. Chuyen luot thi cham cu thu nho, cham moi
+         phong to muot ma bang transition transform. Vung bam
+         cua moi cham rong hon cham hien thi de de bam tren
+         dien thoai. */
       .cat-dots {
         display: flex; justify-content: center; align-items: center;
         flex: none; margin: 6px auto 0;
@@ -577,10 +579,10 @@
       .cat-dot::after {
         content: ""; width: 8px; height: 8px; border-radius: 50%;
         background: var(--pink-mid);
-        transition: background .15s ease, transform .15s ease;
+        transition: background .3s ease, transform .3s cubic-bezier(.22, 1, .36, 1);
       }
       .cat-dot:hover::after { background: var(--pink); }
-      .cat-dot.active::after { background: var(--pink-deep); transform: scale(1.25); }
+      .cat-dot.active::after { background: var(--pink-deep); transform: scale(1.5); }
       .cat-dot:focus-visible { outline: 2px solid var(--pink); outline-offset: 1px; }
 
       /* Bo cuc muc Danh muc tren may tinh: dai danh muc ben trai,
@@ -687,8 +689,10 @@
       .brand-nav-next { right: 2px; }
       .brand-nav[hidden] { display: none !important; }
       /* Cham tron chi vi tri kieu carousel o duoi dai thuong hieu:
-         moi luot cuon mot cham, cham cua luot dang xem hong dam,
-         cac cham con lai mo nhat, bam cham de cuon toi luot do. */
+         moi luot cuon mot cham, cham cua luot dang xem hong dam
+         va to hon cac cham con lai nho mo, bam cham de cuon toi
+         luot do. Chuyen luot thi cham cu thu nho, cham moi
+         phong to muot ma bang transition transform. */
       .brand-dots {
         display: flex; justify-content: center; align-items: center;
         flex: none; margin: 6px auto 0;
@@ -702,10 +706,10 @@
       .brand-dot::after {
         content: ""; width: 8px; height: 8px; border-radius: 50%;
         background: var(--pink-mid);
-        transition: background .15s ease, transform .15s ease;
+        transition: background .3s ease, transform .3s cubic-bezier(.22, 1, .36, 1);
       }
       .brand-dot:hover::after { background: var(--pink); }
-      .brand-dot.active::after { background: var(--pink-deep); transform: scale(1.25); }
+      .brand-dot.active::after { background: var(--pink-deep); transform: scale(1.5); }
       .brand-dot:focus-visible { outline: 2px solid var(--pink); outline-offset: 1px; }
       @media (max-width: 820px) {
         /* Dien thoai: vuot ngang, moi the rong 82% khung, an nut
@@ -838,8 +842,13 @@
       }
       @media (max-width: 640px) {
         .filters { gap: 8px; }
-        .filter-select { flex: 0 1 172px; min-width: 150px; }
-        .filter-select-btn { padding: 6px 6px 6px 12px; gap: 4px; }
+        /* Nut Bo loc chi rong vua chu "Bo loc" va mui ten, dem
+           trong nho lai, o tim san pham gian het phan con lai
+           cua hang. Khi da chon nhom, nut dai theo ten nhom
+           nhung khong vuot 55% be ngang hang, ten dai cat bang
+           dau ba cham (ellipsis san co o .filter-select-value). */
+        .filter-select { flex: 0 1 auto; min-width: 0; max-width: 55%; }
+        .filter-select-btn { padding: 5px 5px 5px 12px; gap: 5px; }
         .filter-select-value { font-size: .86rem; }
         .filter-select-arrow { width: 30px; height: 30px; }
         .filter-search { flex: 1 1 0; padding: 0 12px; gap: 6px; }
