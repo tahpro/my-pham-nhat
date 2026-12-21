@@ -9601,7 +9601,11 @@
         if (!raw || typeof raw !== "object") return null;
         return {
           name: cfgPick(raw, ["name", "brand", "title", "ten"]),
-          desc: cfgPick(raw, ["desc", "description", "text", "mo_ta"]),
+          /* Sua loi go chu "nhieuef" dang luu trong du lieu thuong
+             hieu o admin (the CANMAKE) ngay khi hien cho khach;
+             admin sua dung trong du lieu thi cau nay tu khong con
+             tac dung. */
+          desc: cfgPick(raw, ["desc", "description", "text", "mo_ta"]).replace(/nhieuef/g, "nhiều"),
           visible: cfgVisible(raw)
         };
       }
@@ -9914,7 +9918,11 @@
            gio. Combo khong co anh rieng thi hien 1 anh nhu cu.
          - Ten va gia tung mon LUON lay theo san pham trong kho
            (SHOP_CONFIG.products) tai thoi diem hien, khong dung gia
-           luu cung trong combo.
+           luu cung trong combo. Admin luu slug + ten o 2 mang song
+           song product_slugs / product_names: ten luu san chi dung
+           lam du phong khi slug chua / khong tim thay trong kho,
+           khong co ten luu san thi an dong do, tuyet doi khong
+           hien ma slug tho cho khach.
          - Chua co key "combos", key rong hoac tai loi thi giu nguyen
            combo mac dinh dang viet san trong HTML: son KATE Lip
            Monster 290.000d + phan phu CANMAKE Marshmallow Finish
@@ -10013,18 +10021,50 @@
             if (byNameKey) { resolvedSlug = byNameKey; p = SHOP_CONFIG.products[byNameKey]; }
           }
         }
-        if (p) return { slug: resolvedSlug, name: p.name || storedName || resolvedSlug, price: (typeof p.price === "number" ? p.price : comboNum(p.price)), image: p.image || storedImg || "" };
-        if (!storedName && !slug) return null;
-        return { slug: slug, name: storedName || slug, price: storedPrice, image: storedImg };
+        /* Ten hien cho khach tuyet doi khong duoc la ma slug tho:
+           san pham trong kho co ten that thi dung ten do, khong thi
+           dung ten admin da luu kem trong combo (product_names),
+           khong co ca hai thi tra null de an han dong do. */
+        var storedDisp = (storedName && storedName.toLowerCase() !== normSlug) ? storedName : "";
+        if (p) {
+          var pName = (p.name && String(p.name).trim() && String(p.name).trim().toLowerCase() !== resolvedSlug) ? String(p.name).trim() : "";
+          var dispName = pName || storedDisp;
+          if (!dispName) return null;
+          return { slug: resolvedSlug, name: dispName, price: (typeof p.price === "number" ? p.price : comboNum(p.price)), image: p.image || storedImg || "" };
+        }
+        if (!storedDisp) return null;
+        return { slug: slug, name: storedDisp, price: storedPrice, image: storedImg };
       }
       function normalizeCombo(raw) {
         if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
         var prodsRaw = raw.products || raw.product_slugs || raw.productSlugs || raw.items || raw.product_ids || raw.slugs || raw.product_keys || null;
         if (typeof prodsRaw === "string") prodsRaw = prodsRaw.split(/[\r\n,]+/).map(function (s) { return s.trim(); }).filter(function (s) { return !!s; });
-        var items = [];
+        /* Admin luu slug va ten thanh 2 mang song song product_slugs
+           + product_names: ghep ten luu san vao tung muc de luc san
+           pham chua tai xong (hoac slug khong con trong kho) trang
+           van hien dung ten thay vi ma slug. Giu nguyen danh sach
+           muc goc o rawItems de renderCombos tra lai ten + gia theo
+           kho moi lan ve: combo thuong duoc ap dung tu bo nho dem
+           truoc khi san pham Supabase tai xong, chot ten ngay luc
+           chuan hoa thi cac mon ngoai danh sach cung bi dong dau
+           slug vinh vien du sau do kho da co du san pham. */
+        var rawItems = [];
         if (Array.isArray(prodsRaw)) {
-          prodsRaw.forEach(function (e) { var info = comboProductInfo(e); if (info && info.name) items.push(info); });
+          var storedNames = Array.isArray(raw.product_names) ? raw.product_names : (Array.isArray(raw.productNames) ? raw.productNames : []);
+          prodsRaw.forEach(function (e, i) {
+            var entry = e;
+            var nm = (typeof storedNames[i] === "string") ? storedNames[i].trim() : "";
+            if (nm && typeof e === "string") entry = { slug: e, name: nm };
+            else if (nm && e && typeof e === "object" && !comboPick(e, ["name", "title", "label", "product_name"])) {
+              entry = {};
+              for (var k in e) entry[k] = e[k];
+              entry.name = nm;
+            }
+            rawItems.push(entry);
+          });
         }
+        var items = [];
+        rawItems.forEach(function (e) { var info = comboProductInfo(e); if (info && info.name) items.push(info); });
         var price = comboNum(raw.combo_price != null ? raw.combo_price : (raw.price != null ? raw.price : (raw.sale_price != null ? raw.sale_price : raw.price_vnd)));
         var original = comboNum(raw.original_price != null ? raw.original_price : (raw.old_price != null ? raw.old_price : (raw.compare_at_price != null ? raw.compare_at_price : (raw.compare_price != null ? raw.compare_price : (raw.list_price != null ? raw.list_price : (raw.total_price != null && price ? raw.total_price : raw.total))))));
         return {
@@ -10032,6 +10072,7 @@
           desc: comboPick(raw, ["desc", "description", "subtitle", "intro", "mo_ta"]),
           note: comboPick(raw, ["note", "ghi_chu", "remark", "comment"]),
           items: items,
+          rawItems: rawItems,
           price: price,
           original: original,
           image: comboPick(raw, ["image", "image_url", "cover_url", "thumbnail", "img"]),
@@ -10183,8 +10224,19 @@
         if (sec) sec.style.display = "";
         host.innerHTML = "";
         shopCombos.forEach(function (c) {
+          /* Tra lai tung mon theo slug vao kho san pham HIEN TAI moi
+             lan ve (applySupabaseProducts goi lai renderCombos sau
+             khi tai xong san pham): ten va gia luon theo kho, mon
+             nao khong tim thay thi comboProductInfo dung ten luu
+             san trong combo, khong co ten luu san thi an dong do,
+             khong bao gio hien ma slug tho cho khach. */
+          var items = c.items;
+          if (c.rawItems && c.rawItems.length) {
+            items = [];
+            c.rawItems.forEach(function (e) { var info = comboProductInfo(e); if (info && info.name) items.push(info); });
+          }
           var sum = 0;
-          c.items.forEach(function (it) { sum += (it.price || 0); });
+          items.forEach(function (it) { sum += (it.price || 0); });
           var comboPrice = c.price > 0 ? c.price : sum;
           var original = c.original > 0 ? c.original : (sum > comboPrice ? sum : 0);
           if (original <= comboPrice) original = 0;
@@ -10208,9 +10260,9 @@
             dp.textContent = c.desc;
             txt.appendChild(dp);
           }
-          if (c.items.length) {
+          if (items.length) {
             var ul = document.createElement("ul");
-            c.items.forEach(function (it) {
+            items.forEach(function (it) {
               var li = document.createElement("li");
               li.innerHTML = COMBO_CHECK_SVG;
               var sp = document.createElement("span");
@@ -10251,7 +10303,7 @@
               msg += ", giá combo " + fmtPrice(price) + ". Tư vấn giúp mình chọn màu hợp tông da nhé.";
               if (typeof openChat === "function") openChat(msg);
             });
-          })(c, c.items, comboPrice);
+          })(c, items, comboPrice);
           txt.appendChild(btn);
           box.appendChild(txt);
           var imgWrap = document.createElement("div");
@@ -10266,10 +10318,10 @@
           }
           var imgSrc = c.image || "";
           if (!imgSrc) {
-            for (var ii = 0; ii < c.items.length; ii++) { if (c.items[ii].image) { imgSrc = c.items[ii].image; break; } }
+            for (var ii = 0; ii < items.length; ii++) { if (items[ii].image) { imgSrc = items[ii].image; break; } }
           }
-          if (!imgSrc && c.items.length && c.items[0].slug) {
-            var card0 = document.querySelector('#productGrid .card[data-key="' + c.items[0].slug + '"]');
+          if (!imgSrc && items.length && items[0].slug) {
+            var card0 = document.querySelector('#productGrid .card[data-key="' + items[0].slug + '"]');
             var cimg0 = card0 ? card0.querySelector(".ph img") : null;
             if (cimg0) imgSrc = cimg0.getAttribute("src") || "";
           }
