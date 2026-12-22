@@ -2328,6 +2328,20 @@
         transition: transform var(--fx-dur-hover) ease, box-shadow var(--fx-dur-hover) ease;
       }
 
+      /* O danh muc trong dai cuon ngang: hien dan bang cach noi len
+         (fx-reveal, khong truot ngang de khong lam lech dai va cham
+         tron), hien xong tra lai nhip hover nang nhe nhu cu. */
+      html.fx-scroll .cat-tile.fx-reveal.fx-done {
+        transition: transform .15s ease, border-color .15s ease;
+      }
+      html.fx-scroll .cat-tile.fx-reveal.fx-done:hover { transform: translateY(-3px); }
+      @media (max-width: 860px) {
+        html.fx-scroll .cat-tile.fx-reveal.fx-done:hover { transform: none; }
+      }
+      @media print {
+        html.fx-scroll .fx-reveal, html.fx-scroll .fx-slide-l, html.fx-scroll .fx-slide-r { opacity: 1 !important; transform: none !important; }
+      }
+
       /* 5) Trang chi tiet va trang gio hang: mo ra truot nhe tu phai sang trai */
       @keyframes fxViewIn { from { opacity: 0; transform: translateX(calc(var(--fx-slide) * .55)); } to { opacity: 1; transform: translateX(0); } }
       html:not(.fx-off-scroll) .detail-view.open, html:not(.fx-off-scroll) .cart-view.open {
@@ -3626,6 +3640,10 @@
             note.classList.remove("show");
           }
         }
+        // The hien lai sau loc / tim kiem cung co hieu ung cuon:
+        // dang ky the chua dang ky va cho the trong man hinh hien
+        // dan ngay, khong chớp mo (ham o script sau, goi qua window).
+        if (window.__fxAfterFilter) window.__fxAfterFilter();
       }
       // Chuan hoa chu de tim san pham: bo dau tieng Viet va ha
       // chu thuong, go "ma hong" van ra san pham Ma hong, go
@@ -5725,6 +5743,7 @@
           empty.style.display = "";
           var iw = document.getElementById("rvWriteInline");
           if (iw) iw.addEventListener("click", openReviewForm);
+          if (window.__fxRegisterScroll) window.__fxRegisterScroll();
           return;
         }
         empty.style.display = "none";
@@ -5752,6 +5771,8 @@
           item.appendChild(bd);
           list.appendChild(item);
         });
+        // Danh gia moi ve cung co hieu ung cuon nhu noi dung co san.
+        if (window.__fxRegisterScroll) window.__fxRegisterScroll();
       }
       function loadReviews(key) {
         rvSlug = key;
@@ -8396,6 +8417,11 @@
         renderShop();
         if (typeof renderCombos === "function") renderCombos();
         if (typeof applyFilters === "function") applyFilters();
+        // San pham moi tu Supabase (ke ca san pham admin moi them)
+        // dang ky hieu ung cuon ngay, khong phu thuoc cai dat hieu
+        // ung ve truoc hay sau du lieu. Giu instantInView false de
+        // the trong man hinh hien dan theo nhip loc o tren.
+        fxRegisterScroll({ instantInView: false });
         if (typeof detailEl !== "undefined" && detailEl && detailEl.classList.contains("open") && typeof currentDetailKey !== "undefined" && currentDetailKey && typeof openDetail === "function") {
           if (SHOP_CONFIG.products[currentDetailKey] && typeof DETAIL_DATA !== "undefined" && DETAIL_DATA[currentDetailKey]) openDetail(currentDetailKey);
           else if (typeof closeDetail === "function") closeDetail();
@@ -9179,67 +9205,253 @@
         if (raw.intensity === "subtle" || raw.intensity === "normal" || raw.intensity === "strong") cfg.intensity = raw.intensity;
         return cfg;
       }
-      function fxInitScroll() {
-        if (!("IntersectionObserver" in window)) return;
-        var targets = [];
-        function addTarget(el, dir, delay) {
-          if (!el || el.getAttribute("data-fx")) return;
-          el.setAttribute("data-fx", "1");
-          el.classList.add(dir === "l" ? "fx-slide-l" : dir === "r" ? "fx-slide-r" : "fx-reveal");
-          el.style.setProperty("--fx-delay", (delay || 0) + "ms");
-          targets.push(el);
-        }
-        // Khoi co anh + chu rieng: chu truot tu mot phia, anh truot tu phia nguoc lai
-        addTarget(document.querySelector(".combo-txt"), "l", 0);
-        addTarget(document.querySelector(".combo-img"), "r", 130);
-        // Cac muc con lai: truot so le trai / phai theo vi tri trong nhom,
-        // tre dan theo tung o de tao nhip so le khi cuon toi
-        // O danh muc va the thuong hieu khong truot vao: nam trong
-        // dai cuon ngang, phan lo ra o mep phai phai hien ro ngay
-        // de khach biet con muc nua o phia sau.
-        var singles = document.querySelectorAll("main .sec-head, main .card, main .why-card, main .soc-card, main .chat-cta, main .faq details");
-        singles.forEach(function (el) {
-          var idx = 0;
-          if (el.parentNode) idx = Array.prototype.indexOf.call(el.parentNode.children, el);
-          addTarget(el, idx % 2 === 0 ? "l" : "r", (idx % 4) * 80);
+      /* Hieu ung cuon trang ap dung cho MOI noi dung, ke ca noi dung
+         ve sau khi du lieu Supabase ve (san pham moi, o danh muc,
+         the thuong hieu, combo, video, danh gia, FAQ) va the hien
+         lai sau khi loc / tim kiem:
+         - fxRegisterScroll dang ky cac phan tu chua dang ky, goi lai
+           bao nhieu lan cung khong chay lai phan tu da hien xong
+           (idempotent) va chi dung 1 IntersectionObserver chung.
+         - Cac ham ve lai noi dung goi fxRegisterScroll ngay sau khi
+           ve; them MutationObserver tren <main> de bat ca noi dung
+           sinh sau ma khong qua cac ham do.
+         - Phan tu moi xuat hien ngay trong man hinh (du lieu ve
+           muon, cai dat hieu ung ve sau du lieu) thi hien ngay,
+           khong chớp mo roi moi hien; phan tu duoi man hinh thi
+           truot / noi dan khi khach cuon toi nhu cu.
+         - O danh muc va the thuong hieu nam trong dai cuon ngang
+           thi noi len (fx-reveal) thay vi truot ngang, do tre so le
+           co tran nho; o nam ngoai khung dai chua hien, dai tu luot
+           toi thi IntersectionObserver goi hien, khong ket an va
+           khong lam lech cham tron hay nhip tu luot.
+         - Admin tat hieu ung cuon (hoac khach bat giam chuyen dong)
+           thi moi noi dung hien ro ngay, khong con trang thai an. */
+      var FX_SELECTOR = "main .sec-head, #productGrid .card, main .why-card, main .soc-card, main .chat-cta, main .faq details, #catGrid .cat-tile, #brandGrid .brand-card, #comboList .combo-txt, #comboList .combo-img, #video-review .tt-cell, #rvList .rv-item";
+      var fxScrollEnabled = false;
+      var fxObserver = null;
+      var fxDomObserver = null;
+      var fxPending = [];
+      var fxSafetyTimer = null;
+      // Luc trang vua mo (chua ve xong khung hinh dau) thi cac muc
+      // dang trong man hinh van truot vao nhu cu; sau do noi dung
+      // moi hien ngay de khong chớp.
+      var fxBootPhase = true;
+      if (window.requestAnimationFrame) {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { fxBootPhase = false; });
         });
-        if (!targets.length) return;
-        var durMs = document.documentElement.classList.contains("fx-speed-slow") ? 1100 : document.documentElement.classList.contains("fx-speed-fast") ? 450 : 700;
-        var io = new IntersectionObserver(function (entries) {
+      } else {
+        setTimeout(function () { fxBootPhase = false; }, 0);
+      }
+      function fxDurMs() {
+        var root = document.documentElement;
+        return root.classList.contains("fx-speed-slow") ? 1100 : root.classList.contains("fx-speed-fast") ? 450 : 700;
+      }
+      function fxFinish(el) {
+        el.style.setProperty("--fx-delay", "0ms");
+        el.classList.add("fx-done");
+      }
+      function fxRevealEl(el, instant) {
+        if (!el || el.classList.contains("fx-in")) return;
+        el.classList.add("fx-in");
+        el.__fxObserved = false;
+        if (fxObserver) fxObserver.unobserve(el);
+        if (instant) { fxFinish(el); return; }
+        // Chay xong thi bo do tre, de hover cua the khong bi cham theo
+        var delay = parseInt(el.style.getPropertyValue("--fx-delay"), 10) || 0;
+        setTimeout(function () { fxFinish(el); }, fxDurMs() + delay + 60);
+      }
+      function fxEnsureObserver() {
+        if (fxObserver || !("IntersectionObserver" in window)) return fxObserver;
+        fxObserver = new IntersectionObserver(function (entries) {
           entries.forEach(function (en) {
-            if (en.isIntersecting) {
-              var el = en.target;
-              el.classList.add("fx-in");
-              io.unobserve(el);
-              // Chay xong thi bo do tre, de hover cua the khong bi cham theo
-              var delay = parseInt(el.style.getPropertyValue("--fx-delay"), 10) || 0;
-              setTimeout(function () { el.style.setProperty("--fx-delay", "0ms"); el.classList.add("fx-done"); }, durMs + delay + 60);
-            }
+            if (en.isIntersecting) fxRevealEl(en.target, false);
           });
         }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
-        targets.forEach(function (el) { io.observe(el); });
-        // Phong xa: neu trang van chua cuon sau 2 giay ma con muc dang
-        // o trang thai an cho truot vao thi tu hien cac muc do, tranh
-        // noi dung bi ket an khi IntersectionObserver khong goi lai.
-        // Trang da cuon thi giu nguyen nhip truot theo cuon nhu cu.
-        setTimeout(function () {
-          if (window.scrollY > 8) return;
-          targets.forEach(function (el) {
-            if (!el.classList.contains("fx-in")) { el.classList.add("fx-in"); io.unobserve(el); }
+        return fxObserver;
+      }
+      function fxInViewport(el) {
+        var r = el.getBoundingClientRect();
+        if (!r.width && !r.height) return false;
+        var vh = window.innerHeight || document.documentElement.clientHeight;
+        var vw = window.innerWidth || document.documentElement.clientWidth;
+        if (r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= vw) return false;
+        // O trong dai cuon ngang: phai nam trong khung dai moi tinh
+        // la dang thay, o bi dai che o phia sau thi chua.
+        var strip = el.closest ? el.closest("#catGrid, #brandGrid") : null;
+        if (strip) {
+          var sr = strip.getBoundingClientRect();
+          if (r.right <= sr.left || r.left >= sr.right || r.bottom <= sr.top || r.top >= sr.bottom) return false;
+        }
+        return true;
+      }
+      // Phong xa: muc dang nam trong man hinh ma IntersectionObserver
+      // khong goi (loi trinh duyet, muc lo ra o mep duoi) thi tu hien
+      // sau 1,4 giay, tuyet doi khong ket opacity 0. Muc duoi man
+      // hinh khong bi dung toi, van truot vao khi cuon toi.
+      function fxScheduleSafety() {
+        if (fxSafetyTimer || !fxScrollEnabled) return;
+        fxSafetyTimer = setTimeout(function () {
+          fxSafetyTimer = null;
+          if (!fxScrollEnabled) return;
+          fxPending = fxPending.filter(function (el) {
+            if (!el.isConnected || el.classList.contains("fx-in")) return false;
+            if (fxInViewport(el)) {
+              el.style.setProperty("--fx-delay", "0ms");
+              fxRevealEl(el, false);
+              return false;
+            }
+            return true;
           });
-        }, 2000);
+        }, 1400);
+      }
+      function fxTargetStyle(el) {
+        var idx = 0;
+        if (el.parentNode) idx = Array.prototype.indexOf.call(el.parentNode.children, el);
+        if (idx < 0) idx = 0;
+        // Khoi combo co anh + chu rieng: chu truot tu mot phia, anh
+        // truot tu phia nguoc lai, ap dung cho moi combo ke ca combo
+        // moi them trong admin.
+        if (el.classList.contains("combo-txt")) return { cls: "fx-slide-l", delay: 0 };
+        if (el.classList.contains("combo-img")) return { cls: "fx-slide-r", delay: 130 };
+        // Dai cuon ngang: noi len, tre so le theo vi tri trong luot
+        // dang xem va co tran nho de o cuoi khong hien cham.
+        if (el.classList.contains("cat-tile")) return { cls: "fx-reveal", delay: (idx % 6) * 45 };
+        if (el.classList.contains("brand-card")) return { cls: "fx-reveal", delay: (idx % 3) * 60 };
+        if (el.classList.contains("tt-cell")) return { cls: "fx-reveal", delay: Math.min(idx, 2) * 80 };
+        if (el.classList.contains("rv-item")) return { cls: "fx-reveal", delay: (idx % 4) * 60 };
+        // Cac muc con lai: truot so le trai / phai theo vi tri trong
+        // nhom, tre dan theo tung o de tao nhip so le khi cuon toi.
+        return { cls: idx % 2 === 0 ? "fx-slide-l" : "fx-slide-r", delay: (idx % 4) * 80 };
+      }
+      function fxRegisterOne(el, instantInView) {
+        if (!el || el.nodeType !== 1 || el.classList.contains("fx-in")) return;
+        if (!el.getAttribute("data-fx")) {
+          var st = fxTargetStyle(el);
+          el.setAttribute("data-fx", "1");
+          el.classList.add(st.cls);
+          el.style.setProperty("--fx-delay", st.delay + "ms");
+          fxPending.push(el);
+        }
+        if (instantInView && fxInViewport(el)) {
+          el.style.setProperty("--fx-delay", "0ms");
+          fxRevealEl(el, true);
+          return;
+        }
+        var io = fxEnsureObserver();
+        if (!io) { fxRevealEl(el, true); return; }
+        if (!el.__fxObserved) {
+          el.__fxObserved = true;
+          io.observe(el);
+        }
+      }
+      function fxRegisterScroll(root, opts) {
+        if (!fxScrollEnabled) return;
+        if (root && root.nodeType !== 1 && typeof root === "object") { opts = root; root = null; }
+        opts = opts || {};
+        var instantInView = opts.instantInView !== false;
+        var scope = root && root.nodeType === 1 ? root : document;
+        var list = [];
+        if (scope !== document && scope.matches && scope.matches(FX_SELECTOR)) list.push(scope);
+        if (scope.querySelectorAll) {
+          scope.querySelectorAll(FX_SELECTOR).forEach(function (el) { list.push(el); });
+        }
+        list.forEach(function (el) { fxRegisterOne(el, instantInView); });
+        fxScheduleSafety();
+      }
+      // Sau khi loc danh muc / tim kiem / doi Bo loc: the dang nam
+      // trong man hinh hien dan ngay voi do tre so le rat nho, khong
+      // chớp mo; the da hien xong giu nguyen, the duoi man hinh van
+      // truot vao khi cuon toi.
+      function fxAfterFilter() {
+        if (!fxScrollEnabled) return;
+        fxRegisterScroll({ instantInView: false });
+        var shown = 0;
+        var inView = [];
+        document.querySelectorAll("#productGrid .card:not(.hidden)").forEach(function (el) {
+          if (el.classList.contains("fx-in")) return;
+          if (fxInViewport(el)) {
+            el.style.setProperty("--fx-delay", (Math.min(shown, 5) * 40) + "ms");
+            shown++;
+            inView.push(el);
+          }
+        });
+        // Hien dan ngay o khung hinh ke tiep thay vi cho
+        // IntersectionObserver, de the trong man hinh khong dung
+        // im o trang thai mo; cho 2 khung hinh de trinh duyet ve
+        // trang thai dau truoc, hieu ung moi chay muot.
+        if (inView.length && window.requestAnimationFrame) {
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              if (!fxScrollEnabled) return;
+              inView.forEach(function (el) {
+                if (el.isConnected && !el.classList.contains("hidden")) fxRevealEl(el, false);
+              });
+            });
+          });
+        }
+        fxScheduleSafety();
+      }
+      function fxStartDomObserver() {
+        if (fxDomObserver || !("MutationObserver" in window)) return;
+        var main = document.querySelector("main");
+        if (!main) return;
+        fxDomObserver = new MutationObserver(function (mutations) {
+          if (!fxScrollEnabled) return;
+          mutations.forEach(function (m) {
+            m.addedNodes.forEach(function (node) {
+              if (node.nodeType !== 1) return;
+              if ((node.matches && node.matches(FX_SELECTOR)) ||
+                  (node.querySelector && node.querySelector(FX_SELECTOR))) {
+                fxRegisterScroll(node);
+              }
+            });
+          });
+        });
+        fxDomObserver.observe(main, { childList: true, subtree: true });
+      }
+      function fxDisableScroll() {
+        fxScrollEnabled = false;
+        if (fxObserver) { fxObserver.disconnect(); fxObserver = null; }
+        if (fxDomObserver) { fxDomObserver.disconnect(); fxDomObserver = null; }
+        if (fxSafetyTimer) { clearTimeout(fxSafetyTimer); fxSafetyTimer = null; }
+        document.querySelectorAll("[data-fx]").forEach(function (el) {
+          el.__fxObserved = false;
+          el.style.setProperty("--fx-delay", "0ms");
+          el.classList.add("fx-in");
+          el.classList.add("fx-done");
+        });
+        fxPending = [];
       }
       function applyEffects(cfg) {
         var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (reduce) return;
         var root = document.documentElement;
-        if (cfg.scroll) root.classList.add("fx-scroll"); else root.classList.add("fx-off-scroll");
-        if (cfg.hover) root.classList.add("fx-hover");
-        if (cfg.hero) root.classList.add("fx-hero");
-        root.classList.add("fx-speed-" + cfg.speed);
-        root.classList.add("fx-intensity-" + cfg.intensity);
-        if (cfg.scroll) fxInitScroll();
+        var scrollOn = !!cfg.scroll && !reduce;
+        root.classList.toggle("fx-scroll", scrollOn);
+        root.classList.toggle("fx-off-scroll", !scrollOn);
+        root.classList.toggle("fx-hover", !!cfg.hover && !reduce);
+        root.classList.toggle("fx-hero", !!cfg.hero && !reduce);
+        ["slow", "normal", "fast"].forEach(function (s) {
+          root.classList.toggle("fx-speed-" + s, cfg.speed === s);
+        });
+        ["subtle", "normal", "strong"].forEach(function (s) {
+          root.classList.toggle("fx-intensity-" + s, cfg.intensity === s);
+        });
+        if (scrollOn) {
+          fxScrollEnabled = true;
+          fxStartDomObserver();
+          // Cai dat ve truoc hay sau du lieu deu quet du noi dung
+          // dang co; noi dung ve sau duoc dang ky o tung ham ve va
+          // boi MutationObserver o tren.
+          fxRegisterScroll({ instantInView: !fxBootPhase });
+        } else {
+          fxDisableScroll();
+        }
       }
+      // Cac ham ve noi dung o script truoc (loc san pham, danh gia)
+      // goi qua window vi script do chay truoc script nay.
+      window.__fxRegisterScroll = function () { fxRegisterScroll(); };
+      window.__fxAfterFilter = function () { fxAfterFilter(); };
       function loadEffectsSettings() {
         var url = SUPABASE_URL + "/rest/v1/shop_settings?key=eq.effects&select=value";
         sbFetch(url, { method: "GET", headers: sbAuthHeaders() }).then(function (res) {
@@ -9528,6 +9740,7 @@
         // The moi ve xong thi cap nhat nut cuon va cham tron cua
         // dai thuong hieu theo so hang hien tai.
         if (window.__updateBrandStrip) window.__updateBrandStrip();
+        fxRegisterScroll();
       }
       /* Ve lai cac o danh muc tu SHOP_CATEGORIES: chi ve danh muc
          dang bat hien, xep theo thu tu (order), mau nen xoay vong
@@ -9599,6 +9812,7 @@
           if (img.complete && img.naturalWidth === 0) fallback();
         });
         if (window.__updateCatStrip) window.__updateCatStrip();
+        fxRegisterScroll();
       }
       function normWhyCard(raw) {
         if (typeof raw === "string") return { title: raw.trim(), text: "" };
@@ -9873,6 +10087,7 @@
           return "<details><summary>" + faqEsc(it.q) + FAQ_ARROW + "</summary>" +
             '<div class="ans"><p>' + faqEsc(it.a) + "</p></div></details>";
         }).join("");
+        fxRegisterScroll();
       }
       function normFaqItem(raw) {
         if (typeof raw === "string") return { q: raw.trim(), a: "" };
@@ -10416,6 +10631,9 @@
           box.appendChild(imgWrap);
           host.appendChild(box);
         });
+        // Moi combo ve lai (ke ca combo moi) deu dang ky hieu ung
+        // cuon cho ca khoi chu lan khoi anh.
+        fxRegisterScroll();
       }
       function applyCombosSetting(raw) {
         var items = null;
@@ -11668,6 +11886,7 @@
         ttVideos.forEach(function (v, idx) {
           host.appendChild(buildTtCell(v, function () { openTtViewer(idx); }));
         });
+        fxRegisterScroll();
       }
       /* ----- Trang xem rieng toan man hinh ----- */
       function ttvStageEl() {
