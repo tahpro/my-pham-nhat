@@ -4051,6 +4051,88 @@
         }
         // renderBrands (script duoi) goi lai sau khi ve the moi.
         window.__updateBrandStrip = updateBrandStrip;
+        // Tu dong luot 2 dai cuon ngang (danh muc 4 giay/luot,
+        // thuong hieu 5 giay/luot de khong luot cung luc): dung lai
+        // ham cuon san co nen cham tron va nut mui ten di theo dung
+        // luot nhu cuon tay; toi cuoi dai thi quay ve dau. Tam dung
+        // khi khach dua chuot vao, cham/vuot, bam nut mui ten, bam
+        // cham hoac focus bang ban phim vao dai, va chi luot tiep
+        // sau khoang 8 giay khong tuong tac. Chi luot khi dai dang
+        // hien trong man hinh va tab dang mo; khach bat giam chuyen
+        // dong (prefers-reduced-motion) thi khong tu luot.
+        function makeStripAutoScroll(cfg) {
+          var grid = cfg.grid;
+          if (!grid) return;
+          var zone = cfg.wrap || grid;
+          var visible = !("IntersectionObserver" in window);
+          var hovering = false, kbFocus = false, pressing = false;
+          var lastInteract = 0;
+          var lastAdvance = Date.now();
+          function interact() { lastInteract = Date.now(); }
+          zone.addEventListener("pointerenter", function (ev) {
+            if (ev.pointerType === "mouse" || ev.pointerType === "pen") hovering = true;
+          });
+          zone.addEventListener("pointerleave", function (ev) {
+            if (ev.pointerType === "mouse" || ev.pointerType === "pen") { hovering = false; interact(); }
+          });
+          zone.addEventListener("pointerdown", function () { pressing = true; interact(); });
+          window.addEventListener("pointerup", function () {
+            if (pressing) { pressing = false; interact(); }
+          }, { passive: true });
+          window.addEventListener("pointercancel", function () {
+            if (pressing) { pressing = false; interact(); }
+          }, { passive: true });
+          grid.addEventListener("wheel", interact, { passive: true });
+          zone.addEventListener("keydown", interact);
+          zone.addEventListener("focusin", function (ev) {
+            // Chi dung khi focus bang ban phim: bam chuot vao nut
+            // mui ten/cham thi nut van giu focus sau khi bam, neu
+            // tinh ca focus chuot thi dai khong bao gio luot tiep.
+            var kb = true;
+            try { kb = !!(ev.target && ev.target.matches && ev.target.matches(":focus-visible")); } catch (e) { kb = true; }
+            kbFocus = kb;
+            if (kb) interact();
+          });
+          zone.addEventListener("focusout", function (ev) {
+            if (!ev.relatedTarget || !zone.contains(ev.relatedTarget)) { kbFocus = false; interact(); }
+          });
+          if ("IntersectionObserver" in window) {
+            new IntersectionObserver(function (entries) {
+              var nowVisible = !!(entries[0] && entries[0].isIntersecting);
+              // Vua cuon toi dai thi cho du mot nhip moi luot,
+              // khong luot ngay khi dai vua lo ra.
+              if (nowVisible && !visible) lastAdvance = Date.now();
+              visible = nowVisible;
+            }, { threshold: 0.25 }).observe(grid);
+          }
+          document.addEventListener("visibilitychange", function () {
+            if (!document.hidden) lastAdvance = Date.now();
+          });
+          window.setInterval(function () {
+            if (document.hidden || !visible || hovering || kbFocus || pressing) return;
+            if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            var now = Date.now();
+            if (now - lastInteract < 8000) return;
+            if (now - lastAdvance < cfg.every) return;
+            lastAdvance = now;
+            var max = Math.max(0, grid.scrollWidth - grid.clientWidth);
+            if (max <= 4) return;
+            // Ham cuon san co kep o cuoi dai nen phai tu kiem tra
+            // cuoi dai de quay ve dau thay vi dung yen o luot cuoi.
+            if (grid.scrollLeft >= max - 4) cfg.toStart();
+            else cfg.toNext();
+          }, 500);
+        }
+        makeStripAutoScroll({
+          grid: catGridEl, wrap: catWrapEl, every: 4000,
+          toStart: function () { catScrollToPage(0); },
+          toNext: function () { catScrollByPage(1); }
+        });
+        makeStripAutoScroll({
+          grid: brandGridEl, wrap: brandWrapEl, every: 5000,
+          toStart: function () { brandScrollToTurn(0); },
+          toNext: function () { brandScrollByTurn(1); }
+        });
         var toggle = document.getElementById("searchToggle");
         var bar = document.getElementById("searchBar");
         var input = document.getElementById("searchInput");
@@ -12330,5 +12412,12 @@
         }, 60000);
       })();
     </script>
+    <!-- Trang tri Noel Frostline Snow: tuyet roi va dong it tren
+         thanh tren cung (.topbar) va tieu de cac muc (.sec-head),
+         khong dong len hero, dai danh muc/thuong hieu hay the san
+         pham. data-amount 40 cho lop dong mong hon ban test 90
+         bong, xe ui tuyet chay 15 giay mot lan, data-season on de
+         chi roi tu 1/12 den 6/1 roi tu tat. -->
+    <script src="https://cdn.jsdelivr.net/gh/Yvsleyen00941/frostline-snow@1/snow.js" data-amount="40" data-credit="off" data-plow="15" data-season="on" data-selector=".topbar, .sec-head" defer></script>
   </body>
 </html>
